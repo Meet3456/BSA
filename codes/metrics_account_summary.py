@@ -1,0 +1,62 @@
+import numpy as np
+
+import common_functions
+
+
+def calc_summary_metrics(df):
+
+    results = {}
+
+    #Calculating opening balance
+    if np.isnan(df.debit.iloc[0]):
+        results['opening_balance'] = df.balance.iloc[0] - df.credit.iloc[0]
+    elif np.isnan(df.credit.iloc[0]):
+        results['opening_balance'] = df.balance.iloc[0] + df.debit.iloc[0]
+
+    #Calculating other metrics
+    results['closing_balance'] = df.balance.iloc[-1]
+    results['avg_balance'] = df.balance.mean()
+    results['overall_debits'] = df.debit.sum()
+    results['overall_credits'] = df.credit.sum()
+    results['debit_count'] = df.debit.count()
+    results['credit_count'] = df.credit.count()
+    
+    return results
+
+
+def format_summary_metrics(metrics_dict):
+
+    for key, value in metrics_dict.items():
+        if 'count' in key:
+            continue
+        metrics_dict[key] = common_functions.to_INR(round(value, 2))
+    
+    return metrics_dict
+    
+
+def get_top_3_trans(df, tran_type=''):
+    top_trans = df[tran_type].nlargest(3).values
+    top_trans_dates = [x.strftime(format='%d %b %Y') for x in df.loc[df[tran_type].nlargest(3).index].date]
+    top_trans_lines = []
+    for x in range(3):
+        try:
+            top_trans_lines.append(common_functions.to_INR(top_trans[x]) + " on " + top_trans_dates[x])
+        except:
+            top_trans_lines.append(None)
+    return top_trans_lines
+
+
+def get_account_summary_full(df, for_excel=False):
+
+    df1 = df.copy()
+    #ACCOUNT SUMMARY
+    summary_metrics_html = calc_summary_metrics(df)
+    if for_excel:
+        return summary_metrics_html
+    summary_metrics_html = format_summary_metrics(summary_metrics_html)
+
+    #Top 3 Debits
+    top_debits_lines_html = get_top_3_trans(df1, 'debit')
+    top_credits_lines_html = get_top_3_trans(df1, 'credit')
+
+    return summary_metrics_html, top_debits_lines_html, top_credits_lines_html
