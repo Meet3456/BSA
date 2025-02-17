@@ -9,7 +9,7 @@ import sys
 from typing import Optional
 
 # Initialize FastAPI app
-app = FastAPI(title='Bank-Statement-Analyser-South-Africa')
+app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
 
 # Define the request model
 class RequestModel(BaseModel):
@@ -17,7 +17,7 @@ class RequestModel(BaseModel):
     doc_base64: str
     doc_type: str
     report_type: str
-    non_true_txn_keywords: list
+    non_true_txn_keywords: Optional[list] = []
     start_date: Optional[str] = ""
     end_date: Optional[str] = ""
 

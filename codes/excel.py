@@ -322,6 +322,9 @@ def find_similar_particulars(particular, company_names, threshold=70):
     return match if score >= threshold else None
 
 def non_true_transactions(df, sheet, non_true_txn_keywords):
+    if not non_true_txn_keywords:
+        return
+
     df_sheet = df.copy()
     df_sheet = df_sheet[
         ["date", "particulars", "debit", "credit", "balance"]
@@ -2309,7 +2312,8 @@ def save_excel_file(source_pdf, wb, req_id=""):
         excel_b64 = base64.b64encode(f.read()).decode("utf-8")
     try:
         if req_id:
-            os.remove(excel_filename)
+            # os.remove(excel_filename)
+            pass
         else:
             os.makedirs("output_files", exist_ok=True)
             cwd = os.getcwd()
