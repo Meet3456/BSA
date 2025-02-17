@@ -319,7 +319,8 @@ def transactions(df, sheet):
 
 def find_similar_particulars(particular, company_names, threshold=70):
     match, score, _ = process.extractOne(particular, company_names, scorer=fuzz.partial_ratio)
-    return match if score >= threshold else None
+    score = round(score, 2)
+    return (match, score) if score >= threshold else (None, None)
 
 def non_true_transactions(df, sheet, non_true_txn_keywords):
     if not non_true_txn_keywords:
@@ -330,7 +331,8 @@ def non_true_transactions(df, sheet, non_true_txn_keywords):
         ["date", "particulars", "debit", "credit", "balance"]
     ]
 
-    df_sheet["matched_company"] = df_sheet["particulars"].apply(lambda x: find_similar_particulars(x, non_true_txn_keywords))
+    df_sheet[["matched_company", "similarity_score"]] = df_sheet["particulars"].apply(lambda x: pd.Series(find_similar_particulars(x, non_true_txn_keywords))
+)
     df_filtered = df_sheet[df_sheet["matched_company"].notna()]
 
     df_filtered = df_filtered[df_filtered['credit'].notna()]
