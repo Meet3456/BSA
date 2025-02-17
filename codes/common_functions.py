@@ -5,7 +5,7 @@ from loguru import logger
 def to_INR(x):
     #Returns a string
     try:
-        return format_currency(x, 'ZAR', locale='en_ZA')
+        return format_currency(x, 'GBP', locale='en_GB')
     except:
         print('Error in converting currency to country\'s format', flush=True)
         return None #create log

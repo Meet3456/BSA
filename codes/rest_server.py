@@ -17,6 +17,7 @@ class RequestModel(BaseModel):
     doc_base64: str
     doc_type: str
     report_type: str
+    non_true_txn_keywords: list
     start_date: Optional[str] = ""
     end_date: Optional[str] = ""
 

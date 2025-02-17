@@ -17,6 +17,8 @@ from openpyxl.chart import BarChart, Series, Reference
 from openpyxl.drawing.image import Image
 from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.styles import Alignment, Border, Font, NamedStyle, PatternFill, Side
+
+from rapidfuzz import process, fuzz
 import re
 import shutil
 
@@ -315,6 +317,21 @@ def transactions(df, sheet):
     ]
     add_df_to_excel(sheet, df_sheet, 2)
 
+def find_similar_particulars(particular, company_names, threshold=70):
+    match, score, _ = process.extractOne(particular, company_names, scorer=fuzz.partial_ratio)
+    return match if score >= threshold else None
+
+def non_true_transactions(df, sheet, non_true_txn_keywords):
+    df_sheet = df.copy()
+    df_sheet = df_sheet[
+        ["date", "particulars", "debit", "credit", "balance"]
+    ]
+
+    df_sheet["matched_company"] = df_sheet["particulars"].apply(lambda x: find_similar_particulars(x, non_true_txn_keywords))
+    df_filtered = df_sheet[df_sheet["matched_company"].notna()]
+
+    df_filtered = df_filtered[df_filtered['credit'].notna()]
+    add_df_to_excel(sheet, df_filtered, 2)
 
 def monthly_keyword_count_sum(df, keyword, deb_or_cred):
     # Helper function for monthly_analysis. Groups by count and sum, and returns debit and credit values from that group
@@ -1961,7 +1978,7 @@ def previous_balance_before_salary(df, sheet):
 
 
 def excel_parent_func(
-    df, result, source_pdf, content_type="application/pdf", req_id=""
+    df, result, source_pdf, non_true_txn_keywords, content_type="application/pdf", req_id=""
 ):
     df["excel_amt"] = df.apply(
         lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1
@@ -2070,6 +2087,10 @@ def excel_parent_func(
     #         toDate=toDate,
     #     )
     # )
+
+    sheet_non_true_transactions = wb["Non True Transactions"]
+    non_true_transactions(df, sheet_non_true_transactions, non_true_txn_keywords)
+
     sheet_all_time_top = wb["All Time Top Transactions"]
     all_time_top_transactions(df, sheet_all_time_top)
 
@@ -2303,14 +2324,14 @@ def save_excel_file(source_pdf, wb, req_id=""):
 
 
 def excel_main_func(
-    source_pdf, content_type="application/pdf", req_id="", start_date="", end_date=""
+    source_pdf, non_true_txn_keywords, content_type="application/pdf", req_id="", start_date="", end_date=""
 ):
     df, result = analyzer_v7.analyze(
         source_pdf, start_date, end_date, for_jupyter=False
     )
 
     wb = excel_parent_func(
-        df, result, source_pdf, content_type=content_type, req_id=req_id
+        df, result, source_pdf, non_true_txn_keywords, content_type=content_type, req_id=req_id
     )
 
     excel_b64 = save_excel_file(source_pdf, wb, req_id)

@@ -246,7 +246,7 @@ def find_col_indices(result):
                         temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
                         break_header_loop = True
                         break
-                # print(cell.content, temp_col_indices)
+                # print(cell['content'].lower().strip(), temp_col_indices)
                 if break_header_loop:
                     break_header_loop = False
                     continue

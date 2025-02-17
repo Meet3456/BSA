@@ -75,6 +75,7 @@ class Analyzer:
 
             req_id = request_data.req_id
             return_type = request_data.report_type
+            non_true_txn_keywords = request_data.non_true_txn_keywords
             input_data = request_data.doc_base64
             start_date = request_data.start_date
             end_date = request_data.end_date
@@ -102,7 +103,7 @@ class Analyzer:
                         elif return_type == 'json':
                             result['data'] = bsa_json.send_bsa_json(doc_bytes,content_type,req_id,start_date, end_date)
                         elif return_type == 'excel':
-                            result['data'] = excel_main_func(doc_bytes,content_type,req_id,start_date, end_date)
+                            result['data'] = excel_main_func(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                         else:
                             FLAG = False
                             error_message = 'Invalid report type. Allowed values are pdf or json or excel'
