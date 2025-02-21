@@ -4,7 +4,9 @@ import glob
 import openpyxl
 import os
 import numpy as np
-import matplotlib.pyplot as plt
+#import matplotlib.pyplot as plt
+import matplotlib
+matplotlib.use('Agg')
 import pandas as pd
 import random
 import seaborn as sns

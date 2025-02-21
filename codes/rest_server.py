@@ -47,9 +47,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-MAX_FILE_SIZE_MB = 50  # Limit per PDF to 50MB
+MAX_FILE_SIZE_MB = 200  # Limit per PDF to 50MB
 MAX_PDF_COUNT = 6      # Maximum number of PDFs user can upload
-executor = ThreadPoolExecutor(max_workers=5)  # Optimized for performance
+executor = ThreadPoolExecutor(max_workers=3)  # Optimized for performance
 
 def decode_bytes_in_obj(obj):
     """
