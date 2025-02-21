@@ -1,12 +1,17 @@
 import traceback
+import asyncio
+import base64
+import os
+import sys
 from datetime import datetime
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from ai_process import Analyzer 
 from fastapi.middleware.cors import CORSMiddleware
-import sys
-from typing import Optional
+from PyPDF2 import PdfMerger, PdfReader
+from typing import List, Optional
+from concurrent.futures import ThreadPoolExecutor
 
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
@@ -14,18 +19,26 @@ app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
 # Define the request model
 class RequestModel(BaseModel):
     req_id: str
-    doc_base64: str
+    docs_base64: List[str]  # Accept multiple PDFs
     doc_type: str
     report_type: str
-    non_true_txn_keywords: Optional[list] = []
+    non_true_txn_keywords: Optional[List[str]] = []
     start_date: Optional[str] = ""
     end_date: Optional[str] = ""
 
-# CORS Configuration
-origins = [
-    "*",
-]
+# DummyRequest class to mimic the expected input for Analyzer.process
+class DummyRequest:
+    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date):
+        self.req_id = req_id
+        self.doc_base64 = doc_base64  # Note: process() expects "doc_base64" (singular)
+        self.doc_type = doc_type
+        self.report_type = report_type
+        self.non_true_txn_keywords = non_true_txn_keywords
+        self.start_date = start_date
+        self.end_date = end_date
 
+# CORS Configuration
+origins = ["*"]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -33,25 +46,160 @@ app.add_middleware(
     allow_methods=["POST"],
     allow_headers=["*"],
 )
-sys.path.append("../")
+
+MAX_FILE_SIZE_MB = 50  # Limit per PDF to 50MB
+MAX_PDF_COUNT = 6      # Maximum number of PDFs user can upload
+executor = ThreadPoolExecutor(max_workers=5)  # Optimized for performance
+
+def decode_bytes_in_obj(obj):
+    """
+    Recursively decode bytes objects in a data structure to strings.
+    This now also handles tuples by converting them to lists.
+    """
+    if isinstance(obj, bytes):
+        return obj.decode("utf-8", errors="ignore")
+    elif isinstance(obj, dict):
+        return {k: decode_bytes_in_obj(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [decode_bytes_in_obj(item) for item in obj]
+    elif isinstance(obj, tuple):
+        return [decode_bytes_in_obj(item) for item in obj]
+    else:
+        return obj
+
+def process_pdf_sync(request_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date):
+    """Process a single PDF synchronously."""
+    analyzer = Analyzer()
+    try:
+        print(f"Processing PDF for request ID: {request_id}")
+        # Create a dummy request to pass to analyzer.process.
+        dummy_request = DummyRequest(
+            req_id=request_id,
+            doc_base64=doc_base64,  # Provide the individual PDF's base64
+            doc_type=doc_type,
+            report_type=report_type,
+            non_true_txn_keywords=non_true_txn_keywords,
+            start_date=start_date,
+            end_date=end_date,
+        )
+        result = analyzer.process(dummy_request)  # Now gets the full report with success, error_message, etc.
+        print(f"Processing completed for request ID: {request_id}")
+        result = decode_bytes_in_obj(result)
+        return {"request_id": request_id, "result": result}
+    except Exception as e:
+        print(f"Error processing request ID {request_id}: {str(e)}")
+        return {"request_id": request_id, "error": str(e)}
 
 @app.post('/api/v1/bank_analyzer')
 async def api(request_data: RequestModel):
+    """Handles the bank statement analysis request."""
     request_id = request_data.req_id
-    print(f"{request_id} request received at {str(datetime.now())}", flush=True)
-
-    ai_result = {}
-    ai_result["data"] = {}
+    print(f"{request_id} request received at {str(datetime.now())}")
+    
+    # Validate input
+    if not request_data.docs_base64:
+        raise HTTPException(status_code=400, detail="No PDFs provided")
+    
+    if len(request_data.docs_base64) > MAX_PDF_COUNT:
+        raise HTTPException(status_code=400, detail=f"Maximum {MAX_PDF_COUNT} PDFs allowed")
+    
+    num_pdfs = len(request_data.docs_base64)
+    print(f"Total PDFs received: {num_pdfs}")
+    
+    pdf_paths = []         # To track valid PDF file paths
+    all_pdfs_base64 = []   # To track valid base64 strings
 
     try:
-        analyzer = Analyzer()
-        ai_result = analyzer.process(request_data)
-
+        for i, pdf_base64 in enumerate(request_data.docs_base64):
+            try:
+                pdf_bytes = base64.b64decode(pdf_base64)
+                if len(pdf_bytes) > MAX_FILE_SIZE_MB * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail=f"PDF {i+1} exceeds max size of {MAX_FILE_SIZE_MB}MB")
+                
+                pdf_path = f"/tmp/pdf_{i}.pdf"
+                with open(pdf_path, "wb") as pdf_file:
+                    pdf_file.write(pdf_bytes)
+                
+                # Validate PDF integrity only after writing the file
+                PdfReader(pdf_path)
+                
+                # Add to lists only after successful validation
+                pdf_paths.append(pdf_path)
+                all_pdfs_base64.append(pdf_base64)
+                print(f"PDF {i+1} saved and validated")
+            except base64.binascii.Error:
+                print(f"Invalid base64 encoding for PDF {i+1}")
+                raise HTTPException(status_code=400, detail=f"Invalid base64 encoding for PDF {i+1}")
+            except Exception as pdf_error:
+                print(f"Skipping invalid PDF {i+1}: {str(pdf_error)}")
+                continue
+        
+        # Merge PDFs only if more than one valid PDF is present
+        if len(all_pdfs_base64) > 1 and len(pdf_paths) > 1:
+            merger = PdfMerger()
+            for pdf_path in pdf_paths:
+                merger.append(pdf_path)
+            
+            merged_pdf_path = "/tmp/merged_pdf.pdf"
+            merger.write(merged_pdf_path)
+            merger.close()
+            print("Merged PDF saved")
+            
+            with open(merged_pdf_path, "rb") as merged_file:
+                merged_pdf_base64 = base64.b64encode(merged_file.read()).decode("utf-8")
+            
+            all_pdfs_base64.append(merged_pdf_base64)
+            pdf_paths.append(merged_pdf_path)
+            print(f"Total PDFs to process: {len(all_pdfs_base64)}")
+        
+        loop = asyncio.get_running_loop()
+        tasks = []
+        for i, doc_base64 in enumerate(all_pdfs_base64):
+            # Create a unique internal request id for each PDF
+            internal_request_id = f"{request_id}_{i}"
+            try:
+                tasks.append(loop.run_in_executor(
+                    executor,
+                    process_pdf_sync,
+                    internal_request_id,
+                    doc_base64,
+                    request_data.doc_type,
+                    request_data.report_type,
+                    request_data.non_true_txn_keywords,
+                    request_data.start_date,
+                    request_data.end_date,
+                ))
+            except Exception as e:
+                print(f"Error adding task to executor: {str(e)}")
+                continue
+        
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        
+        final_results = []
+        for idx, result in enumerate(results):
+            if isinstance(result, dict):
+                final_results.append(decode_bytes_in_obj(result))
+            elif isinstance(result, bytes):
+                final_results.append({"error": result.decode("utf-8", errors="ignore")})
+            elif isinstance(result, Exception):
+                print(f"Error in processing PDF {idx+1}: {result}")
+                final_results.append({"error": str(result)})
+            else:
+                final_results.append({"error": "Unknown result type"})
+        
+        print("All PDFs processed successfully")
+        return JSONResponse(content={"request_id": request_id, "results": final_results})
+    
     except Exception as e:
-        print(f"Exception occurred while processing request: {e}", flush=True)
-        traceback.print_exc()
-        ai_result["success"] = False
-        ai_result["error_message"] = 'Request failed'
-
-    print(f"{request_id} response sent at {str(datetime.now())}", flush=True)
-    return JSONResponse(content=ai_result) 
+        error_details = traceback.format_exc()
+        print(f"Unexpected error: {error_details}")
+        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+    
+    finally:
+        # Cleanup temporary PDF files
+        for path in pdf_paths:
+            try:
+                os.remove(path)
+                print(f"Deleted temporary file: {path}")
+            except Exception as cleanup_error:
+                print(f"Failed to delete {path}: {cleanup_error}")
