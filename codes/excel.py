@@ -109,9 +109,9 @@ def get_statement_duration(statement_start: str, statement_end: str) -> str:
 
 
 def account_summary_excel(
-    df, result, source_pdf, sheet, recur_deb, recur_cred, content_type="application/pdf"
+    df, result, source_pdf, req_id, sheet, recur_deb, recur_cred, content_type="application/pdf"
 ):
-    personal_info = bse.bse_extract_all(df, result, source_pdf, content_type)
+    personal_info = bse.bse_extract_all(df, result, source_pdf, req_id, content_type)
     statement_start, statement_end = (
         personal_info["statement_period"].replace("From", "").split("to")
     )
@@ -2241,6 +2241,7 @@ def excel_parent_func(
         df,
         result,
         source_pdf,
+        req_id,
         sheet_account_summary,
         recurring_outflow[0]["total"],
         recurring_inflow[0]["total"],

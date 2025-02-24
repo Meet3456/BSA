@@ -124,14 +124,14 @@ def get_account_number(result):
     return None
 
 
-def get_first_page(source_pdf_bytes):
+def get_first_page(source_pdf_bytes, req_id=""):
 
     if type(source_pdf_bytes) == str:                   #For running in Jupyter
         with open(source_pdf_bytes, 'rb') as file:
             source_pdf_bytes = file.read()
 
     page1 = convert_from_bytes(source_pdf_bytes)[0]
-    page1.save('page1.pdf')
+    page1.save(f'page1_{req_id}.pdf')
 
 
 def azure_ocr_old(page1_pdf, content_type = 'application/pdf'):
@@ -183,12 +183,12 @@ def azure_ocr_old(page1_pdf, content_type = 'application/pdf'):
     return resp_json["analyzeResult"]["pages"], resp_json["analyzeResult"]["tables"]
 
 
-def get_bank_name(source_pdf_bytes, content_type = 'application/pdf'):
+def get_bank_name(source_pdf_bytes, req_id="", content_type = 'application/pdf'):
     
-    get_first_page(source_pdf_bytes)
-    read_results, doc_results = azure_ocr_old('page1.pdf', content_type)
-    if os.path.exists('page1.pdf'):
-        os.remove('page1.pdf')
+    get_first_page(source_pdf_bytes, req_id)
+    read_results, doc_results = azure_ocr_old(f'page1_{req_id}.pdf', content_type)
+    if os.path.exists(f'page1_{req_id}.pdf'):
+        os.remove(f'page1_{req_id}.pdf')
     break_value = 0
     for line in read_results[0]['lines']:
         for name in config.bank_names:
@@ -287,11 +287,11 @@ def get_accountholder_name(bank_name, result):
     else:
         return None
 
-def bse_extract_all(df, result, source_pdf_bytes, content_type='application/pdf'):
+def bse_extract_all(df, result, source_pdf_bytes, req_id="", content_type='application/pdf'):
 
     bse_extracted_fields = {}
     bse_extracted_fields['statement_period'] = get_year_month_days(df, result)
     bse_extracted_fields['account_number'] = get_account_number(result)
-    bse_extracted_fields['bank_name'] = get_bank_name(source_pdf_bytes, content_type)
+    bse_extracted_fields['bank_name'] = get_bank_name(source_pdf_bytes, req_id, content_type)
     bse_extracted_fields['accountholder_name'] = get_accountholder_name(bse_extracted_fields['bank_name'], result)
     return bse_extracted_fields
