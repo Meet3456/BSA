@@ -4,9 +4,10 @@ import glob
 import openpyxl
 import os
 import numpy as np
-#import matplotlib.pyplot as plt
+# import matplotlib.pyplot as plt
 import matplotlib
 matplotlib.use('Agg')
+from plotly.subplots import make_subplots
 import pandas as pd
 import random
 import seaborn as sns
@@ -19,11 +20,12 @@ from openpyxl.chart import BarChart, Series, Reference
 from openpyxl.drawing.image import Image
 from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.styles import Alignment, Border, Font, NamedStyle, PatternFill, Side
-
+import plotly.graph_objects as go
+import plotly.express as px
 from rapidfuzz import process, fuzz
 import re
 import shutil
-
+from scipy.stats import gaussian_kde
 import ai_summary
 import analyzer_v7
 import bse
@@ -80,11 +82,15 @@ def insert_images_to_forecast_sheet(
 
 def delete_images_from_folder(folder_path):
     # Get a list of all the .png files in the folder
-    files = glob.glob(os.path.join(folder_path, "*.png"))
+    files = glob.glob(os.path.join(folder_path, "*.png")) + glob.glob(os.path.join(folder_path, "*.svg"))
 
     # Delete each file
     for file in files:
         os.remove(file)
+
+    # Remove the folder after deleting files
+    os.rmdir(folder_path)
+
 
 
 def get_statement_duration(statement_start: str, statement_end: str) -> str:
@@ -600,7 +606,7 @@ def transaction_summary(df, sheet):  # overview graphs
     )
 
 
-def plot_transaction_summary(df):
+def plot_transaction_summary(df, req_id):
     """
     Generate and save multiple visualizations related to monthly debit and credit transactions.
 
@@ -632,8 +638,8 @@ def plot_transaction_summary(df):
     """
     try:
         image_transaction_summary_names = []
-        if not os.path.exists("graph_images"):
-            os.makedirs("graph_images")
+        if not os.path.exists(f"graph_images_{req_id}"):
+            os.makedirs(f"graph_images_{req_id}")
         count_df = df.groupby("g_month_plus_year").count()
         sum_df = df.groupby("g_month_plus_year").sum()
         highest_cred = df.groupby("g_month_plus_year")["credit"].max()
@@ -642,12 +648,12 @@ def plot_transaction_summary(df):
         temp_df = pd.DataFrame(columns=df.g_month_plus_year.unique())
         temp_df = temp_df.append(
             [
-                count_df.debit,
-                sum_df.debit,
-                count_df.credit,
-                sum_df.credit,
-                highest_deb,
-                highest_cred,
+            count_df.debit,
+            sum_df.debit,
+            count_df.credit,
+            sum_df.credit,
+            highest_deb,
+            highest_cred,
             ]
         )
         temp_df = temp_df.reset_index(drop=True)
@@ -658,140 +664,245 @@ def plot_transaction_summary(df):
         temp_df.loc[7] = temp_df.apply(lambda x: "Yes" if x.loc[3] > x.loc[1] else "No")
 
         months = temp_df.columns[:-1]
-        directory = "graph_images"
+        directory = f"graph_images_{req_id}"
 
-        plt.figure(figsize=[12, 8], dpi=80)
+        # plt.figure(figsize=[12, 8], dpi=80)
+        go.Figure().update_layout(width=960,height= 640)
+
 
         # Stacked Bar Graph
-        plt.figure(figsize=[14, 8], dpi=80)
+        fig= go.Figure()
         bar_width = 0.35
         index = np.arange(len(months))
         colors = cm.get_cmap("tab10")
         random_colors = [colors(random.random()) for _ in range(2)]
-        bars_debit = plt.bar(
-            index,
-            temp_df.iloc[1, :-1],
-            bar_width,
-            label="Total Debit",
-            color=random_colors[0],
-            edgecolor="black",
-            alpha=0.8,
-        )
-        bars_credit = plt.bar(
-            index + bar_width,
-            temp_df.iloc[3, :-1],
-            bar_width,
-            label="Total Credit",
-            color=random_colors[1],
-            edgecolor="black",
-            alpha=0.8,
-        )
-        plt.xlabel("Month", fontsize=12)
-        plt.ylabel("Amount", fontsize=12)
-        plt.title(
-            "Comparison of Monthly Debit and Credit Transactions",
-            fontsize=14,
-            fontweight="bold",
-        )
-        plt.xticks(index + bar_width / 2, months, rotation=45)
+        # bars_debit = plt.bar(
+        #     index,
+        #     temp_df.iloc[1, :-1],
+        #     bar_width,
+        #     label="Total Debit",
+        #     color=random_colors[0],
+        #     edgecolor="black",
+        #     alpha=0.8,
+        # )
 
-        def add_annotations(bars):
-            for bar in bars:
-                yval = bar.get_height()
-                plt.text(
-                    bar.get_x() + bar.get_width() / 2,
-                    yval + 50,
-                    int(yval),
-                    ha="center",
-                    va="bottom",
+
+        bars_debit=fig.add_trace(go.Bar(
+            x= index,
+            y= temp_df.iloc[1, :-1],
+            width=bar_width,
+            name="Total Debit",
+            marker_color=random_colors[0],
+            marker_line_color="black",
+            marker_line_width=1,
+            opacity=0.8,
+        )) 
+        # bars_credit = plt.bar(
+        #     index + bar_width,
+        #     temp_df.iloc[3, :-1],
+        #     bar_width,
+        #     label="Total Credit",
+        #     color=random_colors[1],
+        #     edgecolor="black",
+        #     alpha=0.8,
+        # )
+
+        bars_credit= fig.add_trace(go.Bar(
+            x= index + bar_width,
+            y= temp_df.iloc[3, :-1],
+            width=bar_width,
+            name="Total Credit",
+            marker_color=random_colors[1],
+            marker_line_color="black",
+            marker_line_width=1,
+            opacity=0.8,
+        ))
+        fig.update_layout(
+            # xaxis_title="Month",
+            # yaxis_title= "Amount",
+            title_text= "Comparison of Monthly Debit and Credit Transactions",
+            title_x=0.5,
+            title_y=0.9,
+            xaxis=dict(
+            title= dict(text= "Month"),
+            tickmode='array',
+            tickvals=index + bar_width / 2,
+            ticktext=months,
+            tickangle=45,
+            ),
+            yaxis= dict(title= dict(text= "Amount")),
+        )
+
+        def add_annotations(fig, bars):
+            data = fig.data[-1]  # Get the last added trace
+            for i, y in enumerate(data.y):
+                fig.add_annotation(
+                    x=data.x[i],
+                    y=y + 50,
+                    text=str(int(y)),
+                    showarrow=False,
+                    font=dict(size=12),
+                    align="center",
+                    xanchor="center",
+                    yanchor="bottom"
                 )
 
-        add_annotations(bars_debit)
-        add_annotations(bars_credit)
-        plt.grid(axis="y", linestyle="--", alpha=0.6)
-        plt.legend(fontsize=10)
-        plt.tight_layout()
-        image_name = "transaction_summary_monthly_debit_credit_comparison.png"
-        plt.savefig(f"{directory}/{image_name}")
-        image_transaction_summary_names.append(image_name)
+        add_annotations(fig, bars_debit)
+        add_annotations(fig, bars_credit)
+        fig.update_layout(
+            barmode='group',
+            bargap=0.15,
+            bargroupgap=0.1,
+            yaxis=dict(title='Amount'),
+            xaxis=dict(title='Month', tickmode='array', tickvals=index + bar_width / 2, ticktext=months, tickangle=45),
+            legend=dict(font=dict(size=10)),
+            title=dict(text="Comparison of Monthly Debit and Credit Transactions", x=0.5, xanchor='center')
+        )
+        fig.write_image(f"{directory}/transaction_summary_monthly_debit_credit_comparison.png")
+        image_transaction_summary_names.append("transaction_summary_monthly_debit_credit_comparison.png")
 
         # Plot for Total Debit
-        plt.figure(figsize=(12, 8))
-        plt.subplot(2, 1, 1)
-        plt.plot(
-            months,
-            temp_df.iloc[1, :-1],
-            "g-",
-            lw=2.5,
-            marker="o",
-            markersize=8,
-            label="Total Debit",
+        # plt.figure(figsize=(12, 8))
+        # plt.subplot(2, 1, 1)
+        # plt.plot(
+        #     months,
+        #     temp_df.iloc[1, :-1],
+        #     "g-",
+        #     lw=2.5,
+        #     marker="o",
+        #     markersize=8,
+        #     label="Total Debit",
+        # )
+        # plt.title("Monthly Debit Transactions", fontsize=16, fontweight="bold")
+        # plt.xlabel("Month", fontsize=14)
+        # plt.ylabel("Amount", fontsize=14)
+        # plt.xticks(rotation=45, fontsize=12)
+        # plt.yticks(fontsize=12)
+        # plt.legend(fontsize=12)
+        # plt.grid(True, linestyle="--", alpha=0.5)
+
+        fig= make_subplots(rows=2,cols=1)
+        fig.add_trace(go.Scatter(
+            x= months,
+            y= temp_df.iloc[1, :-1],
+            mode= "lines+markers",
+            name="Total Debit",
+            line= dict(
+                color= "green",
+                width= 2.5
+            ),
+            marker= dict(
+                symbol= "circle",
+                size= 8,
+                color= "firebrick"
+            )
+         ))
+
+        fig.update_layout(
+            title=dict(
+                text='Monthly Debit Transactions',
+                x=0.5,
+                xanchor='center',
+                font=dict(size=16)
+            ),
+            xaxis_title=dict(text='Month', font=dict(size=14)),
+            yaxis_title=dict(text='Amount', font=dict(size=14)),
+            showlegend=True,
+            width=800,
+            height=500
         )
-        plt.title("Monthly Debit Transactions", fontsize=16, fontweight="bold")
-        plt.xlabel("Month", fontsize=14)
-        plt.ylabel("Amount", fontsize=14)
-        plt.xticks(rotation=45, fontsize=12)
-        plt.yticks(fontsize=12)
-        plt.legend(fontsize=12)
-        plt.grid(True, linestyle="--", alpha=0.5)
 
         # Plot for Total Credit
-        plt.subplot(2, 1, 2)
-        plt.plot(
-            months,
-            temp_df.iloc[3, :-1],
-            "b-",
-            lw=2.5,
-            marker="s",
-            markersize=8,
-            label="Total Credit",
-        )
-        plt.title("Monthly Credit Transactions", fontsize=16, fontweight="bold")
-        plt.xlabel("Month", fontsize=14)
-        plt.ylabel("Amount", fontsize=14)
-        plt.xticks(rotation=45, fontsize=12)
-        plt.yticks(fontsize=12)
-        plt.legend(fontsize=12)
-        plt.grid(True, linestyle="--", alpha=0.5)
+        # plt.subplot(2, 1, 2)
+        fig= make_subplots(rows=2,cols=1)
+        # plt.plot(
+        #     months,
+        #     temp_df.iloc[3, :-1],
+        #     "b-",
+        #     lw=2.5,
+        #     marker="s",
+        #     markersize=8,
+        #     label="Total Credit",
+        # )
 
-        plt.tight_layout()
+        fig.add_trace(go.Scatter(
+            x= months,
+            y= temp_df.iloc[1, :-1],
+            name= "Total Credit",
+            mode= "lines+markers",
+            line= dict(
+                color= 'blue',
+                width= 2.5
+            ),
+            marker= dict(
+                color= 'blue',
+                size=8,
+                symbol= 'square'
+            )
+        ))
+        fig.update_layout(
+            title=dict(
+                text='Monthly Credit Transactions',
+                x=0.5,
+                xanchor='center',
+                font=dict(size=16)
+            ),
+            xaxis_title=dict(text='Month', font=dict(size=14)),
+            yaxis_title=dict(text='Amount', font=dict(size=14)),
+            showlegend=True,
+            xaxis=dict(tickmode='array', tickvals=index, ticktext=months, tickangle=45),
+            yaxis=dict(tickfont=dict(size=12)),
+            legend=dict(font=dict(size=12)),
+            width=800,
+            height=500
+        )
+
+        fig.update_xaxes(showgrid=True, gridwidth=1, gridcolor='LightGray')
+        fig.update_yaxes(showgrid=True, gridwidth=1, gridcolor='LightGray')
+
         image_name = "transaction_summary_total_debit_credit.png"
-        plt.savefig(f"{directory}/{image_name}")
+        fig.write_image(f"{directory}/{image_name}")
         image_transaction_summary_names.append(image_name)
 
         # Pie Chart for Credit/Debit Ratio
-        plt.figure(figsize=[10, 10])
-        explode = (0.1, 0)
+        # fig= go.Figure(figsize=(12, 8))
+        explode = [0.1, 0]
         labels = ["Debit", "Credit"]
         sizes = [temp_df.iloc[1, -1], temp_df.iloc[3, -1]]
         colors = [sns.color_palette("Pastel1")[0], sns.color_palette("Pastel1")[1]]
         wedgeprops = {"edgecolor": "black"}
 
-        plt.pie(
-            sizes,
-            explode=explode,
+        fig= go.Figure(data= go.Pie(
+            values= sizes,
+            pull=explode,
             labels=labels,
-            colors=colors,
-            autopct="%1.1f%%",
-            shadow=True,
-            startangle=140,
-            wedgeprops=wedgeprops,
-        )
-        plt.gca().add_artist(
-            plt.Circle((0, 0), 0.65, color="white")
-        )  # Creates the donut hole
+            hole= 0.65,
+            textinfo="percent",
+            marker =dict(colors=colors,line=dict(color="black", width=2)),
+        ))
+        # plt.gca().add_artist(
+        #     plt.Circle((0, 0), 0.65, color="white")
+        # )  # Creates the donut hole
 
-        plt.legend(labels, loc="upper right", fontsize=12)
-        plt.axis("equal")
-        plt.title(
-            "Credit to Debit Ratio\nTotal Debit: {:.2f}\nTotal Credit: {:.2f}".format(
-                sizes[0], sizes[1]
+        fig.update_layout(
+            showlegend=True,
+            legend=dict(
+            x=0.85,
+            y=0.95,
+            font=dict(size=12)
             ),
-            fontsize=16,
-            fontweight="bold",
+            title=dict(
+            text="Credit to Debit Ratio<br>Total Debit: {:.2f}<br>Total Credit: {:.2f}".format(sizes[0], sizes[1]),
+            font=dict(size=16, family="Arial", color="black"),
+            x=0.5,
+            xanchor="center",
+            y=0.95,
+            yanchor="top"
+            ),
+            margin=dict(t=100, b=50, l=50, r=50)
         )
         image_name = "transaction_summary_credit_debit_ratio.png"
-        plt.savefig(f"{directory}/{image_name}")
+        fig.write_image(f"{directory}/{image_name}")
         image_transaction_summary_names.append(image_name)
     except Exception as e:
         print(f"An error occurred while plotting transaction summary: {e}")
@@ -1014,7 +1125,7 @@ def balance_trends(df, sheet):
     add_bar_chart_to_excel(sheet, "B11", row_no=6, chart_name="Monthly Average Balance")
 
 
-def plot_balance_trends(df):
+def plot_balance_trends(df, req_id):
     """
     Plot various types of balance trends and statistics based on the given DataFrame.
 
@@ -1056,99 +1167,217 @@ def plot_balance_trends(df):
 
         # Custom palette
         palette = sns.color_palette("Set2")
-        directory = "graph_images"
+        directory = f"graph_images_{req_id}"
         if not os.path.exists(directory):
             os.makedirs(directory)
         # Bar Graph
-        fig, ax = plt.subplots(figsize=(10, 6))
-        temp_df[["Opening Balance", "Closing Balance"]].plot.bar(
-            ax=ax, color=palette[:2], width=0.8
+        # fig, ax = plt.subplots(figsize=(10, 6))
+        fig= go.Figure()
+        fig.add_trace(go.Bar(
+            x= temp_df.index,
+                    y= temp_df["Opening Balance"],
+                    name= "Opening Balance",
+                    marker_color= palette[0],
+                    width= 0.8))
+        # temp_df[["Opening Balance", "Closing Balance"]].plot.bar(
+        #     ax=ax, color=palette[:2], width=0.8
+        
+        fig.add_trace(go.Bar(
+            x= temp_df.index,
+            y= temp_df["Closing Balance"],
+            name= "Closing Balance",
+            marker_color= palette[1],
+            width= 0.8
+        ))
+
+        fig.update_layout(
+            title= {
+                'text': 'Opening and Closing Balances Over Months',
+                'x': 0.5,
+                'xanchor': 'center',
+                'font': dict(size=18)
+            },
+            xaxis= dict(title= 'Month',
+                        tickangle= 45,
+                        tickmode= 'array',
+                        ticktext= temp_df.index,
+                        tickfont= dict(size= 12)
+                        ),
+            yaxis= dict(title= 'Balance',
+                        tickfont= dict(size= 12)
+                        ),
+            barmode= 'group',
+            legend= dict(
+                title= dict(text= 'Balance Type'),
+                font= dict(size= 12)
+            ),
+            width= 800,
+            height= 500
         )
-        plt.xlabel("Month")
-        plt.ylabel("Balance")
-        plt.title("Opening and Closing Balances Over Months", fontsize=18)
-        plt.xticks(rotation=45, ha="right")
-        plt.legend(title="Balance Type")
-        plt.tight_layout()
+        # plt.xlabel("Month")
+        # plt.ylabel("Balance")
+        # plt.title("Opening and Closing Balances Over Months", fontsize=18)
+        # plt.xticks(rotation=45, ha="right")
+        # plt.legend(title="Balance Type")
+        # plt.tight_layout()
         image_name = "balance_trends_bar_graph.png"
-        plt.savefig(f"{directory}/{image_name}")
+        fig.write_image(f"{directory}/{image_name}")
         image_names.append(image_name)
+
 
         # Line Plot
-        plt.figure(figsize=(10, 6))
-        sns.lineplot(
-            data=temp_df[
-                [
-                    "Opening Balance",
-                    "Closing Balance",
-                    "Highest Balance",
-                    "Lowest Balance",
-                    "Average Balance",
-                ]
-            ],
-            palette=palette,
-            linewidth=2.5,
+        fig= go.Figure()
+        for i, column in enumerate(["Opening Balance", "Closing Balance", "Highest Balance", "Lowest Balance", "Average Balance"]):
+            fig.add_trace(go.Scatter(
+                x=temp_df.index,
+                y=temp_df[column],
+                mode="lines",
+                name=column,
+                line=dict(color='rgba{}'.format(palette[i]), width=2.5)
+            ))
+
+        fig.update_layout(
+            title= "Balance Trends Over Months",
+            xaxis_title= "Month",
+            yaxis_title= "Balance",
+            xaxis_tickangle= 45,
+            legend_title= "Balance Type"
         )
-        plt.xlabel("Month")
-        plt.ylabel("Balance")
-        plt.title("Balance Trends Over Months", fontsize=18)
-        plt.xticks(rotation=45, ha="right")
-        plt.legend(title="Balance Type")
-        plt.tight_layout()
+        # fig.title("Balance Trends Over Months", fontsize=18)
+        # plt.xticks(rotation=45, ha="right")
+        # plt.legend(title="Balance Type")
+        # plt.tight_layout()
         image_name = "balance_trends_line_plot.png"
-        plt.savefig(f"{directory}/{image_name}")
+        fig.write_image(f"{directory}/{image_name}")
         image_names.append(image_name)
 
-        # Histograms
-        fig, axes = plt.subplots(nrows=2, ncols=3, figsize=(12, 8), sharex=True)
-        fig.suptitle("Histograms for Distribution of Balances", fontsize=18)
-        axes = axes.flatten()
+
+        fig = make_subplots(rows=2, cols=3, subplot_titles=temp_df.columns[:5])
+        
         for idx, balance_type in enumerate(temp_df.columns[:5]):
-            sns.histplot(
-                temp_df[balance_type],
-                bins=10,
-                kde=True,
-                ax=axes[idx],
-                color=palette[idx],
+            row = idx // 3 + 1
+            col = idx % 3 + 1
+
+            
+            data= temp_df[balance_type].dropna()
+            if len(data)<1:
+                raise ValueError("Not Enough Data Points To Plot!")
+            else:
+                fig.add_trace(
+                go.Histogram(
+                    x=temp_df[balance_type],
+                    name=balance_type,
+                    nbinsx=10,
+                    marker_color=palette[idx],
+                    showlegend=False
+                ),
+                row=row, col=col
+                )
+
+                kde_x = np.linspace(min(temp_df[balance_type]), max(temp_df[balance_type]), 100)
+                kde = gaussian_kde(temp_df[balance_type].dropna())
+                kde_y = kde(kde_x)
+            # data1= temp_df[balance_type].dropana()(if len(data)>1 )
+            
+                
+            
+            fig.add_trace(
+            go.Scatter(
+                x=kde_x,
+                y=kde_y * len(temp_df[balance_type]) * (max(temp_df[balance_type]) - min(temp_df[balance_type])) / 10,
+                mode='lines',
+                line=dict(color='black', width=2),
+                name='KDE',
+                showlegend=False
+            ),
+            row=row, col=col
             )
-            axes[idx].set_title(balance_type)
-            axes[idx].set_xlabel("Balance")
-            axes[idx].set_ylabel("Frequency")
-        if len(temp_df.columns) < 6:
-            fig.delaxes(axes[len(temp_df.columns) - 1])
-        plt.tight_layout(rect=[0, 0.03, 1, 0.95])
+
+        # Update layout
+        fig.update_layout(
+            title_text="Distribution of Balances",
+            title_x=0.5,
+            title_font_size=18,
+            height=800,
+            width=1200,
+            showlegend=False
+        )
+        
+        # Update axes labels
+        for i in range(1, 7):
+            fig.update_xaxes(title_text="Balance", row=(i-1)//3 + 1, col=(i-1)%3 + 1)
+            fig.update_yaxes(title_text="Frequency", row=(i-1)//3 + 1, col=(i-1)%3 + 1)
+
         image_name = "balance_trends_histograms.png"
-        plt.savefig(f"{directory}/{image_name}")
+        fig.write_image(f"{directory}/{image_name}")
         image_names.append(image_name)
 
         # Violin Plot
-        plt.figure(figsize=(10, 6))
-        sns.violinplot(
-            data=temp_df[temp_df.columns[:5]], palette=palette, inner="quartile"
+        fig = go.Figure()
+        for i, col in enumerate(temp_df.columns[:5]):
+            fig.add_trace(go.Violin(
+            y=temp_df[col],
+            name=col,
+            box_visible=True,
+            meanline_visible=True,
+            line_color=palette[i],
+            fillcolor=palette[i],
+            opacity=0.6
+            ))
+
+        fig.update_layout(
+            title={
+            'text': 'Violin Plot of Balances<br>(Shows where most data points are and how spread out they are',
+            'y':0.95,
+            'x':0.5,
+            'xanchor': 'center',
+            'yanchor': 'top',
+            'font': {'size': 18}
+            },
+            xaxis_title="Balance Type",
+            yaxis_title="Balance",
+            xaxis={'tickangle': 45},
+            width=800,
+            height=600,
+            showlegend=False
         )
-        plt.xlabel("Balance Type")
-        plt.ylabel("Balance")
-        plt.title(
-            "Violin Plot of Balances\n (A plot which shows where most data points are and how spread out they are)",
-            fontsize=18,
-        )
-        plt.xticks(rotation=45, ha="right")
-        plt.tight_layout()
+
         image_name = "balance_trends_violin_plot.png"
-        plt.savefig(f"{directory}/{image_name}")
+        fig.write_image(f"{directory}/{image_name}")
         image_names.append(image_name)
 
         # Heatmap
-        plt.figure(figsize=(10, 6))
-        sns.heatmap(
-            temp_df.astype(float), cmap="YlGnBu", annot=True, fmt=".2f", linewidths=0.5
+        # plt.figure(figsize=(10, 6))
+        # sns.heatmap(
+        #     temp_df.astype(float), cmap="YlGnBu", annot=True, fmt=".2f", linewidths=0.5
+        # )
+        # plt.title("Heatmap of Balances", fontsize=18)
+        # plt.xticks(rotation=45, ha="right")
+        # plt.yticks(rotation=0)
+        # plt.tight_layout()
+        fig= go.Figure(
+            data= go.Heatmap(
+                z= temp_df.astype(float).values,
+                x= temp_df.columns,
+                y= temp_df.index,
+                colorscale= "YlGnBu",
+                text= temp_df.astype(float).round(2).values,
+                hoverinfo= "text",
+                showscale= True,
+            )
         )
-        plt.title("Heatmap of Balances", fontsize=18)
-        plt.xticks(rotation=45, ha="right")
-        plt.yticks(rotation=0)
-        plt.tight_layout()
+
+        fig.update_layout(
+            title_text= "Heatmap of Balances",
+            title_x= 0.5,
+            title_font_size= 10,
+            width= 1000,
+            height= 600,
+        )
+        fig.update.xaxes(tickangle=45,tickmode="array", tickvals= list(range(len(temp_df.columns))), ticktext= temp_df.columns)
+        fig.update_yaxes(tickmode= "array", tickvals= list(range(len(temp_df.index)), ticktext= temp_df.index))
         image_name = "balance_trends_heatmap.png"
-        plt.savefig(f"{directory}/{image_name}")
+        fig.write_image(f"{directory}/{image_name}")
         image_names.append(image_name)
     except Exception as e:
         print(f"An error occurred while plotting balance trends: {e}")
@@ -1995,7 +2224,7 @@ def excel_parent_func(
     configure_cell_styles(wb)
 
     # Call the main function from forecast.py to generate the PNG files
-    forecast_main(df)
+    forecast_main(df, req_id)
 
     # [0] -> inflow/outflow recurring
     # [1] -> inflow/outflow clusters
@@ -2152,9 +2381,9 @@ def excel_parent_func(
     sheet_fraud_analysis = wb["Fraud Analysis"]
     fraud_analysis_excel(df, sheet_fraud_analysis)
 
-    image_folder = "graph_images/"
+    image_folder = f"graph_images_{req_id}/"
 
-    plot_transaction_summary(df)
+    plot_transaction_summary(df, req_id)
 
     image_names_transaction_summary = [
         "transaction_summary_monthly_debit_credit_comparison.png",
@@ -2172,7 +2401,7 @@ def excel_parent_func(
         )
     except:
         pass
-    plot_balance_trends(df)
+    plot_balance_trends(df, req_id)
 
     image_names = [
         "balance_trends_bar_graph.png",
@@ -2345,6 +2574,6 @@ def excel_main_func(
     excel_b64 = save_excel_file(source_pdf, wb, req_id)
 
     # Delete all .png images from the graph_images folder
-    delete_images_from_folder("graph_images/")
+    delete_images_from_folder(f"graph_images_{req_id}/")
 
     return excel_b64
