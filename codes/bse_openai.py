@@ -77,13 +77,13 @@ def get_year_month_days(df, result):
         end_date = df.date.max()  # + pd.Timedelta('1 day')
     return ("From " + start_date.strftime(format="%d %b %Y") + " to " + end_date.strftime(format="%d %b %Y"))
 
-def get_first_page(source_pdf_bytes):
+def get_first_page(source_pdf_bytes, req_id):
     if type(source_pdf_bytes) == str:  # For running in Jupyter
         with open(source_pdf_bytes, "rb") as file:
             source_pdf_bytes = file.read()
 
     page1 = convert_from_bytes(source_pdf_bytes)[0]
-    page1.save("page1.pdf")
+    page1.save(f"page1_{req_id}.pdf")
 
 def azure_ocr_old(page1_pdf, content_type="application/pdf"):
     """
@@ -134,7 +134,7 @@ def azure_ocr_old(page1_pdf, content_type="application/pdf"):
     # return resp_json
     return (resp_json["analyzeResult"]["pages"], resp_json["analyzeResult"]["tables"])
 
-def get_personal_details_from_openai(source_pdf_bytes, content_type="application/pdf"):
+def get_personal_details_from_openai(source_pdf_bytes, req_id, content_type="application/pdf"):
 
     openai.api_key = config.openapi_key
     openai.api_base = "https://arya-openai.openai.azure.com/"
@@ -143,9 +143,9 @@ def get_personal_details_from_openai(source_pdf_bytes, content_type="application
     openai.api_version = "2024-02-01"
     # deployment_name = "model_001"
 
-    get_first_page(source_pdf_bytes)
-    read_results, doc_results = azure_ocr_old("page1.pdf", content_type)
-    os.remove("page1.pdf")
+    get_first_page(source_pdf_bytes, req_id)
+    read_results, doc_results = azure_ocr_old(f"page1_{req_id}.pdf", content_type)
+    os.remove(f"page1_{req_id}.pdf")
     text = ' '.join([x['content'] for x in read_results[0]['lines']])
 
     return text
@@ -242,7 +242,7 @@ def get_ifsc_code(result, bank_name):
     except:
         return None
 
-def bse_app_extract_all_json(df, result, source_pdf_bytes, content_type="application/pdf"):
+def bse_app_extract_all_json(df, result, source_pdf_bytes, req_id, content_type="application/pdf"):
     """
     The extracted fields with the None type are specefically for the json format.
     """
@@ -250,7 +250,7 @@ def bse_app_extract_all_json(df, result, source_pdf_bytes, content_type="applica
     temp_date_str = temp_date_str.replace('From', '')
     start_date, end_date = [pd.to_datetime(x.strip()) for x in temp_date_str.split('to')]
     
-    text = get_personal_details_from_openai(source_pdf_bytes, content_type)
+    text = get_personal_details_from_openai(source_pdf_bytes, req_id, content_type)
     personal_details = extract_information(text)
 
     bse_extracted_fields = {}

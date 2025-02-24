@@ -16,6 +16,7 @@ import analyzer_v7
 import bse_openai
 import common_functions
 import config_keywords
+from excel import find_similar_particulars
 import ai_summary
 import metrics_account_summary
 import metrics_balance
@@ -385,9 +386,6 @@ def recurring_credits_json(df):
         
         (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
         recurring_credit_json = {}
-        print('Test 1')
-        print('recurring_inflow: ', len(recurring_inflow))
-        print('keys', )
 
         for key in recurring_inflow[0].keys():
 
@@ -505,6 +503,33 @@ def all_transactions_json_analysis(df):
     except Exception as e:
         logger.error(f"Error generating all transactions JSON analysis: {str(e)}")
         return {}
+    
+def non_true_transactions_json_analysis(df,non_true_txn_keywords):
+    try :
+        if not non_true_txn_keywords:
+            return []
+
+        df_sheet = df.copy()
+        df_sheet = df_sheet[
+            ["date", "particulars", "debit", "credit", "balance"]
+        ]
+
+        df_sheet[["matched_company", "similarity_score"]] = df_sheet["particulars"].apply(lambda x: pd.Series(find_similar_particulars(x, non_true_txn_keywords))
+        )
+
+        df_sheet["date"] = pd.to_datetime(df_sheet["date"]).dt.strftime("%d %b %Y")
+
+        df_filtered = df_sheet[df_sheet["matched_company"].notna()]
+
+        df_filtered = df_filtered[df_filtered['credit'].notna()]
+
+        non_true_transactions_json = df_filtered.to_dict(orient="records")
+
+        logger.info("Non True Transactions JSON generated successfully")
+        return non_true_transactions_json
+    except Exception as e:
+        logger.error(f"Error generating Non True Transactions JSON analysis: {str(e)}")
+        return {}
 
 def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any], Dict[str, Any]]:
     """
@@ -554,7 +579,7 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
         return {key: sanitize_for_json(value) for key, value in obj.items()}
     return obj
 
-def send_bsa_json_app(source_pdf, content_type="application/pdf", req_id="", start_date="", end_date=""):
+def send_bsa_json_app(source_pdf, non_true_txn_keywords, content_type="application/pdf", req_id="", start_date="", end_date=""):
     # Main function that compiles all information from other functions into a single dictionary to convert and send as json
 
     df, result = analyzer_v7.analyze(
@@ -570,7 +595,7 @@ def send_bsa_json_app(source_pdf, content_type="application/pdf", req_id="", sta
     summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
     
     # Table info
-    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result, source_pdf)
+    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result, source_pdf, req_id)
     bsa_json["AI Summary"] = summary_text
     bsa_json["Account Summary"] = format_return_values(account_summary_json(df))    
     bsa_json["Transaction Summary"] = transaction_summary_json(df)  
@@ -583,6 +608,7 @@ def send_bsa_json_app(source_pdf, content_type="application/pdf", req_id="", sta
     bsa_json["Recurring Debits"] = recurring_debits_json(df)
     bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
     bsa_json["Transactions"] = all_transactions_json_analysis(df)
+    bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df, non_true_txn_keywords)
 
     sanitized_bsa_json = sanitize_for_json(bsa_json)
     return sanitized_bsa_json

@@ -106,7 +106,7 @@ class Analyzer:
                         elif return_type == 'excel':
                             result['data'] = excel_main_func(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                         elif return_type == 'json_combined':
-                            result['data'] = send_bsa_json_app(doc_bytes,content_type,req_id,start_date, end_date)
+                            result['data'] = send_bsa_json_app(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                         else:
                             FLAG = False
                             error_message = 'Invalid report type. Allowed values are pdf or json or excel'
