@@ -1175,10 +1175,11 @@ def plot_balance_trends(df, req_id):
         fig= go.Figure()
         fig.add_trace(go.Bar(
             x= temp_df.index,
-                    y= temp_df["Opening Balance"],
-                    name= "Opening Balance",
-                    marker_color= palette[0],
-                    width= 0.8))
+            y= temp_df["Opening Balance"],
+            name= "Opening Balance",
+            marker_color= f'rgb(31, 119, 180)',  
+            width= 0.4 
+        ))
         # temp_df[["Opening Balance", "Closing Balance"]].plot.bar(
         #     ax=ax, color=palette[:2], width=0.8
         
@@ -1186,33 +1187,34 @@ def plot_balance_trends(df, req_id):
             x= temp_df.index,
             y= temp_df["Closing Balance"],
             name= "Closing Balance",
-            marker_color= palette[1],
-            width= 0.8
+            marker_color= f'rgb(255, 127, 14)',  
+            width= 0.4 
         ))
 
         fig.update_layout(
             title= {
-                'text': 'Opening and Closing Balances Over Months',
-                'x': 0.5,
-                'xanchor': 'center',
-                'font': dict(size=18)
+            'text': 'Opening and Closing Balances Over Months',
+            'x': 0.5,
+            'xanchor': 'center',
+            'font': dict(size=18)
             },
             xaxis= dict(title= 'Month',
-                        tickangle= 45,
-                        tickmode= 'array',
-                        ticktext= temp_df.index,
-                        tickfont= dict(size= 12)
-                        ),
+            tickangle= 45,
+            tickmode= 'array',
+            ticktext= temp_df.index,
+            tickfont= dict(size= 12)
+            ),
             yaxis= dict(title= 'Balance',
-                        tickfont= dict(size= 12)
-                        ),
-            barmode= 'group',
+            tickfont= dict(size= 12)
+            ),
+            barmode= 'group',  
             legend= dict(
-                title= dict(text= 'Balance Type'),
-                font= dict(size= 12)
+            title= dict(text= 'Balance Type'),
+            font= dict(size= 12),
+            orientation="h"
             ),
             width= 800,
-            height= 500
+            height= 500,
         )
         # plt.xlabel("Month")
         # plt.ylabel("Balance")
@@ -1227,13 +1229,15 @@ def plot_balance_trends(df, req_id):
 
         # Line Plot
         fig= go.Figure()
+
+        line_types = ["solid", "dash", "dot", "dashdot", "longdash"]
         for i, column in enumerate(["Opening Balance", "Closing Balance", "Highest Balance", "Lowest Balance", "Average Balance"]):
             fig.add_trace(go.Scatter(
-                x=temp_df.index,
-                y=temp_df[column],
-                mode="lines",
-                name=column,
-                line=dict(color='rgba{}'.format(palette[i]), width=2.5)
+            x=temp_df.index,
+            y=temp_df[column],
+            mode="lines",
+            name=column,
+            line=dict(color='rgba{}'.format(palette[i]), width=2.5, dash=line_types[i])
             ))
 
         fig.update_layout(
@@ -1241,7 +1245,8 @@ def plot_balance_trends(df, req_id):
             xaxis_title= "Month",
             yaxis_title= "Balance",
             xaxis_tickangle= 45,
-            legend_title= "Balance Type"
+            legend_title= "Balance Type",
+            legend= dict(orientation= "h", x=0.5, xanchor= "center", y=1.1, yanchor= "top")
         )
         # fig.title("Balance Trends Over Months", fontsize=18)
         # plt.xticks(rotation=45, ha="right")
@@ -1268,7 +1273,7 @@ def plot_balance_trends(df, req_id):
                     x=temp_df[balance_type],
                     name=balance_type,
                     nbinsx=10,
-                    marker_color=palette[idx],
+                    marker_color='rgba{}'.format(tuple(np.random.choice(range(256), size=3))),
                     showlegend=False
                 ),
                 row=row, col=col
@@ -1276,21 +1281,19 @@ def plot_balance_trends(df, req_id):
 
                 kde_x = np.linspace(min(temp_df[balance_type]), max(temp_df[balance_type]), 100)
                 kde = gaussian_kde(temp_df[balance_type].dropna())
-                kde_y = kde(kde_x)
-            # data1= temp_df[balance_type].dropana()(if len(data)>1 )
-            
+                kde_y = kde(kde_x)            
                 
             
             fig.add_trace(
-            go.Scatter(
-                x=kde_x,
-                y=kde_y * len(temp_df[balance_type]) * (max(temp_df[balance_type]) - min(temp_df[balance_type])) / 10,
-                mode='lines',
-                line=dict(color='black', width=2),
-                name='KDE',
-                showlegend=False
-            ),
-            row=row, col=col
+                go.Scatter(
+                    x=kde_x,
+                    y=kde_y * len(temp_df[balance_type]) * (max(temp_df[balance_type]) - min(temp_df[balance_type])) / 10,
+                    mode='lines',
+                    line=dict(color='rgba(255, 99, 71, 0.8)', width=2, dash='dash'),  
+                    name=f'KDE - {balance_type}',
+                    showlegend=False
+                ),
+                row=row, col=col
             )
 
         # Update layout
@@ -1311,6 +1314,11 @@ def plot_balance_trends(df, req_id):
         image_name = "balance_trends_histograms.png"
         fig.write_image(f"{directory}/{image_name}")
         image_names.append(image_name)
+        # Update axes labels
+
+        image_name = "balance_trends_histograms.png"
+        fig.write_image(f"{directory}/{image_name}")
+        image_names.append(image_name)
 
         # Violin Plot
         fig = go.Figure()
@@ -1320,14 +1328,14 @@ def plot_balance_trends(df, req_id):
             name=col,
             box_visible=True,
             meanline_visible=True,
-            line_color=palette[i],
-            fillcolor=palette[i],
+            line_color='rgba{}'.format(palette[i]),
+            fillcolor='rgba{}'.format(palette[i]),
             opacity=0.6
             ))
 
         fig.update_layout(
             title={
-            'text': 'Violin Plot of Balances<br>(Shows where most data points are and how spread out they are',
+            'text': 'Violin Plot of Balances<br>(Shows where most data points are and how spread out they are)',
             'y':0.95,
             'x':0.5,
             'xanchor': 'center',
@@ -1355,27 +1363,38 @@ def plot_balance_trends(df, req_id):
         # plt.xticks(rotation=45, ha="right")
         # plt.yticks(rotation=0)
         # plt.tight_layout()
-        fig= go.Figure(
-            data= go.Heatmap(
-                z= temp_df.astype(float).values,
-                x= temp_df.columns,
-                y= temp_df.index,
-                colorscale= "YlGnBu",
-                text= temp_df.astype(float).round(2).values,
-                hoverinfo= "text",
-                showscale= True,
+        fig = go.Figure(
+            data=go.Heatmap(
+            z=temp_df.astype(float).values,
+            x=temp_df.columns,
+            y=temp_df.index,
+            colorscale="YlGnBu",
+            text=temp_df.astype(float).round(2).values,
+            hoverinfo="text",
+            showscale=True,
+            texttemplate="%{text}",  # Show values on the heatmap
+            textfont={"size": 10},
             )
         )
 
         fig.update_layout(
-            title_text= "Heatmap of Balances",
-            title_x= 0.5,
-            title_font_size= 10,
-            width= 1000,
-            height= 600,
+            title_text="Heatmap of Balances",
+            title_x=0.5,
+            title_font_size=18,
+            width=1000,
+            height=600,
         )
-        fig.update.xaxes(tickangle=45,tickmode="array", tickvals= list(range(len(temp_df.columns))), ticktext= temp_df.columns)
-        fig.update_yaxes(tickmode= "array", tickvals= list(range(len(temp_df.index)), ticktext= temp_df.index))
+        fig.update_xaxes(
+            tickangle=45,
+            tickmode="array",
+            tickvals=list(range(len(temp_df.columns))),
+            ticktext=temp_df.columns,
+        )
+        fig.update_yaxes(
+            tickmode="array",
+            tickvals=list(range(len(temp_df.index))),
+            ticktext=temp_df.index,
+        )
         image_name = "balance_trends_heatmap.png"
         fig.write_image(f"{directory}/{image_name}")
         image_names.append(image_name)
