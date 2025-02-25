@@ -674,8 +674,8 @@ def plot_transaction_summary(df, req_id):
         fig= go.Figure()
         bar_width = 0.35
         index = np.arange(len(months))
-        colors = cm.get_cmap("tab10")
-        random_colors = [colors(random.random()) for _ in range(2)]
+        # colors = cm.get_cmap("tab10")
+        # random_colors = [colors(random.random()) for _ in range(2)]
         # bars_debit = plt.bar(
         #     index,
         #     temp_df.iloc[1, :-1],
@@ -692,8 +692,8 @@ def plot_transaction_summary(df, req_id):
             y= temp_df.iloc[1, :-1],
             width=bar_width,
             name="Total Debit",
-            marker_color=random_colors[0],
-            marker_line_color="black",
+            marker_color="indianred",
+            marker_line_color="blue",
             marker_line_width=1,
             opacity=0.8,
         )) 
@@ -712,8 +712,8 @@ def plot_transaction_summary(df, req_id):
             y= temp_df.iloc[3, :-1],
             width=bar_width,
             name="Total Credit",
-            marker_color=random_colors[1],
-            marker_line_color="black",
+            marker_color="seagreen",
+            marker_line_color="blue",
             marker_line_width=1,
             opacity=0.8,
         ))
@@ -1372,7 +1372,7 @@ def plot_balance_trends(df, req_id):
             text=temp_df.astype(float).round(2).values,
             hoverinfo="text",
             showscale=True,
-            texttemplate="%{text}",  # Show values on the heatmap
+            texttemplate="%{text:.0f}",  
             textfont={"size": 10},
             )
         )
