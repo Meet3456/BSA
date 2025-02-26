@@ -547,6 +547,7 @@ def amt_col_postprocess(df):
     #Creates 'debit' and 'credit' columns from 'amt' column, then drops the latter column
     
     if 'debit' in df.columns and 'credit' in df.columns: #for when amt column is read because of matched keyword, but is FP
+        df[['debit','credit']] = df[['debit','credit']].apply(pd.to_numeric, errors='coerce')
         if (df.debit.isna().all() and df.credit.isna().all()):
             df.drop(columns=['debit','credit'], axis=1)
         else:
