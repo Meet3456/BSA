@@ -106,10 +106,24 @@ def get_statement_duration(statement_start: str, statement_end: str) -> str:
     statement_duration += str(ymd.days) + " days"
 
     return statement_duration
+    
+def get_non_true_transactions(df, non_true_txn_keywords):
 
+    df_sheet = df.copy()
+    df_sheet = df_sheet[
+        ["date", "particulars", "debit", "credit", "balance"]
+    ]
+
+    df_sheet[["matched_company", "similarity_score"]] = df_sheet["particulars"].apply(lambda x: pd.Series(find_similar_particulars(x, non_true_txn_keywords))
+)
+    df_filtered = df_sheet[df_sheet["matched_company"].notna()]
+
+    df_filtered = df_filtered[df_filtered['credit'].notna()]   
+
+    return df_filtered
 
 def account_summary_excel(
-    df, result, source_pdf, req_id, sheet, recur_deb, recur_cred, content_type="application/pdf"
+    df, df_non_true_txns, result, source_pdf, req_id, sheet, recur_deb, recur_cred, content_type="application/pdf"
 ):
     personal_info = bse.bse_extract_all(df, result, source_pdf, req_id, content_type)
     statement_start, statement_end = (
@@ -146,6 +160,12 @@ def account_summary_excel(
 
     sheet["b20"].value = recur_deb
     sheet["b21"].value = recur_cred
+
+    total_non_true_txns = df_non_true_txns.credit.sum()
+    total_non_true_cnt = df_non_true_txns.credit.count()
+
+    sheet["b22"].value = total_non_true_txns
+    sheet["b23"].value = total_non_true_cnt
 
     return summary_metrics, statement_start, statement_end
 
@@ -330,21 +350,8 @@ def find_similar_particulars(particular, company_names, threshold=70):
     score = round(score, 2)
     return (match, score) if score >= threshold else (None, None)
 
-def non_true_transactions(df, sheet, non_true_txn_keywords):
-    if not non_true_txn_keywords:
-        return
-
-    df_sheet = df.copy()
-    df_sheet = df_sheet[
-        ["date", "particulars", "debit", "credit", "balance"]
-    ]
-
-    df_sheet[["matched_company", "similarity_score"]] = df_sheet["particulars"].apply(lambda x: pd.Series(find_similar_particulars(x, non_true_txn_keywords))
-)
-    df_filtered = df_sheet[df_sheet["matched_company"].notna()]
-
-    df_filtered = df_filtered[df_filtered['credit'].notna()]
-    add_df_to_excel(sheet, df_filtered, 2)
+def non_true_transactions(df_non_true_txns, sheet):
+    add_df_to_excel(sheet, df_non_true_txns, 2)
 
 def monthly_keyword_count_sum(df, keyword, deb_or_cred):
     # Helper function for monthly_analysis. Groups by count and sum, and returns debit and credit values from that group
@@ -2255,9 +2262,12 @@ def excel_parent_func(
         df
     )
 
+    df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
+
     sheet_account_summary = wb["Account Summary"]
     summary, fromDate, toDate = account_summary_excel(
         df,
+        df_non_true_txns,
         result,
         source_pdf,
         req_id,
@@ -2345,7 +2355,7 @@ def excel_parent_func(
     # )
 
     sheet_non_true_transactions = wb["Non True Transactions"]
-    non_true_transactions(df, sheet_non_true_transactions, non_true_txn_keywords)
+    non_true_transactions(df_non_true_txns, sheet_non_true_transactions)
 
     sheet_all_time_top = wb["All Time Top Transactions"]
     all_time_top_transactions(df, sheet_all_time_top)

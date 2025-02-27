@@ -98,6 +98,7 @@ class Analyzer:
 
                 try:
                     if FLAG:
+                        non_true_txn_keywords.extend(['REFUND', 'DIVIDEND', 'INTEREST'])
                         if return_type == 'pdf':
                             result['data'] = create_pdf_report(doc_bytes,content_type,req_id,start_date, end_date)
                             print("Extraction Done ")
