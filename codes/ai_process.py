@@ -17,6 +17,7 @@ import bsa_json
 from analyzer_v7 import *
 from report import *
 from excel import excel_main_func
+from bsa_json_combined import send_bsa_json_combined
 from bsa_json_app import send_bsa_json_app
 
 class Analyzer:
@@ -107,6 +108,8 @@ class Analyzer:
                         elif return_type == 'excel':
                             result['data'] = excel_main_func(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                         elif return_type == 'json_combined':
+                            result['data'] = send_bsa_json_combined(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
+                        elif return_type == 'json_app':
                             result['data'] = send_bsa_json_app(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                         else:
                             FLAG = False

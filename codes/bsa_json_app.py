@@ -25,6 +25,8 @@ import metrics_inflow_outflow
 import metrics_recurring_inflow_outflow
 import metrics_overview
 import metrics_rules
+import bsa_json_app_graph
+
 
 # Logger configuration
 logger = logging.getLogger(__name__)
@@ -598,6 +600,11 @@ def send_bsa_json_app(source_pdf, non_true_txn_keywords, content_type="applicati
     bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
     bsa_json["Transactions"] = all_transactions_json_analysis(df)
     bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
+
+    # Graph info
+    bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
+    bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
+    bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
 
     sanitized_bsa_json = sanitize_for_json(bsa_json)
     return sanitized_bsa_json
