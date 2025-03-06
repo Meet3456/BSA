@@ -108,8 +108,10 @@ async def api(request_data: RequestModel):
     
     pdf_paths = []         # To track valid PDF file paths
     all_pdfs_base64 = []   # To track valid base64 strings
+    internal_ids = []      # To track the internal request IDs for each PDF
 
     try:
+        # Process each PDF from input
         for i, pdf_base64 in enumerate(request_data.docs_base64):
             try:
                 pdf_bytes = base64.b64decode(pdf_base64)
@@ -134,7 +136,7 @@ async def api(request_data: RequestModel):
                 print(f"Skipping invalid PDF {i+1}: {str(pdf_error)}")
                 continue
         
-        # Merge PDFs only if more than one valid PDF is present
+        # Merge PDFs if more than one valid PDF is present
         if len(all_pdfs_base64) > 1 and len(pdf_paths) > 1:
             merger = PdfMerger()
             for pdf_path in pdf_paths:
@@ -152,43 +154,50 @@ async def api(request_data: RequestModel):
             pdf_paths.append(merged_pdf_path)
             print(f"Total PDFs to process: {len(all_pdfs_base64)}")
         
+        # Schedule tasks concurrently
         loop = asyncio.get_running_loop()
         tasks = []
         for i, doc_base64 in enumerate(all_pdfs_base64):
             # Create a unique internal request id for each PDF
             internal_request_id = f"{request_id}_{i}"
-            try:
-                tasks.append(loop.run_in_executor(
-                    executor,
-                    process_pdf_sync,
-                    internal_request_id,
-                    doc_base64,
-                    request_data.doc_type,
-                    request_data.report_type,
-                    request_data.non_true_txn_keywords,
-                    request_data.start_date,
-                    request_data.end_date,
-                ))
-            except Exception as e:
-                print(f"Error adding task to executor: {str(e)}")
-                continue
+            internal_ids.append(internal_request_id)
+            tasks.append(loop.run_in_executor(
+                executor,
+                process_pdf_sync,
+                internal_request_id,
+                doc_base64,
+                request_data.doc_type,
+                request_data.report_type,
+                request_data.non_true_txn_keywords,
+                request_data.start_date,
+                request_data.end_date,
+            ))
         
         results = await asyncio.gather(*tasks, return_exceptions=True)
         
+        # Build final response in the specified format
         final_results = []
         for idx, result in enumerate(results):
+            item = {"req_id": internal_ids[idx]}
             if isinstance(result, dict):
-                final_results.append(decode_bytes_in_obj(result))
+                # Assume analyzer.process returns a dict with keys "data", "success", and "error_message"
+                r = result.get("result", {})
+                item["result"] = {
+                    "data": r.get("data", ""),
+                    "success": r.get("success", True),
+                    "error_message": r.get("error_message", "")
+                }
             elif isinstance(result, bytes):
-                final_results.append({"error": result.decode("utf-8", errors="ignore")})
+                item["result"] = {"data": "", "success": False, "error_message": result.decode("utf-8", errors="ignore")}
             elif isinstance(result, Exception):
                 print(f"Error in processing PDF {idx+1}: {result}")
-                final_results.append({"error": str(result)})
+                item["result"] = {"data": "", "success": False, "error_message": str(result)}
             else:
-                final_results.append({"error": "Unknown result type"})
+                item["result"] = {"data": "", "success": False, "error_message": "Unknown result type"}
+            final_results.append(item)
         
         print("All PDFs processed successfully")
-        return JSONResponse(content={"request_id": request_id, "results": final_results})
+        return JSONResponse(content={"req_id": request_id, "results": final_results})
     
     except Exception as e:
         error_details = traceback.format_exc()
