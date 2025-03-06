@@ -2575,7 +2575,7 @@ def save_excel_file(source_pdf, wb, req_id=""):
         excel_b64 = base64.b64encode(f.read()).decode("utf-8")
     try:
         if req_id:
-            # os.remove(excel_filename)
+            os.remove(excel_filename)
             pass
         else:
             os.makedirs("output_files", exist_ok=True)
