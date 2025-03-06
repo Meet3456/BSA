@@ -2,7 +2,7 @@ version: '3.3'
 services:
 
          bsa_uk:
-                image: forms_image_v21_bank:latest
+                image: forms_image_v22_bank:latest
                 container_name: bsa_uk
                 command: ["bash", "/scripts/run.sh"]
                 volumes:
