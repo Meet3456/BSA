@@ -241,6 +241,40 @@ def get_ifsc_code(result, bank_name):
         return None
     except:
         return None
+    
+def bse_extract_all(df, result, source_pdf_bytes, req_id, content_type="application/pdf"):
+
+    
+    text = get_personal_details_from_openai(source_pdf_bytes, req_id, content_type)
+    personal_details = extract_information(text)
+
+    bse_extracted_fields = {}
+    try:
+        try:
+            bse_extracted_fields["accountholder_name"] = personal_details['account_name']
+        except:
+            bse_extracted_fields["accountholder_name"] = None
+        try:
+            bse_extracted_fields["account_number"] = personal_details['account_no']
+        except:
+            bse_extracted_fields["account_number"] = None
+        try:
+            bse_extracted_fields["bank_name"] = personal_details['bank_name']
+        except:
+            bse_extracted_fields["bank_name"] = None
+        try:
+            bse_extracted_fields["customer_address"] = personal_details['account_address']
+        except:
+            bse_extracted_fields["customer_address"] = None
+    except:
+        bse_extracted_fields["accountholder_name"] = None #accountholders name
+        bse_extracted_fields["account_number"] = None
+        bse_extracted_fields["bank_name"] = None
+        bse_extracted_fields["customer_address"] = None
+    bse_extracted_fields["statement_period"] = get_year_month_days(df, result)
+    bank_name = bse_extracted_fields["bank_name"]
+    bse_extracted_fields["ifsc_code"] = get_ifsc_code(result=result, bank_name=bank_name)
+    return bse_extracted_fields
 
 def bse_app_extract_all_json(df, result, source_pdf_bytes, req_id, content_type="application/pdf"):
     """

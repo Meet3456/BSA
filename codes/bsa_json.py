@@ -20,7 +20,7 @@ import pandas as pd
 
 
 import analyzer_v7
-import bse
+import bse_openai
 import common_functions
 import config_keywords
 import metrics_account_summary
@@ -2656,7 +2656,7 @@ def send_bsa_json(
 
     bsa_json = {}
 
-    bsa_json["bank_account"] = bse.bse_extract_all_json(df, result, source_pdf)
+    bsa_json["bank_account"] = bse_openai.bse_extract_all_json(df, result, source_pdf)
     from_date = bsa_json["bank_account"]["fromDate"]
     to_date = bsa_json["bank_account"]["toDate"]
     bsa_json["account_summary"] = format_return_values(account_summary_json(df))

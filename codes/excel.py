@@ -28,7 +28,7 @@ import shutil
 from scipy.stats import gaussian_kde
 import ai_summary
 import analyzer_v7
-import bse
+import bse_openai
 import metrics_account_summary
 import metrics_inflow_outflow
 import metrics_overview
@@ -125,7 +125,7 @@ def get_non_true_transactions(df, non_true_txn_keywords):
 def account_summary_excel(
     df, df_non_true_txns, result, source_pdf, req_id, sheet, recur_deb, recur_cred, content_type="application/pdf"
 ):
-    personal_info = bse.bse_extract_all(df, result, source_pdf, req_id, content_type)
+    personal_info = bse_openai.bse_extract_all(df, result, source_pdf, req_id, content_type)
     statement_start, statement_end = (
         personal_info["statement_period"].replace("From", "").split("to")
     )
@@ -2591,7 +2591,7 @@ def save_excel_file(source_pdf, wb, req_id=""):
 
 
 def excel_main_func(
-    source_pdf, non_true_txn_keywords, content_type="application/pdf", req_id="", start_date="", end_date=""
+    source_pdf, non_true_txn_keywords=[], content_type="application/pdf", req_id="", start_date="", end_date=""
 ):
     df, result = analyzer_v7.analyze(
         source_pdf, start_date, end_date, for_jupyter=False

@@ -10,7 +10,7 @@ from dateutil.parser import ParserError
 from loguru import logger
 from requests import get, post
 
-import bse
+import bse_openai
 import config
 import standardizer_cols
 import re
@@ -907,7 +907,7 @@ def generalised_postprocess(df, result=None):
 
     #Calling parse_dates() to convert dates to standard format (YYYY-MM-DD) and then converting them to type datetime in pandas
     try:
-        start_date = bse.extract_statement_period(result, 0)[0] - relativedelta(days=1) #necessary for statements without year in date
+        start_date = bse_openai.extract_statement_period(result, 0)[0] - relativedelta(days=1) #necessary for statements without year in date
     except:
         start_date = None
     year_in_date_flag = check_if_year_in_date(df.date)

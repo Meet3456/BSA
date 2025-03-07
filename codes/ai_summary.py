@@ -4,7 +4,7 @@ import openai
 import json
 import random
 import datetime
-import bse
+import bse_openai
 import config
 import config_keywords
 import metrics_account_summary
@@ -621,7 +621,7 @@ def create_ai_json(df: pd.DataFrame, result: Any) -> Dict[str, Any]:
         Dict[str, Any]: A dictionary containing AI analysis results.
     """
     bsa_ai_json = {}
-    bsa_ai_json["statement period"] = bse.get_year_month_days(df, result)
+    bsa_ai_json["statement period"] = bse_openai.get_year_month_days(df, result)
     bsa_ai_json["monthly debit to credit ratio"] = transaction_summary_json(df)
     bsa_ai_json["percentage change of balance per month"] = get_metrics_for_balance(df)
     bsa_ai_json["inflows"] = summarize_inflows(df)

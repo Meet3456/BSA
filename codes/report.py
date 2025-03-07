@@ -10,7 +10,7 @@ import time
 import uuid
 
 import analyzer_v7
-import bse
+import bse_openai
 import common_functions
 import forecast
 import config
@@ -182,7 +182,7 @@ def send_as_json(source_pdf, content_type='application/pdf', req_id = '', start_
 
     df, result = analyzer_v7.analyze(source_pdf, start_date, end_date, for_jupyter=False)
 
-    bse_personal_information_html = bse.bse_extract_all(df, result, source_pdf, content_type)
+    bse_personal_information_html = bse_openai.bse_extract_all(df, result, source_pdf, content_type)
     summary_metrics_html, top_debits_lines_html, top_credits_lines_html = metrics_account_summary.get_account_summary_full(df)
     
 
@@ -210,7 +210,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
 
     #TITLE & PERSONAL INFORMATION
     todays_date_html = datetime.datetime.today().strftime('%d %b %Y')
-    bse_personal_information_html = bse.bse_extract_all(df, result, source_pdf, content_type)
+    bse_personal_information_html = bse_openai.bse_extract_all(df, result, source_pdf, req_id, content_type)
     logger.success('Personal Information extraction complete')
 
     #ACCOUNT SUMMARY
