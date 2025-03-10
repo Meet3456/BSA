@@ -52,13 +52,13 @@ def create_monthly_top5_tables(result_df):
         table_figs.append(fig_table)
     return table_figs
 
-def save_monthly_top5_tables(tables):
+def save_monthly_top5_tables(tables, req_id):
     table_count = 1
     height = 450
     graph_count = 0
     # empty_graph_count = 0
     for table in tables:
-        table.write_image('graph_images/fig_monthly_top5_table_' + str(table_count) + '.svg', height=height)
+        table.write_image(f'graph_images_{req_id}/fig_monthly_top5_table_' + str(table_count) + '.svg', height=height)
         table_count += 1
         graph_count += 1
     # for x in range(8 - table_count):
@@ -68,7 +68,7 @@ def save_monthly_top5_tables(tables):
     #     empty_graph_count += 1
     return graph_count
 
-def create_and_save_figs_monthly_top5(df):
+def create_and_save_figs_monthly_top5(df, req_id):
 
     #Trimming the dataframe to last six months or less
     
@@ -100,7 +100,7 @@ def create_and_save_figs_monthly_top5(df):
     result_df = result_df.sort_values('Date')
     result_df.Date = result_df.Date.dt.strftime('%d %b %Y')
     tables = create_monthly_top5_tables(result_df)
-    graph_count = save_monthly_top5_tables(tables)
+    graph_count = save_monthly_top5_tables(tables, req_id)
     return graph_count
     
 #Creating custom theme for plots
@@ -178,11 +178,11 @@ my_theme = go.layout.Template({
 pio.templates['my_theme'] = my_theme
 pio.templates.default = 'my_theme'
 
-def create_and_save_graphs(df):
+def create_and_save_graphs(df, req_id):
 
     #Creating directory to store graph images in
-    if not os.path.exists('graph_images'):
-        os.makedirs('graph_images')
+    if not os.path.exists(f'graph_images_{req_id}'):
+        os.makedirs(f'graph_images_{req_id}')
 
     #------------------------------------------------SCATTER PLOTS----------------------------------------------------------------
 
@@ -291,12 +291,12 @@ def create_and_save_graphs(df):
 
 
     #Saving images inside a folder named 'graph_images' in current directory
-    fig_bal.write_image('graph_images/fig_bal.svg', width=1800, height=800)
-    fig_deb_cred.write_image('graph_images/fig_deb_cred.svg')
-    fig_deb_cred_count.write_image('graph_images/fig_deb_cred_count.svg')
-    fig_mab.write_image('graph_images/fig_mab.svg')
-    fig_size_pie.write_image('graph_images/fig_size_pie.svg', width=1800, height=800)
-    fig_cat_size_deb.write_image('graph_images/fig_cat_size_deb.svg', height=750)
-    fig_cat_size_cred.write_image('graph_images/fig_cat_size_cred.svg', height=750)
-    fig_cat_type_deb.write_image('graph_images/fig_cat_type_deb.svg', height=750)
-    fig_cat_type_cred.write_image('graph_images/fig_cat_type_cred.svg', height=750)
+    fig_bal.write_image(f'graph_images_{req_id}/fig_bal.svg', width=1800, height=800)
+    fig_deb_cred.write_image(f'graph_images_{req_id}/fig_deb_cred.svg')
+    fig_deb_cred_count.write_image(f'graph_images_{req_id}/fig_deb_cred_count.svg')
+    fig_mab.write_image(f'graph_images_{req_id}/fig_mab.svg')
+    fig_size_pie.write_image(f'graph_images_{req_id}/fig_size_pie.svg', width=1800, height=800)
+    fig_cat_size_deb.write_image(f'graph_images_{req_id}/fig_cat_size_deb.svg', height=750)
+    fig_cat_size_cred.write_image(f'graph_images_{req_id}/fig_cat_size_cred.svg', height=750)
+    fig_cat_type_deb.write_image(f'graph_images_{req_id}/fig_cat_type_deb.svg', height=750)
+    fig_cat_type_cred.write_image(f'graph_images_{req_id}/fig_cat_type_cred.svg', height=750)

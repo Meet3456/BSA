@@ -51,7 +51,7 @@ def get_inflow_outflow_html_table(inflow, outflow):
     return html_inflow_string, html_outflow_string
 
 
-def create_top5_html_str(graph_count):
+def create_top5_html_str(graph_count, req_id):
     
     first_page_str = ""
     second_page_str = ""
@@ -69,10 +69,10 @@ def create_top5_html_str(graph_count):
     
     for i in range(1, graph_count + 1):
         if i <= 5:
-            first_page_str += f'<img src="graph_images/fig_monthly_top5_table_{i}.svg" class="img-fluid">'
+            first_page_str += f'<img src="graph_images_{req_id}/fig_monthly_top5_table_{i}.svg" class="img-fluid">'
             first_page_str += '' if i==5 else '<br>'
         else:
-            second_page_str += f'<img src="graph_images/fig_monthly_top5_table_{i}.svg" class="img-fluid"><br>'
+            second_page_str += f'<img src="graph_images_{req_id}/fig_monthly_top5_table_{i}.svg" class="img-fluid"><br>'
             second_page_str += '' if i ==7 else '<br>'
 
     if second_page_str != "":
@@ -205,7 +205,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
     logger.trace('Request ID: ', req_id)
 
     df, result = analyzer_v7.analyze(source_pdf, start_date, end_date, for_jupyter=False)
-    graphing.create_and_save_graphs(df)
+    graphing.create_and_save_graphs(df, req_id)
     logger.success('Graphs created and saved')
 
     #TITLE & PERSONAL INFORMATION
@@ -223,8 +223,8 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
     logger.success('Inflow outflow complete')
 
     #TOP 5 MONTHLY
-    graph_count = graphing.create_and_save_figs_monthly_top5(df)
-    first_page_str, second_page_str = create_top5_html_str(graph_count)
+    graph_count = graphing.create_and_save_figs_monthly_top5(df, req_id)
+    first_page_str, second_page_str = create_top5_html_str(graph_count, req_id)
 
     #BALANCE ACROSS STATEMENT PERIOD
     metrics_for_balance_html = metrics_balance.get_metrics_for_balance(df)
@@ -429,7 +429,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
                             <p class="title mb-0">Balance Across Statement Period<br><sup><span style="font-size:0.8em">(With Weekly Moving Average)</span></sup></p>
                             <div style="padding: 20px;">
                                 <div class="row">
-                                        <img src="graph_images/fig_bal.svg" class="img-fluid">
+                                        <img src="graph_images_{req_id}/fig_bal.svg" class="img-fluid">
                                 </div>
                                 <br><br>
                                 <div class="row">
@@ -475,9 +475,9 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
                             <p class="title mb-0">Overview of Transactions</p>
                             <div style="padding: 20px;">
                                 <div>
-                                    <img src = 'graph_images/fig_deb_cred.svg' class="img-fluid" style="width:605px;height:auto;">
-                                    <img src = 'graph_images/fig_mab.svg' class="img-fluid" style="width:605px;height:auto;">
-                                    <img src = 'graph_images/fig_deb_cred_count.svg' class="img-fluid" style="width:605px;height:auto;">
+                                    <img src = 'graph_images_{req_id}/fig_deb_cred.svg' class="img-fluid" style="width:605px;height:auto;">
+                                    <img src = 'graph_images_{req_id}/fig_mab.svg' class="img-fluid" style="width:605px;height:auto;">
+                                    <img src = 'graph_images_{req_id}/fig_deb_cred_count.svg' class="img-fluid" style="width:605px;height:auto;">
                                 </div>
                                 <div style="padding: 10px;"></div>
                                 <div style="background-color: #f9f9f9; padding: 14px; border-radius: 6px;">
@@ -545,7 +545,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
                             <div style="padding: 20px;">
                                 <div class="row">
                                     <div class="col-8">
-                                        <img src="graph_images/fig_size_pie.svg" class="img-fluid">
+                                        <img src="graph_images_{req_id}/fig_size_pie.svg" class="img-fluid">
                                     </div>
                                     <div class="col-4 mt-4">
                                         <div class="mb-3" style="background-color: #f9f9f9; padding: 14px; border-radius: 6px;">
@@ -584,8 +584,8 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
                             <p class="title mb-0">Transactions Categorised By Mode Of Payment</p>
                             <div style="padding: 20px;">
                                 <div class="row">
-                                    <img src = 'graph_images/fig_cat_type_deb.svg' class="img-fluid" style="width:605px;height:auto;">
-                                    <img src = 'graph_images/fig_cat_type_cred.svg' class="img-fluid" style="width:605px;height:auto;">
+                                    <img src = 'graph_images_{req_id}/fig_cat_type_deb.svg' class="img-fluid" style="width:605px;height:auto;">
+                                    <img src = 'graph_images_{req_id}/fig_cat_type_cred.svg' class="img-fluid" style="width:605px;height:auto;">
                                     <div class="col-4 mt-4">
                                         <div class="mb-3" style="background-color: #f9f9f9; padding: 14px; border-radius: 6px;">
                                             <p class="mb-2">Total Debit value: {summary_metrics_html['overall_debits']}</p>
@@ -789,7 +789,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
 
     try:
         #Delete HTML, SVG and PDF files
-        shutil.rmtree('graph_images')
+        shutil.rmtree(f'graph_images_{req_id}')
         os.remove(filename + '.html')
         if req_id:
             os.remove(filename + '.pdf')
