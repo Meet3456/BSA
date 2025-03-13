@@ -195,14 +195,6 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
     else:
         with Pdf.open(BytesIO(source_pdf)) as w:
             pass
-    
-    # req_id_suffix = uuid.uuid4().hex
-    # req_id += req_id_suffix
-
-    #Configuring logger
-    logger.remove()
-    logger.add('bsa.log', format=config.logger_format, level='TRACE')
-    logger.trace('Request ID: ', req_id)
 
     df, result = analyzer_v7.analyze(source_pdf, start_date, end_date, for_jupyter=False)
     graphing.create_and_save_graphs(df, req_id)
@@ -248,9 +240,6 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
     # INFLOW OUTFLOW -> NEW LOGIC
     inflow_new, outflow_new = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
     html_inflow_clustering_str, html_outflow_clustering_str = get_inflow_outflow_clustering_html_table(inflow_new[1], outflow_new[1])
-
-    # html_inflow_clustering_str = get_recurring_html_table(recurring_inflow[1])
-    # html_outflow_clustering_str = get_recurring_html_table(recurring_outflow[1])
 
     logger.success("Inflow outflow complete")
 

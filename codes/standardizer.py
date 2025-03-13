@@ -17,22 +17,8 @@ import re
 import time
 import json
 
-def azure_ocr_new(data_bytes):
-    #Uses new OCR on PDF/bytes and returns a json value
-    
-    endpoint = config.endpoint
-    key = config.apim_key
-
-    if type(data_bytes) == str:                 #For running in Jupyter
-        with open(data_bytes, 'rb') as file:
-            data_bytes = file.read()
-
-    document_analysis_client = DocumentAnalysisClient(endpoint=endpoint, credential=AzureKeyCredential(key))
-
-    poller = document_analysis_client.begin_analyze_document("prebuilt-layout", data_bytes)
-
-    result = poller.result()
-    return result
+import warnings
+warnings.filterwarnings('ignore')
 
 def azure_ocr_new_africa(data_bytes):
     #Uses new OCR on PDF/bytes and returns a json value
@@ -220,6 +206,7 @@ def find_col_indices(result):
     break_header_loop = False
     
     for table_no,table in enumerate(result['analyzeResult']['tables']): #looping over each table (statement carried to next page is read as new table)
+        print('Table no.: ', table_no)
         header_row_index = 0
         if table_no == 1:
             firstpage_col_indices = temp_col_indices.copy()
@@ -802,91 +789,11 @@ def find_date_format(df, start_date, year_in_date_flag):
         return is_day_first
     except:
         return True
-    
-def is_split(a, b, c):
-    a = str(a)
-    b = str(b)
-    c = str(c)
-    if len(a.split('.')) > 2 or len(b.split('.')) > 2 or len(c.split('.')) > 2:
-        return True
-    else:
-        return False
-    
-def split_merged_rows(df):
-    df_inconsistent = df.copy()
-    df_inconsistent['_split'] = df_inconsistent.apply(lambda x: is_split(x.debit, x.credit, x.balance), axis=1)
-    df_inconsistent = df_inconsistent[df_inconsistent['_split'] == True]
-
-    i = 0
-    for index, row in df_inconsistent.iterrows():
-        date_spl = str(row['date']).split('\n')
-        particulars_spl = str(row['particulars']).split('\n')
-        credit_spl = re.findall(r'\d+\s?\d*\.\d{2}', str(row['credit']))
-        debit_spl = re.findall(r'\d+\s?\d*\.\d{2}', str(row['debit']))
-        balance_spl = re.findall(r'\d+\s?\d*\.\d{2}', str(row['balance']))
-        # print(date_spl)
-        # print(particulars_spl)
-        # print(credit_spl)
-        # print(debit_spl)
-        # print(balance_spl)
-
-        if len(date_spl) < 2:
-            date_spl = date_spl * 2
-        if len(particulars_spl) < 2:
-            particulars_spl = particulars_spl * 2
-        if len(credit_spl) < 2:
-            # credit_spl = credit_spl + [None] * (2-len(credit_spl))
-            if len(credit_spl) < 1:
-                credit_spl = [None, None]
-            else:
-                credit_spl = credit_spl * 2
-        if len(debit_spl) < 2:
-            # debit_spl =  debit_spl + [None] * (2-len(debit_spl))
-            if len(debit_spl) < 1:
-                debit_spl = [None, None]
-            else:
-                debit_spl = debit_spl * 2
-        if len(balance_spl) < 2:
-            # balance_spl = balance_spl + [None] * (2-len(balance_spl))
-            if len(balance_spl) < 1:
-                balance_spl = [None, None]
-            else:
-                balance_spl = balance_spl * 2
-        # print("="*50)
-        # print(date_spl)
-        # print(particulars_spl)
-        # print(credit_spl)
-        # print(debit_spl)
-        # print(balance_spl)
-
-        new_data = {
-        'date': date_spl,
-        'particulars': particulars_spl,
-        'credit': credit_spl,
-        'debit': debit_spl,
-        'balance': balance_spl
-        }
-        
-        new_df = pd.DataFrame(new_data)
-        df = df.drop(index+i)
-
-        df = pd.concat([
-        df.iloc[:index+i],  # Part before the insertion index
-        new_df,                  # New DataFrame to insert
-        df.iloc[index+i:]   # Part after the insertion index
-        ], ignore_index=True)
-
-        i = i+1
-    return df
 
 def generalised_postprocess(df, result=None):
     #Takes as input the outputs from find_col_indices()
     #Runs several processes on the dataframe and makes it into a standardized form.
     # display(df)
-    try:
-        df = split_merged_rows(df)
-    except Exception as e:
-        print('Error in seperating merged rows', e)
 
     #Creating 'og_indices' column to track indices from raw dataframe
     df['og_indices'] = df.index
@@ -1105,7 +1012,6 @@ def get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict):
 
 def standardize(source, get_dropped_df=False):
 
-    # result = azure_ocr_new(source)
     result = azure_ocr_new_africa(source)
     logger.success('New OCR read complete')
     df, raw_df, initial_dropped_df = find_col_indices(result)
