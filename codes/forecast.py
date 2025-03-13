@@ -5,7 +5,7 @@ import numpy as np
 import seaborn as sns
 import os
 from prophet.plot import plot_plotly
-import logging
+# import logging
 from typing import Tuple, List, Dict, Any
 from plotly.subplots import make_subplots
 import plotly.graph_objects as go
@@ -15,16 +15,16 @@ from prophet import Prophet
 from sklearn.metrics import mean_squared_error, mean_absolute_percentage_error
 
 # Set up logging
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
-)
-logger = logging.getLogger(__name__)
+# logging.basicConfig(
+#     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+# )
+# # logger = logging.getLogger(__name__)
 
 
 def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balance") -> str:
-    logger.info("Starting balance forecast")
+    # # logger.info("Starting balance forecast")
     if len(df) < 5:
-        logger.warning("Number of transactions are too few. Forecasting not performed.")
+        # # logger.warning("Number of transactions are too few. Forecasting not performed.")
         return "Number of transactions are too few. Forecasting not performed."
     try:
 
@@ -36,9 +36,9 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
 
         valid_duration, duration = check_duration(df)
         if not valid_duration:
-            logger.warning("Duration is less than 2 months. Forecasting not performed.")
+            # # logger.warning("Duration is less than 2 months. Forecasting not performed.")
             return "Duration is less than 2 months. Forecasting not performed."
-        logger.info(f"Data duration: {duration.days} days")
+        # # logger.info(f"Data duration: {duration.days} days")
 
         # Splitting data into training and validation
 
@@ -85,7 +85,7 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
         best_score = float("inf")
         best_params = None
 
-        logger.info("Starting hyperparameter grid search")
+        # # logger.info("Starting hyperparameter grid search")
         for fp in hyperparameters["forecast_period"]:
             for cps in hyperparameters["changepoint_prior_scale"]:
                 for iw in hyperparameters["interval_width"]:
@@ -113,7 +113,7 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
                             if score < best_score:
                                 best_score = score
                                 best_params = (cps, iw, wfo, mfo, fp)
-        logger.info("Hyperparameter grid search completed")
+        # # logger.info("Hyperparameter grid search completed")
 
         # Re-fitting with best hyperparameters on complete data
 
@@ -133,7 +133,7 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
             validation_prediction["yhat"],
         )
 
-        logger.info("Generating forecast plot")
+        # logger.info("Generating forecast plot")
      
         fig= plot_plotly(model, forecast)
 
@@ -216,27 +216,27 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
         fig.write_image(png_image_path)
 
 
-        logger.info(
-            f"Best Hyperparameters: Forecast Period: {fp} days, Changepoint Prior Scale: {cps}, Interval Width: {iw}, Weekly Fourier Order: {wfo}, Monthly Fourier Order: {mfo}"
-        )
-        logger.info(f"Best RMSE: {best_score:.2f}")
-        logger.info(f"MAPE for best hyperparameters: {mape:.2f}")
+        # logger.info(
+        #     f"Best Hyperparameters: Forecast Period: {fp} days, Changepoint Prior Scale: {cps}, Interval Width: {iw}, Weekly Fourier Order: {wfo}, Monthly Fourier Order: {mfo}"
+        # )
+        # logger.info(f"Best RMSE: {best_score:.2f}")
+        # logger.info(f"MAPE for best hyperparameters: {mape:.2f}")
 
         return f"Forecasting completed and chart saved as {file_name}.svg and {file_name}.png"
     except Exception as e:
-        logger.error(f"An error occurred in balance_forecast: {str(e)}")
+        # logger.error(f"An error occurred in balance_forecast: {str(e)}")
         return f"An error occurred: {str(e)}"
 
 def balance_trend_seasonality_forecast(
     req_id:str,df: pd.DataFrame, file_name: str = "forecast_balance_trend_seasonality", 
 ) -> str:
-    logger.info("Starting balance trend and seasonality forecast")
+    # logger.info("Starting balance trend and seasonality forecast")
     try:
 
         if len(df) < 5:
-            logger.warning(
-                "Number of transactions are too few. Forecasting not performed."
-            )
+            # logger.warning(
+            #     "Number of transactions are too few. Forecasting not performed."
+            # )
             return "Number of transactions are too few. Forecasting not performed."
 
         def check_duration(df: pd.DataFrame) -> Tuple[bool, pd.Timedelta]:
@@ -256,7 +256,7 @@ def balance_trend_seasonality_forecast(
         
         def save_plot_advanced(model, forecast, forecast_period, file_name):
 
-            logger.info("Generating advanced forecast plots with Plotly")
+            # logger.info("Generating advanced forecast plots with Plotly")
             
             def hex_to_rgba(hex_color, alpha):
                 hex_color = hex_color.lstrip('#')
@@ -483,46 +483,46 @@ def balance_trend_seasonality_forecast(
             png_image_path =  os.path.join(f"graph_images_{req_id}", f"{file_name}.png")
             fig.write_image(svg_image_path, format="svg")
             fig.write_image(png_image_path, format="png")
-            logger.info(f"Advanced forecast plots saved as {file_name}.svg and {file_name}.png")
+            # logger.info(f"Advanced forecast plots saved as {file_name}.svg and {file_name}.png")
 
         valid_duration, duration = check_duration(df)
         if not valid_duration:
-            logger.warning("Duration is less than 2 months. Forecasting not performed.")
+            # logger.warning("Duration is less than 2 months. Forecasting not performed.")
             return "Duration is less than 2 months. Forecasting not performed."
         forecast_period = duration.days // 3
         forecast_df = df[["date", "balance"]]
         forecast_df.columns = ["ds", "y"]
-        logger.info(f"Forecasting for {forecast_period} days")
+        # logger.info(f"Forecasting for {forecast_period} days")
         model, forecast = forecast_data(forecast_df, forecast_period)
         result_message = save_plot_advanced(model, forecast, forecast_period, file_name)
         return result_message
     except Exception as e:
-        logger.error(f"An error occurred in balance_trend_seasonality_forecast: {str(e)}")
+        # logger.error(f"An error occurred in balance_trend_seasonality_forecast: {str(e)}")
         return f"An error occurred: {str(e)}"
 
             
     
     
 def forecast_main(df: pd.DataFrame, req_id) -> str:
-    logger.info("Starting main forecasting function")
+    # logger.info("Starting main forecasting function")
     try:
         # Check if 'graph_images' folder exists, create if not
 
         if not os.path.exists(f"graph_images_{req_id}"):
             os.mkdir(f"graph_images_{req_id}")
-            logger.info("Created 'graph_images' folder")
+            # logger.info("Created 'graph_images' folder")
         # Call the functions and log their return messages
 
         balance_forecast_message = balance_forecast(df, req_id)
-        logger.info(balance_forecast_message)
+        # logger.info(balance_forecast_message)
 
         balance_trend_seasonality_forecast_message = balance_trend_seasonality_forecast(
             req_id,df
         )
-        logger.info(balance_trend_seasonality_forecast_message)
+        # logger.info(balance_trend_seasonality_forecast_message)
 
-        logger.info("All forecast plots saved successfully.")
+        # logger.info("All forecast plots saved successfully.")
         return "All forecast plots saved successfully."
     except Exception as e:
-        logger.error(f"An error occurred in main function: {str(e)}")
+        # logger.error(f"An error occurred in main function: {str(e)}")
         return f"An error occurred in main function: {str(e)}"
