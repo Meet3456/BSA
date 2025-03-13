@@ -58,27 +58,6 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
             ],
         }
 
-        # def forecast_data(
-        #     forecast_df: pd.DataFrame,
-        #     forecast_period: int,
-        #     changepoint_prior_scale: float,
-        #     interval_width: float,
-        #     weekly_fourier_order: int,
-        #     monthly_fourier_order: int,
-        # ) -> Tuple[Prophet, pd.DataFrame]:
-        #     model = Prophet(
-        #         changepoint_prior_scale=changepoint_prior_scale,
-        #         interval_width=interval_width,
-        #     )
-        #     model.add_seasonality(
-        #         name="weekly", period=7, fourier_order=weekly_fourier_order
-        #     )
-        #     model.add_seasonality(
-        #         name="monthly", period=30.5, fourier_order=monthly_fourier_order
-        #     )
-        #     model.fit(forecast_df)
-        #     future = model.make_future_dataframe(periods=forecast_period)
-        #     return model, model.predict(future)
         def forecast_data(
             forecast_df: pd.DataFrame,
             forecast_period: int,
@@ -155,37 +134,30 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
         )
 
         logger.info("Generating forecast plot")
-        sns.set_style("whitegrid")
-        # fig, ax = plt.subplots(figsize=(15, 8))
-        # model.plot(forecast, ax=ax)
+     
         fig= plot_plotly(model, forecast)
 
         # # Generate a random color for the forecasted balance line
 
         forecasted_balance_color = "#" + "%06x" % random.randint(0, 0xFFFFFF)
 
-        # # Change the color of the forecasted balance to a random color and bold
-        # ax.get_lines()[1].set_color(forecasted_balance_color)
-        # ax.get_lines()[1].set_linewidth(2)
+   
         fig.update_traces(
             selector=dict(name="yhat"),
             line=dict(color=forecasted_balance_color, width=2)
         )
 
-        # ax.set_title(
-        #     "Balance Forecast Over Time\n (Predicting Future Balance Based on Historical Data)",
-        #     fontsize=18,
-        # )
-        # ax.set_xlabel("Date", fontsize=14)
-        # ax.set_ylabel("Balance", fontsize=14)
-        # ax.grid(color="grey", linestyle="-", linewidth=0.25, alpha=0.5)
-
         fig.update_layout(
             title= "Balance Forecast Over Time\n(Predicting Future Balance Based on Historical Data)",
             xaxis_title= "Date",
             yaxis_title= "Balance",
-            width= 1000,
-            height= 600
+            width= 1500,
+            height= 800,
+            margin = dict(l=50, t = 50, pad =4),
+            font=dict(size=18, color="black"),
+            plot_bgcolor="white",
+            paper_bgcolor="white",
+            
         )
 
         # Add vertical lines for initial and final forecast dates
@@ -196,6 +168,7 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
         fig.add_vline(x=final_forecast_date, line=dict(color="green", dash="dash", width=2))
 
         # Annotate the initial and final forecasted balances
+
         initial_forecast_balance = forecast["yhat"].iloc[-forecast_period]
         final_forecast_balance = forecast["yhat"].iloc[-1]
         fig.add_annotation(
@@ -221,19 +194,7 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
             arrowcolor="green",
             font=dict(color="green", size=10)
         )
-        # ax.annotate(
-        #     "Forecast End",
-        #     xy=(final_forecast_date, final_forecast_balance),
-        #     xytext=(
-        #         final_forecast_date,
-        #         final_forecast_balance + 2 * forecast["yhat"].std(),
-        #     ),
-        #     arrowprops=dict(arrowstyle="->", color="green"),
-        #     fontsize=10,
-        #     color="green",
-        # )
-
-        # Legend
+  
 
         legend_labels = [
             "Historical Balance",
@@ -243,20 +204,14 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
             f"Initial Forecasted Balance: {initial_forecast_balance:.2f}",
             f"Final Forecasted Balance: {final_forecast_balance:.2f}",
         ]
-        # ax.legend(legend_labels, loc="upper right", fontsize=10)
         fig.update_layout(showlegend=True)
         fig.update_layout(legend_title_text="Legend")
+        fig.update_layout(legend=dict(font = dict(size=12)))
+        fig.update_layout(legend=dict(x=0.5, y=1))
         fig.for_each_trace(lambda trace: trace.update(name=legend_labels.pop(0)))
-
-        # plt.tight_layout()
-
-        # Save the plot images inside the 'graph_images' folder
 
         svg_image_path = os.path.join(f"graph_images_{req_id}", f"{file_name}.svg")
         png_image_path = os.path.join(f"graph_images_{req_id}", f"{file_name}.png")
-
-        # fig.savefig(svg_image_path, format="svg")
-        # plt.savefig(png_image_path, format="png")
         fig.write_image(svg_image_path)
         fig.write_image(png_image_path)
 
@@ -272,12 +227,12 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
         logger.error(f"An error occurred in balance_forecast: {str(e)}")
         return f"An error occurred: {str(e)}"
 
-
 def balance_trend_seasonality_forecast(
-    df: pd.DataFrame, file_name: str = "forecast_balance_trend_seasonality"
+    req_id:str,df: pd.DataFrame, file_name: str = "forecast_balance_trend_seasonality", 
 ) -> str:
     logger.info("Starting balance trend and seasonality forecast")
     try:
+
         if len(df) < 5:
             logger.warning(
                 "Number of transactions are too few. Forecasting not performed."
@@ -299,241 +254,253 @@ def balance_trend_seasonality_forecast(
             future = model.make_future_dataframe(periods=forecast_period)
             return model, model.predict(future)
         
-    except:
-        logger.error(f"An error occurred in balance_trend_seasonality_forecast: {str(e)}")
-        return f"An error occurred: {str(e)}"
+        def save_plot_advanced(model, forecast, forecast_period, file_name):
 
-def save_plot_advanced(model: Prophet, forecast: pd.DataFrame, forecast_period: int, file_name: str, axes: List) -> str:
-    try:
-        logger.info("Generating advanced forecast plots with Plotly")
-
-        def hex_to_rgba(hex_color, alpha):
-            hex_color = hex_color.lstrip('#')
-            r, g, b = tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
-            return f"rgba({r},{g},{b},{alpha})"
-
-        random_colors = ["#" + "%06x" % random.randint(0, 0xFFFFFF) for _ in range(6)]
-
-        initial_forecast_date = forecast["ds"].iloc[-forecast_period]
-        final_forecast_date = forecast["ds"].iloc[-1]
-
-        subplot_titles = [
-            "Forecasted vs Original Balance",
-            "Rolling Mean and Std Dev\n(Average balance over the past week for each day)",
-            "Box Plot of Balance by Month\n(Shows distribution of balances each month)",
-            "Trend Component of Balance Over Time\n(Shows the general direction of balance over time)",
-            "Weekly Seasonality: Regular Patterns During a Week\n(Shows the typical fluctuation within a week)",
-            "Monthly Seasonality: Regular Patterns During a Month\n(Shows the typical fluctuation within a month)"
-        ]
-        fig = make_subplots(rows=6, cols=1, subplot_titles=subplot_titles, vertical_spacing=0.1)
-        fig.add_trace(
-            go.Scatter(
-                x=forecast["ds"],
-                y=forecast["yhat"],
-                mode="lines",
-                name="Forecast",
-                line=dict(color="purple", width=2)
-            ),
-            row=1, col=1
-        )
-        fig.add_trace(
-            go.Scatter(
-                x=forecast["ds"],
-                y=forecast["yhat_upper"],
-                mode="lines",
-                line=dict(color="purple", width=0),
-                showlegend=False,
-                hoverinfo="skip"
-            ),
-            row=1, col=1
-        )
-        fig.add_trace(
-            go.Scatter(
-                x=forecast["ds"],
-                y=forecast["yhat_lower"],
-                mode="lines",
-                fill="tonexty",
-                fillcolor="rgba(128,0,128,0.3)",
-                line=dict(color="purple", width=0),
-                name="95% Confidence Interval",
-                hoverinfo="skip"
-            ),
-            row=1, col=1
-        )
-        fig.add_trace(
-            go.Scatter(
-                x=df["date"],
-                y=df["balance"],
-                mode="lines",
-                name="Original values",
-                line=dict(color="darkblue", width=2)
-            ),
-            row=1, col=1
-        )
-        fig.add_shape(
-            type="rect",
-            xref="x1", yref="paper",
-            x0=df["date"].min(), x1=initial_forecast_date,
-            y0=0, y1=1,
-            fillcolor="lightgrey",
-            opacity=0.5,
-            layer="below",
-            line_width=0
-        )
-        fig.add_shape(
-            type="rect",
-            xref="x1", yref="paper",
-            x0=initial_forecast_date, x1=final_forecast_date,
-            y0=0, y1=1,
-            fillcolor="lightyellow",
-            opacity=0.5,
-            layer="below",
-            line_width=0
-        )
-        mid_date = forecast["ds"].iloc[len(forecast) // 2]
-        max_yhat = forecast["yhat"].max()
-        fig.add_annotation(
-            x=mid_date,
-            y=max_yhat * 1.1,
-            xref="x1", yref="y1",
-            text="Purple line shows predicted future balance; the closer it is to the dark blue line, the better.",
-            showarrow=False,
-            font=dict(size=10, color="black")
-        )
-
-        rolling_mean = df["balance"].rolling(window=7, min_periods=1).mean()
-        rolling_std = df["balance"].rolling(window=7, min_periods=1).std()
-        fig.add_trace(
-            go.Scatter(
-                x=df["date"],
-                y=rolling_mean,
-                mode="lines",
-                name="Rolling Mean",
-                line=dict(color=random_colors[5], width=2)
-            ),
-            row=2, col=1
-        )
-        fig.add_trace(
-            go.Scatter(
-                x=df["date"],
-                y=rolling_mean + rolling_std,
-                mode="lines",
-                line=dict(color=random_colors[5], width=0),
-                showlegend=False,
-                hoverinfo="skip"
-            ),
-            row=2, col=1
-        )
-        fig.add_trace(
-            go.Scatter(
-                x=df["date"],
-                y=rolling_mean - rolling_std,
-                mode="lines",
-                fill="tonexty",
-                fillcolor=hex_to_rgba(random_colors[5], 0.2),
-                line=dict(color=random_colors[5], width=0),
-                name="Rolling Std Dev",
-                hoverinfo="skip"
-            ),
-            row=2, col=1
-        )
-
-        df["month_name"] = pd.to_datetime(df["date"]).dt.strftime("%B %Y")
-        sorted_months = sorted(df["month_name"].unique(), key=lambda x: pd.to_datetime(x, errors="coerce"))
-        fig.add_trace(
-            go.Box(
-                x=df["month_name"],
-                y=df["balance"],
-                name="Balance Distribution",
-                boxpoints="all",
-                jitter=0.3,
-                marker=dict(color="lightpink"),
-                showlegend=False
-            ),
-            row=3, col=1
-        )
-        means = df.groupby("month_name")["balance"].mean().reindex(sorted_months)
-        fig.add_trace(
-            go.Scatter(
-                x=sorted_months,
-                y=means.values,
-                mode="lines+markers",
-                name="Mean",
-                line=dict(color="red")
-            ),
-            row=3, col=1
-        )
-        fig.update_xaxes(categoryorder="array", categoryarray=sorted_months, row=3, col=1)
-
-        model_components = ["trend", "weekly", "monthly"]
-        component_titles = [
-            "Trend Component of Balance Over Time\n(Shows the general direction of balance over time)",
-            "Weekly Seasonality: Regular Patterns During a Week\n(Shows the typical fluctuation within a week)",
-            "Monthly Seasonality: Regular Patterns During a Month\n(Shows the typical fluctuation within a month)"
-        ]
-        for i, component in enumerate(model_components):
-            row_idx = 4 + i
+            logger.info("Generating advanced forecast plots with Plotly")
+            
+            def hex_to_rgba(hex_color, alpha):
+                hex_color = hex_color.lstrip('#')
+                r, g, b = tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+                return f"rgba({r},{g},{b},{alpha})"
+            
+            random_colors = ["#" + "%06x" % random.randint(0, 0xFFFFFF) for _ in range(6)]
+            initial_forecast_date = forecast["ds"].iloc[-forecast_period]
+            final_forecast_date = forecast["ds"].iloc[-1]
+            subplot_titles = [
+                "Forecasted vs Original Balance",
+                "Rolling Mean and Std Dev\n(Average balance over the past week for each day)",
+                "Box Plot of Balance by Month\n(Shows distribution of balances each month)",
+                "Trend Component of Balance Over Time\n(Shows the general direction of balance over time)",
+                "Weekly Seasonality: Regular Patterns During a Week\n(Shows the typical fluctuation within a week)",
+                "Monthly Seasonality: Regular Patterns During a Month\n(Shows the typical fluctuation within a month)"
+            ]
+            
+            fig = make_subplots(rows=6, cols=1, subplot_titles=subplot_titles, vertical_spacing=0.1, shared_xaxes=False)
+            
+            fig.update_layout(template="plotly_white", paper_bgcolor="white", plot_bgcolor="white")
+            
             fig.add_trace(
                 go.Scatter(
                     x=forecast["ds"],
-                    y=forecast[component],
+                    y=forecast["yhat"],
                     mode="lines",
-                    name=component.capitalize(),
-                    line=dict(color=random_colors[i+2], width=2)
+                    name="Forecast",
+                    line=dict(color="purple", width=2)
                 ),
-                row=row_idx, col=1
+                row=1, col=1
             )
-            fig.add_vline(
-                x=initial_forecast_date,
-                line=dict(color="red", dash="dash", width=2),
-                row=row_idx, col=1
+            fig.add_trace(
+                go.Scatter(
+                    x=forecast["ds"],
+                    y=forecast["yhat_upper"],
+                    mode="lines",
+                    line=dict(color="purple", width=0),
+                    showlegend=False,
+                    hoverinfo="skip"
+                ),
+                row=1, col=1
             )
-            fig.add_vline(
-                x=final_forecast_date,
-                line=dict(color="green", dash="dash", width=2),
-                row=row_idx, col=1
+            fig.add_trace(
+                go.Scatter(
+                    x=forecast["ds"],
+                    y=forecast["yhat_lower"],
+                    mode="lines",
+                    fill="tonexty",
+                    fillcolor="rgba(128,0,128,0.3)",
+                    line=dict(color="purple", width=0),
+                    name="95% Confidence Interval",
+                    hoverinfo="skip"
+                ),
+                row=1, col=1
             )
+            fig.add_trace(
+                go.Scatter(
+                    x=df["date"],
+                    y=df["balance"],
+                    mode="lines",
+                    name="Original values",
+                    line=dict(color="darkblue", width=2)
+                ),
+                row=1, col=1
+            )
+            fig.add_shape(
+                type="rect",
+                xref="x1", yref="y domain",
+                x0=df["date"].min(), x1=initial_forecast_date,
+                y0=0, y1=1,
+                fillcolor="lightgrey",
+                opacity=0.5,
+                layer="below",
+                line_width=0
+            )
+            fig.add_shape(
+                type="rect",
+                xref="x1", yref="y domain",
+                x0=initial_forecast_date, x1=final_forecast_date,
+                y0=0, y1=1,
+                fillcolor="lightyellow",
+                opacity=0.5,
+                layer="below",
+                line_width=0
+            )
+            mid_date = forecast["ds"].iloc[len(forecast) // 2]
+            max_yhat = forecast["yhat"].max()
             fig.add_annotation(
-                x=initial_forecast_date,
-                y=0.05,
-                xref=f"x{row_idx}",
-                yref="paper",
+                x=mid_date,
+                y=max_yhat * 1.1,
+                xref="x1", yref="y1",
+                text="Purple line shows predicted future balance; the closer it is to the dark blue line, the better.",
                 showarrow=True,
-                arrowhead=2,
-                arrowsize=1,
-                arrowcolor="red",
-                ax=0,
-                ay=-30
+                font=dict(size=12, color="black"),
+                align="center",
             )
-            fig.add_annotation(
-                x=final_forecast_date,
-                y=0.05,
-                xref=f"x{row_idx}",
-                yref="paper",
-                showarrow=True,
-                arrowhead=2,
-                arrowsize=1,
-                arrowcolor="green",
-                ax=0,
-                ay=-30
+            
+            rolling_mean = df["balance"].rolling(window=7, min_periods=1).mean()
+            rolling_std = df["balance"].rolling(window=7, min_periods=1).std()
+            fig.add_trace(
+                go.Scatter(
+                    x=df["date"],
+                    y=rolling_mean,
+                    mode="lines",
+                    name="Rolling Mean",
+                    line=dict(color=random_colors[5], width=2)
+                ),
+                row=2, col=1
             )
-            fig.update_yaxes(title_text=component.capitalize(), row=row_idx, col=1)
-            if row_idx == 4:
+            fig.add_trace(
+                go.Scatter(
+                    x=df["date"],
+                    y=rolling_mean + rolling_std,
+                    mode="lines",
+                    line=dict(color=random_colors[5], width=0),
+                    showlegend=False,
+                    hoverinfo="skip"
+                ),
+                row=2, col=1
+            )
+            fig.add_trace(
+                go.Scatter(
+                    x=df["date"],
+                    y=rolling_mean - rolling_std,
+                    mode="lines",
+                    fill="tonexty",
+                    fillcolor=hex_to_rgba(random_colors[5], 0.2),
+                    line=dict(color=random_colors[5], width=0),
+                    name="Rolling Std Dev",
+                    hoverinfo="skip"
+                ),
+                row=2, col=1
+            )
+            
+            df["month_name"] = pd.to_datetime(df["date"]).dt.strftime("%B %Y")
+            sorted_months = sorted(df["month_name"].unique(), key=lambda x: pd.to_datetime(x, errors="coerce"))
+            fig.add_trace(
+                go.Box(
+                    x=df["month_name"],
+                    y=df["balance"],
+                    name="Balance Distribution",
+                    boxpoints="all",
+                    jitter=0.3,
+                    marker=dict(color="lightpink"),
+                    showlegend=False
+                ),
+                row=3, col=1
+            )
+            means = df.groupby("month_name")["balance"].mean().reindex(sorted_months)
+            fig.add_trace(
+                go.Scatter(
+                    x=sorted_months,
+                    y=means.values,
+                    mode="lines+markers",
+                    name="Mean",
+                    line=dict(color="red")
+                ),
+                row=3, col=1
+            )
+            fig.update_xaxes(categoryorder="array", categoryarray=sorted_months, row=3, col=1)
+            
+            model_components = ["trend", "weekly", "monthly"]
+            for i, component in enumerate(model_components):
+                row_idx = 4 + i
+                fig.add_trace(
+                    go.Scatter(
+                        x=forecast["ds"],
+                        y=forecast[component],
+                        mode="lines",
+                        name=component.capitalize(),
+                        line=dict(color=random_colors[i+2], width=2)
+                    ),
+                    row=row_idx, col=1
+                )
+                fig.add_vline(
+                    x=initial_forecast_date,
+                    line=dict(color="red", dash="dash", width=2),
+                    row=row_idx, col=1
+                )
+                fig.add_vline(
+                    x=final_forecast_date,
+                    line=dict(color="green", dash="dash", width=2),
+                    row=row_idx, col=1
+                )
+                fig.add_annotation(
+                    x=initial_forecast_date,
+                    y=0.05,
+                    xref=f"x{row_idx}",
+                    yref="paper",
+                    showarrow=True,
+                    arrowhead=2,
+                    arrowsize=1,
+                    arrowcolor="red",
+                    ax=0,
+                    ay=-30
+                )
+                fig.add_annotation(
+                    x=final_forecast_date,
+                    y=0.05,
+                    xref=f"x{row_idx}",
+                    yref="paper",
+                    showarrow=True,
+                    arrowhead=2,
+                    arrowsize=1,
+                    arrowcolor="green",
+                    ax=0,
+                    ay=-30
+                )
+                fig.update_yaxes(title_text=component.capitalize(), row=row_idx, col=1)
                 fig.update_xaxes(title_text="Date", row=row_idx, col=1)
+            
+            fig.update_xaxes(title_text="Date", row=1, col=1)
+            fig.update_xaxes(title_text="Date", row=2, col=1)
+            fig.update_xaxes(title_text="Date", row=3, col=1)
+            
+            fig.update_layout(height=2500, width=1500, margin=dict(l=40, r=40, t=40, b=40), showlegend=True)
+            
+            for i in range(1, 7):
+                fig.update_xaxes(showline=True, linewidth=2, linecolor='black', mirror=True, row=i, col=1)
+                fig.update_yaxes(showline=True, linewidth=2, linecolor='black', mirror=True, row=i, col=1)
+            
+            svg_image_path= os.path.join(f"graph_images_{req_id}", f"{file_name}.svg")
+            png_image_path =  os.path.join(f"graph_images_{req_id}", f"{file_name}.png")
+            fig.write_image(svg_image_path, format="svg")
+            fig.write_image(png_image_path, format="png")
+            logger.info(f"Advanced forecast plots saved as {file_name}.svg and {file_name}.png")
 
-        fig.update_layout(height=1500, width=900, showlegend=True, template="plotly_white")
-
-        svg_image_path = os.path.join("graph_images", f"{file_name}.svg")
-        png_image_path = os.path.join("graph_images", f"{file_name}.png")
-        fig.write_image(svg_image_path, format="svg")
-        fig.write_image(png_image_path, format="png")
-
-        logger.info(f"Advanced forecast plots saved as {file_name}.svg and {file_name}.png")
-        return f"Advanced trend and seasonality forecasting completed and charts saved as {file_name}.svg and {file_name}.png"
-
+        valid_duration, duration = check_duration(df)
+        if not valid_duration:
+            logger.warning("Duration is less than 2 months. Forecasting not performed.")
+            return "Duration is less than 2 months. Forecasting not performed."
+        forecast_period = duration.days // 3
+        forecast_df = df[["date", "balance"]]
+        forecast_df.columns = ["ds", "y"]
+        logger.info(f"Forecasting for {forecast_period} days")
+        model, forecast = forecast_data(forecast_df, forecast_period)
+        result_message = save_plot_advanced(model, forecast, forecast_period, file_name)
+        return result_message
     except Exception as e:
-        logger.error(f"An error occurred in save_plot_advanced: {str(e)}")
+        logger.error(f"An error occurred in balance_trend_seasonality_forecast: {str(e)}")
         return f"An error occurred: {str(e)}"
+
+            
     
     
 def forecast_main(df: pd.DataFrame, req_id) -> str:
@@ -550,7 +517,7 @@ def forecast_main(df: pd.DataFrame, req_id) -> str:
         logger.info(balance_forecast_message)
 
         balance_trend_seasonality_forecast_message = balance_trend_seasonality_forecast(
-            df
+            req_id,df
         )
         logger.info(balance_trend_seasonality_forecast_message)
 

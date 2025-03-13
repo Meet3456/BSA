@@ -118,7 +118,8 @@ async def api(request_data: RequestModel):
                 if len(pdf_bytes) > MAX_FILE_SIZE_MB * 1024 * 1024:
                     raise HTTPException(status_code=413, detail=f"PDF {i+1} exceeds max size of {MAX_FILE_SIZE_MB}MB")
                 
-                pdf_path = f"/tmp/pdf_{i}.pdf"
+                os.makedirs(f"tmp_{request_id}", exist_ok=True)
+                pdf_path = f"tmp_{request_id}/pdf_{i}.pdf"
                 with open(pdf_path, "wb") as pdf_file:
                     pdf_file.write(pdf_bytes)
                 
@@ -142,7 +143,7 @@ async def api(request_data: RequestModel):
             for pdf_path in pdf_paths:
                 merger.append(pdf_path)
             
-            merged_pdf_path = "/tmp/merged_pdf.pdf"
+            merged_pdf_path = f"tmp_{request_id}/merged_pdf.pdf"
             merger.write(merged_pdf_path)
             merger.close()
             print("Merged PDF saved")
@@ -212,3 +213,4 @@ async def api(request_data: RequestModel):
                 print(f"Deleted temporary file: {path}")
             except Exception as cleanup_error:
                 print(f"Failed to delete {path}: {cleanup_error}")
+        os.rmdir(f"tmp_{request_id}")
