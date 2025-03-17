@@ -1,12 +1,8 @@
 # Standard library imports
-import json
 import re
-import datetime
 import calendar
-from datetime import timedelta
-from itertools import chain
-from typing import Optional, Dict, List, Tuple, Any, Callable, Union
-import logging
+from typing import Dict, List, Any, Union
+from loguru import logger
 import math
 import numpy as np
 import pandas as pd
@@ -15,19 +11,12 @@ import pandas as pd
 import analyzer_v7
 import bse_openai
 import common_functions
-import config_keywords
-from excel import find_similar_particulars
 from excel import get_non_true_transactions
 import ai_summary
 import metrics_account_summary
-import metrics_balance
-import metrics_inflow_outflow
 import metrics_recurring_inflow_outflow
 import metrics_overview
 import metrics_rules
-
-# Logger configuration
-logger = logging.getLogger(__name__)
 
 def account_summary_json(df, df_non_true_txns):
     """

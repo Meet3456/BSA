@@ -1,22 +1,17 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
-import seaborn as sns
 import json
-import logging
+from loguru import logger
 from typing import Tuple, List, Dict, Any
 
 import plotly
 import plotly.graph_objects as go
 import plotly.io as pio
-from plotly.offline import plot
 import plotly.express as px
 
 from prophet import Prophet
 from sklearn.metrics import mean_squared_error
-
-# Logger configuration
-logger = logging.getLogger(__name__)
 
 # Balance Forecast Graph
 def balance_forecast_graph(df: pd.DataFrame) -> str:
@@ -221,6 +216,7 @@ def balance_forecast_graph(df: pd.DataFrame) -> str:
 
         # Convert plot to JSON format
         forecast_json = pio.to_json(fig)
+        logger.info("Balance forecast graphs completed successfully")
         return forecast_json
 
     except Exception as e:
@@ -285,17 +281,38 @@ def balance_trends_graph(df):
 
         # Update layout for the bar chart
         fig_bar.update_layout(
-            title="Opening and Closing Balances Over Months",
-            title_x=0.5,
+            title=dict(
+                text="Opening and Closing Balances Over Months",
+                x=0.5,  # Centers the title
+                font=dict(size=12)  # Change title font size to 20px
+                 ),
+            xaxis=dict(
+                title="Month, Year",
+                titlefont=dict(size=10),
+                tickfont=dict(size=10)  # Set x-axis title font size
+                ),
+            yaxis=dict(
+                title="Balance",
+                titlefont=dict(size=10),
+                tickfont=dict(size=10)
+                ),
             xaxis_title="Month, Year",
             yaxis_title="Balance",
             barmode='group',
             plot_bgcolor='white',
             paper_bgcolor='white',
             font=dict(family="Albert Sans", size=14, color="black"),
-            height = 350,
-            width = 700,
-            legend=dict(font=dict(size=12))
+            height = 210, #350
+            width = 420, #700
+            legend=dict(
+                font=dict(size=8),
+                x=0.5,  # Move legend slightly to the right
+                y=-0.3,  # Align legend to the top
+                xanchor='center',
+                yanchor='top',
+                orientation = 'h'
+            ),
+            margin=dict(l=5, r=5, t=30, b=50)
         )
 
         plots_json['bar_graph'] = json.dumps(fig_bar, cls=plotly.utils.PlotlyJSONEncoder)
@@ -317,15 +334,37 @@ def balance_trends_graph(df):
         )
 
         fig_mab.update_layout(
-            title="Monthly Average Balance",
-            title_x=0.5,
+            title=dict(
+                text="Monthly Average Balance",
+                x=0.5,  # Centers the title
+                font=dict(size=12)  # Change title font size to 20px
+                 ),
+            xaxis=dict(
+                title="Month, Year",
+                titlefont=dict(size=10),
+                tickfont=dict(size=10)  # Set x-axis title font size
+                ),
+            yaxis=dict(
+                title="Balance",
+                titlefont=dict(size=10),
+                tickfont=dict(size=10)
+                ),
             xaxis_title="Month, Year",
             yaxis_title="Balance",
             plot_bgcolor='white',
             paper_bgcolor='white',
             font=dict(family="Albert Sans", size=14, color="black"),
-            height = 350,
-            width = 700
+            height = 210,
+            width = 420,
+            legend=dict(
+                font=dict(size=8),
+                x=0.5,  # Move legend slightly to the right
+                y=-0.2,  # Align legend to the top
+                xanchor='center',
+                yanchor='top',
+                orientation = 'h'
+            ),
+            margin=dict(l=5, r=5, t=30, b=5)
         )
 
         plots_json['monthly_avg_balance'] = json.dumps(fig_mab, cls=plotly.utils.PlotlyJSONEncoder)
@@ -374,23 +413,44 @@ def balance_trends_graph(df):
         ))
 
         fig_violin.update_layout(
-            title="Violin Plot of Balance Distributions",
+            title=dict(
+            text="Violin Plot of Balance Distributions",
+            x=0.5,  # Centers the title
+            font=dict(size=12)  # Change title font size to 20px
+                ),
+            xaxis=dict(
+                title="Month, Year",
+                titlefont=dict(size=10),
+                tickfont=dict(size=10)  # Set x-axis title font size
+                ),
+            yaxis=dict(
+                title="Balance",
+                titlefont=dict(size=10),
+                tickfont=dict(size=10)
+                ),
             title_x=0.5,
             yaxis_title="Balance",
             plot_bgcolor='white',
             paper_bgcolor='white',
-            font=dict(family="Albert Sans", size=14, color="black"),
-            height = 350,
-            width = 700
+            font=dict(family="Albert Sans", size=10, color="black"),
+            height = 210,
+            width = 420,
+            margin=dict(l=5, r=5, t=30, b=5),
+            showlegend=False
+
         )
 
         plots_json['violin_plot'] = json.dumps(fig_violin, cls=plotly.utils.PlotlyJSONEncoder)
 
+        logger.info("Balance trends graphs completed successfully")
         return plots_json
 
     except Exception as e:
         logger.error(f"An error occurred while plotting balance_trends_graph: {e}")
         return {}
+
+
+
 
 def transaction_summary_graph(df):
     """
@@ -440,35 +500,46 @@ def transaction_summary_graph(df):
         # Create the layout for the plot
         layout = go.Layout(
             title='Comparison of Monthly Debit and Credit Transactions',
-            title_font=dict(size=20, color="black", family="Albert Sans"),
+            title_font=dict(size=12, color="black", family="Albert Sans"),
             title_x=0.5,
             xaxis=dict(
                 title='Month, Year',
-                title_font=dict(family="Albert Sans", size=16, color="black"),
+                title_font=dict(family="Albert Sans", size=10, color="black"),
                 tickangle=0,
                 showgrid=False,
                 tickmode='array',
                 tickvals=monthly_summary['formatted_month_year'],
-                ticktext=monthly_summary['formatted_month_year']
+                ticktext=monthly_summary['formatted_month_year'],
+                tickfont=dict(size=10, color="black",family="Albert Sans")
             ),
             yaxis=dict(
                 title='Amount',
-                title_font=dict(family="Albert Sans", size=16, color="black"),
+                title_font=dict(family="Albert Sans", size=10, color="black"),
                 showgrid=True,
                 zeroline=True,
-                autorange=True  # Enable automatic range adjustment
+                autorange=True, # Enable automatic range adjustment
+                tickfont=dict(size=10, color="black",family="Albert Sans")
             ),
             barmode='group',
+            # legend=dict(
+            #     title=dict(text="Transaction Type"),
+            #     font=dict(family="Albert Sans", size=8, color="black")
+            # ),
             legend=dict(
-                title=dict(text="Transaction Type"),
-                font=dict(family="Albert Sans", size=14, color="black")
+                font=dict(family="Albert Sans", size=8, color="black"),
+                #font=dict(family="Albert Sans", size=8, color="black"),
+                x=0.5,  # Move legend slightly to the right
+                y=-0.3,  # Align legend to the top
+                xanchor='center',
+                yanchor='top',
+                orientation = 'h'
             ),
             showlegend=True,
             plot_bgcolor='white',
             paper_bgcolor='white',
-            margin=dict(l=40, r=40, t=60, b=40,pad=1),  # Adjust margins for responsiveness
-            height=350,
-            width=600,  # Reduced width to 600
+            margin=dict(l=5, r=5, t=30, b=5,pad=1),  # Adjust margins for responsiveness
+            height=210,
+            width=420,  # Reduced width to 600
         )
 
         # Create the figure and return the plotly JSON with auto responsiveness
@@ -493,15 +564,15 @@ def transaction_summary_graph(df):
         # Update layout to include title, annotations, and adjust size
         fig_pie.update_layout(
             title="Credit to Debit Ratio",
-            title_font=dict(size=20, color="black", family="Albert Sans"),
+            title_font=dict(size=12, color="black", family="Albert Sans"),
             title_x=0.5,
             legend=dict(
-                title="Transaction Type",
-                yanchor="top",
-                y=1,
-                xanchor="right",
-                x=1,
-                font=dict(family="Albert Sans", size=14, color="black")
+                yanchor="bottom",
+                y=-0.3,
+                xanchor="center",
+                x=0.5,
+                orientation='h',
+                font=dict(family="Albert Sans", size=8, color="black")
             ),
             annotations=[
                 dict(
@@ -509,12 +580,12 @@ def transaction_summary_graph(df):
                     x=1, y=-0.1,
                     xref="paper", yref="paper",
                     showarrow=False,
-                    font=dict(size=16, color="black", family="Albert Sans") 
+                    font=dict(size=10, color="black", family="Albert Sans") 
                 )
             ],
-            height=350,
-            width=600,  # Reduced width to 600
-            margin=dict(l=40, r=40, t=40, b=40,pad=1),  # Adjust margins for responsiveness
+            height=210,
+            width=280,  # Reduced width to 600
+            margin=dict(l=5, r=5, t=30, b=5),  # Adjust margins for responsiveness
         )
 
         # Convert figures to JSON with auto-responsiveness
@@ -550,37 +621,44 @@ def transaction_summary_graph(df):
         # Layout for stacked bar chart of transaction counts
         layout_count = go.Layout(
             title='Count of Transactions',
-            title_font=dict(size=20, color="black", family="Albert Sans"),
+            title_font=dict(size=12, color="black", family="Albert Sans"),
             title_x=0.5,
             xaxis=dict(
                 title='Month, Year',
-                title_font=dict(family="Albert Sans", size=16, color="black"),
+                title_font=dict(family="Albert Sans", size=10, color="black"),
                 tickangle=0,
                 showgrid=False,
                 tickmode='array',
                 tickvals=monthly_counts['formatted_month_year'],
-                ticktext=monthly_counts['formatted_month_year']
+                ticktext=monthly_counts['formatted_month_year'],
+                tickfont=dict(size=10,color="black",family="Albert Sans")
             ),
             yaxis=dict(
                 title='Transaction Count',
-                title_font=dict(family="Albert Sans", size=16, color="black"),
+                title_font=dict(family="Albert Sans", size=10, color="black"),
                 showgrid=True,
                 zeroline=True,
-                autorange=True  # Enable automatic range adjustment
+                autorange=True,  # Enable automatic range adjustment
+                tickfont=dict(size=10, color="black",family="Albert Sans")
             ),
             barmode='stack',  # Stacked bar chart
             legend=dict(
-                title=dict(text="Transaction Type"),
-                font=dict(family="Albert Sans", size=14, color="black")
+                #title=dict(text="Transaction Type"),
+                font=dict(family="Albert Sans", size=8, color="black"),
+                yanchor = "bottom",
+                y = -0.5,
+                xanchor = "center",
+                x = 0.5,
+                orientation = "h"
             ),
             showlegend=True,
             plot_bgcolor='white',
             paper_bgcolor='white',
-            margin=dict(l=40, r=40, t=60, b=40,pad=1),  # Adjust margins for responsiveness
+            margin=dict(l=5, r=5, t=30, b=5,pad=1),  # Adjust margins for responsiveness
             bargap=0.1,  # Reduce gap between bars
             bargroupgap=0.1,  # Reduce gap between grouped bars
-            height=350,
-            width=600,  # Reduced width to 600
+            height=210,
+            width=420,  # Reduced width to 600
         )
 
         # Create the figure and return the plotly JSON for transaction counts with auto-responsiveness
@@ -588,6 +666,7 @@ def transaction_summary_graph(df):
         json_count = fig_count.to_json()
 
         # Return all three JSON graphs
+        logger.info("Transaction summary graphs completed successfully")
         return {
             "stacked_bar": json_bar, 
             "pie_chart": json_pie,
@@ -596,3 +675,5 @@ def transaction_summary_graph(df):
     except Exception as e:
         logger.error(f"Error generating transaction_summary_graph: {str(e)}")
         return {}
+    
+    
