@@ -489,6 +489,8 @@ def all_transactions_json_analysis(df):
         
         df_all_transactions = df_all_transactions[["Date", "Particulars", "Debit", "Credit", "Balance"]]
         df_all_transactions["Date"] = df_all_transactions["Date"].dt.strftime("%d %b %Y")
+        df_all_transactions[['Debit', 'Credit']] = df_all_transactions[['Debit', 'Credit']].round(2)
+
         all_transaction_json = df_all_transactions.to_dict(orient='records')
 
         logger.info("All transactions JSON generated successfully")
