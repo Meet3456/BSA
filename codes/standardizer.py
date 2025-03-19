@@ -847,8 +847,8 @@ def generalised_postprocess(df, result=None):
     df = df.drop(nan_or_empty_row_idx)
     
     #Reverses dataframe if start date > end date (idbi and unionbank)
-    # if df.date.iloc[0] > df.date.iloc[-1]:
-    #     df = df.iloc[::-1].copy()
+    if df.date.iloc[0] > df.date.iloc[-1]:
+        df = df.iloc[::-1].copy()
     # display(df)
     ## original merge multiline block called here.
     # display(df)
