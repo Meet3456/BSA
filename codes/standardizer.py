@@ -969,7 +969,7 @@ def generalised_postprocess(df, result=None):
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
     # display(df)
 
-    if 'The co-operative bank' in result['analyzeResult']['content']:
+    if 'The co-operative bank' in result['analyzeResult']['content'] or 'HSBC UK' in result['analyzeResult']['content']:
         df = compute_balance(df)
     else:
         df = swap_debit_credit(df)
