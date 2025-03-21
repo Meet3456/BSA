@@ -226,13 +226,15 @@ def find_col_indices(result):
                 header_row_index = cell['rowIndex']
             if (cell['rowIndex'] == 0) or (cell['rowIndex'] == 1): #Enters search for headers only for row 1 and 2
                 for key,value in config.headers.items(): #looping over each header key and its list value. eg-('particulars':['narration','description'])
-                    if cell['content'].lower().strip() in value:
-                        temp_col_indices[key] = cell['columnIndex']
-                        temp_col_coords[key] = {}
-                        temp_col_coords[key]['xmin'] = cell['boundingRegions'][0]['polygon'][0]
-                        temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
-                        break_header_loop = True
-                        break
+                    if temp_col_indices.get(key, None) == None:
+                        if cell['content'].lower().strip() in value:
+                            temp_col_indices[key] = cell['columnIndex']
+                            temp_col_coords[key] = {}
+                            temp_col_coords[key]['xmin'] = cell['boundingRegions'][0]['polygon'][0]
+                            temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
+                            break_header_loop = True
+                            break
+                # print(cell['content'].lower().strip(), temp_col_indices)
                 if break_header_loop:
                     break_header_loop = False
                     continue
@@ -255,15 +257,10 @@ def find_col_indices(result):
         # pd.set_option('display.max_columns', None)
         # pd.set_option('display.max_rows', None)
         # display(temp_df) #df with unchanged col indices
-        # hardcoding for stamp issue
-        if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 1, 'balance': 3}:
-            temp_col_indices = {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 3}
 
-        if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2}:
-            temp_col_indices = {'date': 0, 'particulars': 1, 'reference': 2, 'amt': 3}
-
-        if temp_col_indices == {'date': 0, 'particulars': 1, 'reference': 2, 'amt': 3, 'credit': 1}:
-            temp_col_indices = {'date': 0, 'particulars': 1, 'reference': 2, 'amt': 3}
+        # hardcoding for COOP3 issue
+        if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:
+            temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 2, 'balance': 3}
 
         #Condition added to get rid of false positive catches of headers from rows because of matching keywords
         if 0 < len(temp_col_indices) < 3:
@@ -297,6 +294,41 @@ def find_col_indices(result):
             # print(e)
             # traceback.print_exc()
             pass
+
+    if not firstpage_col_coords:
+        firstpage_col_coords = temp_col_coords
+    # print('firstpage_col_coords: ', firstpage_col_coords)
+
+    temp_df_read = pd.DataFrame(columns=firstpage_col_coords.keys())
+    # display(temp_df_read)
+
+    try:
+        # If any page has a single row and it is not recognized by OCR, then appending that row to the dataframe
+        for page in result['analyzeResult']['pages']:
+            lines = page['lines']
+            # print(len(lines))
+
+            if len(lines) in [6, 7]:
+                last_page_lines = result["analyzeResult"]["pages"][-1]["lines"]
+
+                for line in last_page_lines:
+                    x_min_line = line['polygon'][0]
+                    # print('x_min_line: ', x_min_line)
+                    for key in list(firstpage_col_coords.keys()): 
+                        x_min = firstpage_col_coords[key]["xmin"]
+                        # print('key: ', key)
+                        # print('x_min: ', x_min)
+                        if abs(x_min - x_min_line) < 0.7:
+                            # print('diff: ', abs(x_min - x_min_line))
+                            temp_df_read.loc[0, key] = line['content']
+                            firstpage_col_coords.pop(key)
+                            break
+
+        # display(temp_df_read)
+        df = df.append(temp_df_read, ignore_index=True)
+    except Exception as e:
+        print("Error appending single row in a page", e)
+        pass
         
     return df, raw_df, initial_dropped_df
 
@@ -790,6 +822,23 @@ def find_date_format(df, start_date, year_in_date_flag):
         return is_day_first
     except:
         return True
+    
+def compute_balance(df):
+    # Computes balance column from debit and credit columns if balance is nan
+    nan_bal_indices = df[df.balance.isna()].index
+    for idx in nan_bal_indices:
+        try:
+            if idx == 0:  # Skip the first row if balance is NaN
+                continue
+
+            if pd.notna(df.loc[idx, "debit"]):
+                df.at[idx, "balance"] = df.loc[idx - 1, "balance"] - df.loc[idx, "debit"]
+            elif pd.notna(df.loc[idx, "credit"]):
+                df.at[idx, "balance"] = df.loc[idx - 1, "balance"] + df.loc[idx, "credit"]
+        except Exception as e:
+            print(f"Error at index {idx}: {e}")
+
+    return df
 
 def generalised_postprocess(df, result=None):
     #Takes as input the outputs from find_col_indices()
@@ -830,11 +879,11 @@ def generalised_postprocess(df, result=None):
     # return df
     # display(df)
     #Repeatedly removing last row when there is NaT in date column
-    drop_dict['last row date and bal is nan'] = []
-    # while (pd.isnull(df.date.iloc[-1])) & pd.isnull(df.balance.iloc[-1]):
-    while (pd.isnull(df.date.iloc[-1])):
-        drop_dict['last row date and bal is nan'].append(df.iloc[-1].og_indices)
-        df = df[:-1].copy()
+    # drop_dict['last row date and bal is nan'] = []
+    # # while (pd.isnull(df.date.iloc[-1])) & pd.isnull(df.balance.iloc[-1]):
+    # while (pd.isnull(df.date.iloc[-1])):
+    #     drop_dict['last row date and bal is nan'].append(df.iloc[-1].og_indices)
+    #     df = df[:-1].copy()
     
     #Repeatedly removing first row when there is NaT in date column
     drop_dict['first row date is nan'] = []
@@ -880,14 +929,6 @@ def generalised_postprocess(df, result=None):
     if ('debit' in df.columns) and ('credit' in df.columns):
         df['debit'] = df['debit'].apply(lambda x: extract_no_from_str(x))
         df['credit'] = df['credit'].apply(lambda x: extract_no_from_str(x))
-
-        #temp non generalised fix
-        try:
-            if df.loc[2].credit == '000000.00':
-                df.loc[2, 'credit'] = '1000000.00'
-        except:
-            pass
-
         df[['debit','credit']] = df[['debit','credit']].apply(pd.to_numeric, errors='coerce')
         df.debit = abs(df.debit)
         df.credit = abs(df.credit)
@@ -896,6 +937,11 @@ def generalised_postprocess(df, result=None):
     # display(df)
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
     # display(df)
+    
+    if 'The co-operative bank' in result['analyzeResult']['content']:
+        df = compute_balance(df)
+    # display(df)
+
     try:
         df = merge_multiline(df)
         # df, drop_dict_values = merge_multiline(df)
@@ -919,9 +965,9 @@ def generalised_postprocess(df, result=None):
 
     # display(df)
     #Dropping all those rows where debit and credit are both NaNs
-    indices_to_drop = df[df.debit.isna() & df.credit.isna()].index
-    drop_dict['both debit and credit are nan'] = df.loc[indices_to_drop].og_indices
-    df = df.drop(indices_to_drop)
+    # indices_to_drop = df[df.debit.isna() & df.credit.isna()].index
+    # drop_dict['both debit and credit are nan'] = df.loc[indices_to_drop].og_indices
+    # df = df.drop(indices_to_drop)
     
     #Dropping those rows which have amounts in both debit and credit columns and 'Total' in particulars column
     indices_to_drop = df[df.debit.notna() & df.credit.notna() & df.particulars.str.contains('Total')].index

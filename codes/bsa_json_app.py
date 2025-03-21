@@ -329,7 +329,7 @@ def inflow_json_analysis(df):
     except Exception as e:
         logger.error(f"Error generating inflow JSON analysis: {str(e)}")
         traceback.print_exc()
-        return {'message': 'This statement period does not contain any inflow transactions'}
+        return {}
 
 def outflow_json_analysis(df):
     """
@@ -367,7 +367,7 @@ def outflow_json_analysis(df):
     except Exception as e:
         logger.error(f"Error generating outfloW JSON analysis: {str(e)}")
         traceback.print_exc()
-        return {'message': 'This statement period does not contain more outflow transactions'}      # hardcoding for now
+        return {}  
     
 def recurring_credits_json(df):
     """
