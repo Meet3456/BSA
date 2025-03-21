@@ -226,13 +226,14 @@ def find_col_indices(result):
                 header_row_index = cell['rowIndex']
             if (cell['rowIndex'] == 0) or (cell['rowIndex'] == 1): #Enters search for headers only for row 1 and 2
                 for key,value in config.headers.items(): #looping over each header key and its list value. eg-('particulars':['narration','description'])
-                    if cell['content'].lower().strip() in value:
-                        temp_col_indices[key] = cell['columnIndex']
-                        temp_col_coords[key] = {}
-                        temp_col_coords[key]['xmin'] = cell['boundingRegions'][0]['polygon'][0]
-                        temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
-                        break_header_loop = True
-                        break
+                    if temp_col_indices.get(key, None) == None:
+                        if cell['content'].lower().strip() in value:
+                            temp_col_indices[key] = cell['columnIndex']
+                            temp_col_coords[key] = {}
+                            temp_col_coords[key]['xmin'] = cell['boundingRegions'][0]['polygon'][0]
+                            temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
+                            break_header_loop = True
+                            break
                 # print(cell['content'].lower().strip(), temp_col_indices)
                 if break_header_loop:
                     break_header_loop = False
@@ -876,11 +877,11 @@ def generalised_postprocess(df, result=None):
     # return df
     # display(df)
     #Repeatedly removing last row when there is NaT in date column
-    drop_dict['last row date and bal is nan'] = []
-    # while (pd.isnull(df.date.iloc[-1])) & pd.isnull(df.balance.iloc[-1]):
-    while (pd.isnull(df.date.iloc[-1])):
-        drop_dict['last row date and bal is nan'].append(df.iloc[-1].og_indices)
-        df = df[:-1].copy()
+    # drop_dict['last row date and bal is nan'] = []
+    # # while (pd.isnull(df.date.iloc[-1])) & pd.isnull(df.balance.iloc[-1]):
+    # while (pd.isnull(df.date.iloc[-1])):
+    #     drop_dict['last row date and bal is nan'].append(df.iloc[-1].og_indices)
+    #     df = df[:-1].copy()
     
     #Repeatedly removing first row when there is NaT in date column
     drop_dict['first row date is nan'] = []
