@@ -844,6 +844,27 @@ def compute_balance(df):
 
     return df
 
+def swap_debit_credit(df):
+    #Computes amount balance inconsistency, and if swapping debit and credit values for inconsistent rows fixes the
+    #inconsistency, then swaps those rows. Helps when OCR has misread debit value into credit column or vice versa
+    try:
+        df['excel_amt'] = df.apply(lambda x: -x.debit if pd.notnull(x['debit']) else x.credit, axis=1)
+        df['comp_with_bal'] = round((df.balance.shift(1) + df.excel_amt),2)
+        inconsistent_df = df[df.balance != df.comp_with_bal]
+        inconsistent_amt = round(abs(inconsistent_df.comp_with_bal - inconsistent_df.balance),2)
+        swappable_indices = inconsistent_df[(inconsistent_df.debit*2 == inconsistent_amt) | (inconsistent_df.credit*2 == inconsistent_amt)].index
+        #Swapping debit and credit values where required
+        df.loc[swappable_indices,['debit','credit']] = df.loc[swappable_indices,['credit','debit']].values
+        #Recomputing col values after swapping debit and credit, to create a column that shows inconsistent amounts
+        df['excel_amt'] = df.apply(lambda x: -x.debit if pd.notnull(x['debit']) else x.credit, axis=1)
+        df.comp_with_bal = round((df.balance.shift(1) + df.excel_amt),2)
+        df.comp_with_bal = df.comp_with_bal - df.balance
+        df.rename(columns={'comp_with_bal':'inconsistent'}, inplace=True)
+    except Exception as e:
+        print(e)
+        pass
+    return df
+
 def generalised_postprocess(df, result=None):
     #Takes as input the outputs from find_col_indices()
     #Runs several processes on the dataframe and makes it into a standardized form.
@@ -947,6 +968,8 @@ def generalised_postprocess(df, result=None):
     # display(df)
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
     # display(df)
+
+    df = swap_debit_credit(df)
     
     if 'The co-operative bank' in result['analyzeResult']['content']:
         df = compute_balance(df)
