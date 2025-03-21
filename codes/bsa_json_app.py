@@ -6,6 +6,7 @@ from loguru import logger
 import math
 import numpy as np
 import pandas as pd
+import traceback
 
 # Local module imports
 import analyzer_v7
@@ -51,6 +52,7 @@ def account_summary_json(df, df_non_true_txns):
         return account_summary
     except Exception as e:
         logger.error(f"Error generating account summary JSON: {str(e)}")
+        traceback.print_exc()
         return {}
 
 def replace_nan_with_none(d: Union[Dict, List, Any]) -> Union[Dict, List, Any]:
@@ -312,6 +314,8 @@ def inflow_json_analysis(df):
         inflow_json = {}
 
         for key in recurring_inflow[1].keys():
+            if key in ['no_flow', 'total']:
+                continue
             df_inflow = recurring_inflow[1][key][0]
             df_inflow["date"] = df_inflow["date"].dt.strftime("%d %b %Y")
             json_df_inflow = df_inflow.to_dict(orient='records')
@@ -324,6 +328,7 @@ def inflow_json_analysis(df):
         return inflow_json
     except Exception as e:
         logger.error(f"Error generating inflow JSON analysis: {str(e)}")
+        traceback.print_exc()
         return {'message': 'This statement period does not contain any inflow transactions'}
 
 def outflow_json_analysis(df):
@@ -347,6 +352,8 @@ def outflow_json_analysis(df):
         outflow_json = {}
 
         for key in recurring_outflow[1].keys():
+            if key in ['no_flow', 'total']:
+                continue
             df_outflow = recurring_outflow[1][key][0]
             df_outflow["date"] = df_outflow["date"].dt.strftime("%d %b %Y")
             json_df_outflow = df_outflow.to_dict(orient='records')
@@ -359,6 +366,7 @@ def outflow_json_analysis(df):
         return outflow_json
     except Exception as e:
         logger.error(f"Error generating outfloW JSON analysis: {str(e)}")
+        traceback.print_exc()
         return {'message': 'This statement period does not contain more outflow transactions'}      # hardcoding for now
     
 def recurring_credits_json(df):
