@@ -262,6 +262,10 @@ def find_col_indices(result):
         if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:
             temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 2, 'balance': 3}
 
+        # hardcoding for NatWest issue
+        if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4} and temp_df.shape[1] == 5 and pd.isna(temp_df.loc[0, 3]):
+            temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 3, 'credit': 2, 'balance': 4}
+
         #Condition added to get rid of false positive catches of headers from rows because of matching keywords
         if 0 < len(temp_col_indices) < 3:
             # print('No. of columns found < 3. Forgetting them as they might be FPs')
@@ -933,6 +937,12 @@ def generalised_postprocess(df, result=None):
         df.debit = abs(df.debit)
         df.credit = abs(df.credit)
     # display(df)
+
+    # print('%null: ', df['balance'].isnull().mean() * 100)
+    if df['balance'].isnull().mean() > 0.85:
+        df = df.drop(columns=['balance'])
+    # display(df)
+
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
     # display(df)
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
