@@ -582,6 +582,12 @@ def send_bsa_json_app(source_pdf, non_true_txn_keywords, content_type="applicati
     summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
 
     df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
+
+    # Extract Raw OCR text from the Azure Response
+    ocr_response = result['analyzeResult']['content']
+
+    # OCR Text from Azure Response
+    bsa_json['raw_ocr_text'] = ocr_response
     
     # Table info
     bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result, source_pdf, req_id)
