@@ -89,12 +89,12 @@ def check_for_conflicting_key(key, temp_col_indices):
         return True
     if (key == 'debit' and temp_col_indices.get('amt') != None):
         return True
-    if (key == 'debit' and temp_col_indices.get('indicator') != None):
-        return True
+    # if (key == 'debit' and temp_col_indices.get('indicator') != None):
+    #     return True
     if (key == 'credit' and temp_col_indices.get('amt') != None):
         return True
-    if (key == 'credit' and temp_col_indices.get('indicator') != None):
-        return True
+    # if (key == 'credit' and temp_col_indices.get('indicator') != None):
+    #     return True
 
 
 def find_idx_from_coords(result, firstpage_col_coords, table_no):
@@ -206,7 +206,7 @@ def find_col_indices(result):
     break_header_loop = False
     
     for table_no,table in enumerate(result['analyzeResult']['tables']): #looping over each table (statement carried to next page is read as new table)
-        print('Table no.: ', table_no)
+        # print('Table no.: ', table_no)
         header_row_index = 0
         if table_no == 1:
             firstpage_col_indices = temp_col_indices.copy()
@@ -233,7 +233,6 @@ def find_col_indices(result):
                         temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
                         break_header_loop = True
                         break
-                # print(cell['content'].lower().strip(), temp_col_indices)
                 if break_header_loop:
                     break_header_loop = False
                     continue
@@ -241,15 +240,16 @@ def find_col_indices(result):
                 #When a cell is not found in original header list, goes into the generalised headers loop to find a match
                 for key,value in config.headers_generalised.items():
                     if check_for_conflicting_key(key, temp_col_indices):
+                        # print('Conflicted key found', key, temp_col_indices)
                         continue
                     if temp_col_indices.get(key, None) == None: #only goes inside this block if that header index is not already found
-                        for list_item in value: 
+                        for list_item in value:
                             if list_item in ''.join(cell['content'].split()).lower():
                                 temp_col_indices[key] = cell['columnIndex']
                                 temp_col_coords[key] = {}
                                 temp_col_coords[key]['xmin'] = cell['boundingRegions'][0]['polygon'][0]
                                 temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
-                                # print('|GENERALISED MATCH|', cell.content, temp_col_indices)
+                                # print('|GENERALISED MATCH|', cell['content'], temp_col_indices)
             
         # print('Column indices found till now:\n',temp_col_indices)
         # pd.set_option('display.max_columns', None)
@@ -616,6 +616,7 @@ def find_opening_balance(result):
             return 0
     except:
         return 0
+    
 def create_balance_column(df, result):
     #Creates a balance column if it does not exist, or fills it if all rows of balance column are nan
     if ('balance' not in df.columns) or (df.balance.isna().all()) and (('debit' in df.columns) and ('credit' in df.columns)):
@@ -892,7 +893,7 @@ def generalised_postprocess(df, result=None):
         df.credit = abs(df.credit)
     # display(df)
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
-    
+    # display(df)
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
     # display(df)
     try:
