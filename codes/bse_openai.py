@@ -19,11 +19,11 @@ def extract_statement_period(result, table_no):
     result_before_table = ""
     break_value = 0
 
-    for x in result.content.split("\n"):
+    for x in result['analyzeResult']['content'].split("\n"):
         result_before_table += x + " "
-        if x == result.tables[table_no].cells[0].content:
+        if x == result['analyzeResult']['tables'][table_no]['cells'][0]['content']:
             break_value += 1
-        elif x == result.tables[table_no].cells[1].content:
+        elif x == result['analyzeResult']['tables'][table_no]['cells'][1]['content']:
             break_value += 1
         if break_value == 2:
             break
