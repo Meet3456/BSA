@@ -6,7 +6,6 @@ from loguru import logger
 import math
 import numpy as np
 import pandas as pd
-import traceback
 
 # Local module imports
 import analyzer_v7
@@ -19,6 +18,8 @@ import metrics_recurring_inflow_outflow
 import metrics_overview
 import metrics_rules
 import bsa_json_app_graph
+import standardizer
+
 
 def account_summary_json(df, df_non_true_txns):
     """
@@ -33,27 +34,31 @@ def account_summary_json(df, df_non_true_txns):
     try:
         # Get the summary metrics and top debit/credit lines using the 'get_account_summary_full' function
 
-        summary_metrics, top_debits_lines, top_credits_lines = (metrics_account_summary.get_account_summary_full(df))
+        summary_metrics, top_debits_lines, top_credits_lines = (
+            metrics_account_summary.get_account_summary_full(df)
+        )
         _, _, metrics_overview_amount, _ = metrics_overview.get_metrics_for_overview(df)
 
         account_summary = {}
-        account_summary['Opening Balance'] = summary_metrics['opening_balance']
-        account_summary['Closing Balance'] = summary_metrics['closing_balance']
-        account_summary['Average Balance'] = summary_metrics['avg_balance']
-        account_summary['Overall Debits'] = summary_metrics['overall_debits']
-        account_summary['Overall Credits'] = summary_metrics['overall_credits']
-        account_summary['No. of Debit Txns'] = summary_metrics['debit_count']
-        account_summary['No. of Credit Txns'] = summary_metrics['credit_count']
-        account_summary['Debit:Credit Ratio'] = metrics_overview_amount["deb_cred_amt_ratio"]
-        account_summary['Total Non True Credits'] = df_non_true_txns.credit.sum()
-        account_summary['No. of Non True Credits'] = df_non_true_txns.credit.count()
+        account_summary["Opening Balance"] = summary_metrics["opening_balance"]
+        account_summary["Closing Balance"] = summary_metrics["closing_balance"]
+        account_summary["Average Balance"] = summary_metrics["avg_balance"]
+        account_summary["Overall Debits"] = summary_metrics["overall_debits"]
+        account_summary["Overall Credits"] = summary_metrics["overall_credits"]
+        account_summary["No. of Debit Txns"] = summary_metrics["debit_count"]
+        account_summary["No. of Credit Txns"] = summary_metrics["credit_count"]
+        account_summary["Debit:Credit Ratio"] = metrics_overview_amount[
+            "deb_cred_amt_ratio"
+        ]
+        account_summary["Total Non True Credits"] = df_non_true_txns.credit.sum()
+        account_summary["No. of Non True Credits"] = df_non_true_txns.credit.count()
 
         logger.info("Account summary JSON generated successfully")
         return account_summary
     except Exception as e:
         logger.error(f"Error generating account summary JSON: {str(e)}")
-        traceback.print_exc()
         return {}
+
 
 def replace_nan_with_none(d: Union[Dict, List, Any]) -> Union[Dict, List, Any]:
     """
@@ -73,6 +78,7 @@ def replace_nan_with_none(d: Union[Dict, List, Any]) -> Union[Dict, List, Any]:
         return None
     else:
         return d
+
 
 def transaction_summary_json(df):
     try:
@@ -100,7 +106,7 @@ def transaction_summary_json(df):
         temp_df = temp_df.round(2)
         temp_df.loc[7] = temp_df.apply(lambda x: "Yes" if x.loc[3] > x.loc[1] else "No")
 
-        temp_df['Month'] = [
+        temp_df["Month"] = [
             "Total No. of Debit Transactions",
             "Total Amt. of Debit Transactions",
             "Total No. of Credit Transactions",
@@ -108,10 +114,10 @@ def transaction_summary_json(df):
             "Max Debit Amount",
             "Max Credit Amount",
             "Debit:Credit Ratio",
-            "Positivity (Credit > Debit)"
+            "Positivity (Credit > Debit)",
         ]
 
-        temp_df = temp_df.set_index('Month')
+        temp_df = temp_df.set_index("Month")
 
         result_dict = temp_df.to_dict()
 
@@ -123,6 +129,7 @@ def transaction_summary_json(df):
     except Exception as e:
         logger.error(f"Error generating transaction summary JSON: {str(e)}")
         return {}
+
 
 def format_return_values(chainmap: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -150,6 +157,7 @@ def format_return_values(chainmap: Dict[str, Any]) -> Dict[str, Any]:
         logger.error(f"Error formatting return values: {str(e)}")
         return {"description": "NO INFORMATION TO SHOW!"}
 
+
 def balance_trends_json(df):
     try:
         df["excel_amt"] = df.apply(
@@ -174,7 +182,14 @@ def balance_trends_json(df):
             (temp_df.loc[1] - temp_df.loc[0]) / temp_df.loc[0]
         ) * 100  # monthly_percent_change
 
-        temp_df.index = ['Opening Balance', 'Closing Balance', 'Highest Balance', 'Lowest Balance', 'Average Balance', 'Monthly Percent Change ']
+        temp_df.index = [
+            "Opening Balance",
+            "Closing Balance",
+            "Highest Balance",
+            "Lowest Balance",
+            "Average Balance",
+            "Monthly Percent Change ",
+        ]
 
         temp_df = temp_df.round(2)
 
@@ -183,11 +198,13 @@ def balance_trends_json(df):
     except Exception as e:
         logger.error(f"Error generating balance trends: {str(e)}")
         return {}
-    
+
+
 def daily_balances_json(df):
     try:
         df["excel_amt"] = df.apply(
-        lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
+            lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1
+        )
 
         df = df.groupby("date").last()
         df = df[["balance"]]
@@ -199,7 +216,9 @@ def daily_balances_json(df):
         df["open"] = df.balance.shift(1)
         df["close"] = df.balance.shift(-1)
         df["month_and_year"] = (
-            df.date.dt.month_name().str.slice(stop=3) + " " + df.date.dt.year.astype(str)
+            df.date.dt.month_name().str.slice(stop=3)
+            + " "
+            + df.date.dt.year.astype(str)
         )
 
         daily_balance_json = {}
@@ -225,7 +244,10 @@ def daily_balances_json(df):
 
             # Merge the extended date range with the subset's date column
             merged_df = pd.merge(
-                extended_date_range.to_frame(name="date"), x_month_df, on="date", how="left"
+                extended_date_range.to_frame(name="date"),
+                x_month_df,
+                on="date",
+                how="left",
             )
 
             # Fill missing values with empty strings
@@ -237,14 +259,15 @@ def daily_balances_json(df):
             # Convert dates to the desired format
             merged_df["date"] = merged_df["date"].dt.strftime("%d %b %Y")
 
-            daily_balance_json[x] = merged_df.to_dict(orient='records')
+            daily_balance_json[x] = merged_df.to_dict(orient="records")
 
         logger.info("Daily balances JSON generated successfully")
         return daily_balance_json
     except Exception as e:
         logger.error(f"Error generating daily balances: {str(e)}")
         return {}
-    
+
+
 def monthly_top5_json(df):
     try:
         # Convert 'date' column to datetime if not already
@@ -285,13 +308,16 @@ def monthly_top5_json(df):
 
         # Add to json
         for group, group_df in final_df.groupby(combined_df["date"].dt.to_period("M")):
-            output[group.strftime("%B %Y")] = group_df[["Date", "Particulars", "Amount", "Type"]].to_dict(orient='records')
+            output[group.strftime("%B %Y")] = group_df[
+                ["Date", "Particulars", "Amount", "Type"]
+            ].to_dict(orient="records")
 
         logger.info("Monthly top 5 JSON generated successfully")
         return output
     except Exception as e:
         logger.error(f"Error generating monthly top 5 transactions: {str(e)}")
         return {}
+
 
 def inflow_json_analysis(df):
     """
@@ -307,29 +333,38 @@ def inflow_json_analysis(df):
         if not pd.api.types.is_datetime64_any_dtype(df["date"]):
             df["date"] = pd.to_datetime(df["date"])
 
-        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
-        
-        (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
+        df["excel_amt"] = df.apply(
+            lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1
+        )
+
+        (
+            recurring_inflow,
+            recurring_outflow,
+        ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(
+            df
+        )
 
         inflow_json = {}
 
         for key in recurring_inflow[1].keys():
-            if key in ['no_flow', 'total']:
-                continue
             df_inflow = recurring_inflow[1][key][0]
             df_inflow["date"] = df_inflow["date"].dt.strftime("%d %b %Y")
-            json_df_inflow = df_inflow.to_dict(orient='records')
+            json_df_inflow = df_inflow.to_dict(orient="records")
             inflow_json[key] = json_df_inflow
 
         if not inflow_json:
-            inflow_json['message'] = "This statement period does not contain more inflow transactions"
-            
+            inflow_json["message"] = (
+                "This statement period does not contain more inflow transactions"
+            )
+
         logger.info("Inflow JSON generated successfully")
         return inflow_json
     except Exception as e:
         logger.error(f"Error generating inflow JSON analysis: {str(e)}")
-        traceback.print_exc()
-        return {}
+        return {
+            "message": "This statement period does not contain any inflow transactions"
+        }
+
 
 def outflow_json_analysis(df):
     """
@@ -345,30 +380,39 @@ def outflow_json_analysis(df):
         if not pd.api.types.is_datetime64_any_dtype(df["date"]):
             df["date"] = pd.to_datetime(df["date"])
 
-        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
-        
-        (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
+        df["excel_amt"] = df.apply(
+            lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1
+        )
+
+        (
+            recurring_inflow,
+            recurring_outflow,
+        ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(
+            df
+        )
 
         outflow_json = {}
 
         for key in recurring_outflow[1].keys():
-            if key in ['no_flow', 'total']:
-                continue
             df_outflow = recurring_outflow[1][key][0]
             df_outflow["date"] = df_outflow["date"].dt.strftime("%d %b %Y")
-            json_df_outflow = df_outflow.to_dict(orient='records')
+            json_df_outflow = df_outflow.to_dict(orient="records")
             outflow_json[key] = json_df_outflow
 
         if not outflow_json:
-            outflow_json['message'] = "This statement period does not contain more outflow transactions"
-            
+            outflow_json["message"] = (
+                "This statement period does not contain more outflow transactions"
+            )
+
         logger.info("Outflow JSON generated successfully")
         return outflow_json
     except Exception as e:
         logger.error(f"Error generating outfloW JSON analysis: {str(e)}")
-        traceback.print_exc()
-        return {}  
-    
+        return {
+            "message": "This statement period does not contain more outflow transactions"
+        }  # hardcoding for now
+
+
 def recurring_credits_json(df):
     """
     Generate outflow JSON analysis.
@@ -383,32 +427,44 @@ def recurring_credits_json(df):
         if not pd.api.types.is_datetime64_any_dtype(df["date"]):
             df["date"] = pd.to_datetime(df["date"])
 
-        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
-        
-        (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
+        df["excel_amt"] = df.apply(
+            lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1
+        )
+
+        (
+            recurring_inflow,
+            recurring_outflow,
+        ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(
+            df
+        )
         recurring_credit_json = {}
 
         for key in recurring_inflow[0].keys():
 
-            if key in ('total', 'Average', 'No. of transactions', 'no_recurring'):
+            if key in ("total", "Average", "No. of transactions", "no_recurring"):
                 continue
 
             df_recurring_credit = recurring_inflow[0][key]
             # print('key ', key)
             # print(type(df_recurring_debit))
-            df_recurring_credit["date"] = df_recurring_credit["date"].dt.strftime("%d %b %Y")
-            json_df_recurring_credit = df_recurring_credit.to_dict(orient='records')
+            df_recurring_credit["date"] = df_recurring_credit["date"].dt.strftime(
+                "%d %b %Y"
+            )
+            json_df_recurring_credit = df_recurring_credit.to_dict(orient="records")
             recurring_credit_json[key] = json_df_recurring_credit
 
         if not recurring_credit_json:
-            recurring_credit_json['message'] = "This statement period does not contain any recurring credit transactions"
-            
+            recurring_credit_json["message"] = (
+                "This statement period does not contain any recurring credit transactions"
+            )
+
         logger.info("Recurring credit JSON generated successfully")
         return recurring_credit_json
     except Exception as e:
         logger.error(f"Error generating recurring credit JSON analysis: {str(e)}")
         return {}
-    
+
+
 def recurring_debits_json(df):
     """
     Generate outflow JSON analysis.
@@ -423,93 +479,131 @@ def recurring_debits_json(df):
         if not pd.api.types.is_datetime64_any_dtype(df["date"]):
             df["date"] = pd.to_datetime(df["date"])
 
-        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
-        
-        (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
+        df["excel_amt"] = df.apply(
+            lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1
+        )
+
+        (
+            recurring_inflow,
+            recurring_outflow,
+        ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(
+            df
+        )
         recurring_debit_json = {}
 
         for key in recurring_outflow[0].keys():
 
-            if key in ('total', 'Average', 'No. of transactions', 'no_recurring'):
+            if key in ("total", "Average", "No. of transactions", "no_recurring"):
                 continue
 
             df_recurring_debit = recurring_outflow[0][key]
             # print('key ', key)
             # print(type(df_recurring_debit))
-            df_recurring_debit["date"] = df_recurring_debit["date"].dt.strftime("%d %b %Y")
-            json_df_recurring_debit = df_recurring_debit.to_dict(orient='records')
+            df_recurring_debit["date"] = df_recurring_debit["date"].dt.strftime(
+                "%d %b %Y"
+            )
+            json_df_recurring_debit = df_recurring_debit.to_dict(orient="records")
             recurring_debit_json[key] = json_df_recurring_debit
 
         if not recurring_debit_json:
-            recurring_debit_json['message'] = "This statement period does not contain any recurring debit transactions"
-            
+            recurring_debit_json["message"] = (
+                "This statement period does not contain any recurring debit transactions"
+            )
+
         logger.info("Recurring debit JSON generated successfully")
         return recurring_debit_json
     except Exception as e:
         logger.error(f"Error generating recurring debit JSON analysis: {str(e)}")
         return {}
 
+
 def fraud_json_analysis(df):
     try:
-        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
+        df["excel_amt"] = df.apply(
+            lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1
+        )
 
-        (metrics_rules_unlikely, metrics_rules_calviolations, metrics_rules_rbiviolations,) = metrics_rules.metrics_rules_parent_func(df)
-        all_metrics = {**metrics_rules_unlikely, **metrics_rules_calviolations, **metrics_rules_rbiviolations,}
+        (
+            metrics_rules_unlikely,
+            metrics_rules_calviolations,
+            metrics_rules_rbiviolations,
+        ) = metrics_rules.metrics_rules_parent_func(df)
+        all_metrics = {
+            **metrics_rules_unlikely,
+            **metrics_rules_calviolations,
+            **metrics_rules_rbiviolations,
+        }
 
-        if all_metrics['Immediate Large Withdrawal Post Payday'][2]:
-            all_metrics['Immediate Large Withdrawal Post Payday'][2] = pd.DataFrame(all_metrics['Immediate Large Withdrawal Post Payday'][2])
+        if all_metrics["Immediate Large Withdrawal Post Payday"][2]:
+            all_metrics["Immediate Large Withdrawal Post Payday"][2] = pd.DataFrame(
+                all_metrics["Immediate Large Withdrawal Post Payday"][2]
+            )
 
         fraud_json = {}
         for name, data in all_metrics.items():
-            if data[0] == 'Detected' and isinstance(data[2], pd.DataFrame):
+            if data[0] == "Detected" and isinstance(data[2], pd.DataFrame):
                 df_fraud = data[2]
                 df_fraud["date"] = df_fraud["date"].dt.strftime("%d %b %Y")
-                json_df_fraud = df_fraud.to_dict(orient='records')
+                json_df_fraud = df_fraud.to_dict(orient="records")
                 fraud_json[name] = json_df_fraud
 
         if not fraud_json:
-            fraud_json['message'] = "This statement period does not contain any fraud transactions"
+            fraud_json["message"] = (
+                "This statement period does not contain any fraud transactions"
+            )
 
         logger.info("Fraud analysis JSON generated successfully")
         return fraud_json
     except Exception as e:
         logger.error(f"Error generating fraud JSON analysis: {str(e)}")
         return {}
-    
+
+
 def all_transactions_json_analysis(df):
     try:
         df_all_transactions = df.copy()
         all_transaction_json = {}
 
         if df_all_transactions.empty:
-            all_transaction_json['message'] = "No transactions found in given statement period"
-            return all_transaction_json
-        
-        df_all_transactions = df_all_transactions.rename(
-                columns={
-                    "balance": "Balance",
-                    "particulars": "Particulars",
-                    "date": "Date",
-                    "debit": "Debit",
-                    "credit": "Credit"
-                }
+            all_transaction_json["message"] = (
+                "No transactions found in given statement period"
             )
-        
-        df_all_transactions = df_all_transactions[["Date", "Particulars", "Debit", "Credit", "Balance"]]
-        df_all_transactions["Date"] = df_all_transactions["Date"].dt.strftime("%d %b %Y")
-        df_all_transactions[['Debit', 'Credit']] = df_all_transactions[['Debit', 'Credit']].round(2)
+            return all_transaction_json
 
-        all_transaction_json = df_all_transactions.to_dict(orient='records')
+        df_all_transactions = df_all_transactions.rename(
+            columns={
+                "balance": "Balance",
+                "particulars": "Particulars",
+                "date": "Date",
+                "debit": "Debit",
+                "credit": "Credit",
+            }
+        )
+
+        df_all_transactions = df_all_transactions[
+            ["Date", "Particulars", "Debit", "Credit", "Balance"]
+        ]
+        df_all_transactions["Date"] = df_all_transactions["Date"].dt.strftime(
+            "%d %b %Y"
+        )
+        df_all_transactions[["Debit", "Credit"]] = df_all_transactions[
+            ["Debit", "Credit"]
+        ].round(2)
+
+        all_transaction_json = df_all_transactions.to_dict(orient="records")
 
         logger.info("All transactions JSON generated successfully")
         return all_transaction_json
     except Exception as e:
         logger.error(f"Error generating all transactions JSON analysis: {str(e)}")
         return {}
-    
+
+
 def non_true_transactions_json_analysis(df_non_true_txns):
-    try :
-        df_non_true_txns["date"] = pd.to_datetime(df_non_true_txns["date"]).dt.strftime("%d %b %Y")
+    try:
+        df_non_true_txns["date"] = pd.to_datetime(df_non_true_txns["date"]).dt.strftime(
+            "%d %b %Y"
+        )
         non_true_transactions_json = df_non_true_txns.to_dict(orient="records")
 
         logger.info("Non True Transactions JSON generated successfully")
@@ -518,7 +612,10 @@ def non_true_transactions_json_analysis(df_non_true_txns):
         logger.error(f"Error generating Non True Transactions JSON analysis: {str(e)}")
         return {}
 
-def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any], Dict[str, Any]]:
+
+def sanitize_for_json(
+    obj: Any,
+) -> Union[None, int, float, str, bool, List[Any], Dict[str, Any]]:
     """
     Sanitize a Python object for JSON serialization.
 
@@ -530,7 +627,7 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
         obj (Any): The Python object to sanitize. Can be of any type.
 
     Returns:
-        Union[None, int, float, str, bool, List[Any], Dict[str, Any]]: 
+        Union[None, int, float, str, bool, List[Any], Dict[str, Any]]:
             A JSON-serializable version of the input object.
 
     Behavior:
@@ -566,7 +663,15 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
         return {key: sanitize_for_json(value) for key, value in obj.items()}
     return obj
 
-def send_bsa_json_app(source_pdf, non_true_txn_keywords, content_type="application/pdf", req_id="", start_date="", end_date=""):
+
+def send_bsa_json_app(
+    source_pdf,
+    non_true_txn_keywords,
+    content_type="application/pdf",
+    req_id="",
+    start_date="",
+    end_date="",
+):
     # Main function that compiles all information from other functions into a single dictionary to convert and send as json
 
     df, result = analyzer_v7.analyze(
@@ -579,30 +684,46 @@ def send_bsa_json_app(source_pdf, non_true_txn_keywords, content_type="applicati
 
     ai_summary_string = ai_summary.get_gpt_response(df, result)
     summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
-    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
+    summary_text = [
+        f"{segment.strip()}." for segment in summary_segments if segment.strip()
+    ]
 
     df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
-    
+
+    # Extract raw OCR text from the Azure response
+    ocr_response = result["analyzeResult"]["content"]
+
+    # OCR Text for Chatbot use
+    bsa_json["raw_ocr_text"] = ocr_response
+
     # Table info
-    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result, source_pdf, req_id)
+    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(
+        df, result, source_pdf, req_id
+    )
     bsa_json["AI Summary"] = summary_text
-    bsa_json["Account Summary"] = format_return_values(account_summary_json(df, df_non_true_txns))    
-    bsa_json["Transaction Summary"] = transaction_summary_json(df)  
-    bsa_json["Balance Trends"] = balance_trends_json(df)    
-    bsa_json["Daily balances"] = daily_balances_json(df) 
-    bsa_json['Monthly Top5 Transactions'] = monthly_top5_json(df)   
+    bsa_json["Account Summary"] = format_return_values(
+        account_summary_json(df, df_non_true_txns)
+    )
+    bsa_json["Transaction Summary"] = transaction_summary_json(df)
+    bsa_json["Balance Trends"] = balance_trends_json(df)
+    bsa_json["Daily balances"] = daily_balances_json(df)
+    bsa_json["Monthly Top5 Transactions"] = monthly_top5_json(df)
     bsa_json["Inflow Transactions"] = inflow_json_analysis(df)
     bsa_json["Outflow Transactions"] = outflow_json_analysis(df)
     bsa_json["Recurring Credits"] = recurring_credits_json(df)
     bsa_json["Recurring Debits"] = recurring_debits_json(df)
     bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
     bsa_json["Transactions"] = all_transactions_json_analysis(df)
-    bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
+    bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(
+        df_non_true_txns
+    )
 
     # Graph info
     bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
     bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
-    bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
+    bsa_json["Transaction Summary Graph"] = (
+        bsa_json_app_graph.transaction_summary_graph(df)
+    )
 
     sanitized_bsa_json = sanitize_for_json(bsa_json)
     return sanitized_bsa_json
