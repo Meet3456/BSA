@@ -826,19 +826,22 @@ def find_date_format(df, start_date, year_in_date_flag):
         return is_day_first
     except:
         return True
-    
+
 def compute_balance(df):
     # Computes balance column from debit and credit columns if balance is nan
     nan_bal_indices = df[df.balance.isna()].index
+    # print("nan_bal_indices: ", nan_bal_indices)
+    
     for idx in nan_bal_indices:
         try:
             if idx == 0:  # Skip the first row if balance is NaN
                 continue
-
+            
+            prev_idx = df[(df.index < idx) & df.balance.notna()].index[-1]
             if pd.notna(df.loc[idx, "debit"]):
-                df.at[idx, "balance"] = df.loc[idx - 1, "balance"] - df.loc[idx, "debit"]
+                df.at[idx, "balance"] = df.loc[prev_idx, "balance"] - df.loc[idx, "debit"]
             elif pd.notna(df.loc[idx, "credit"]):
-                df.at[idx, "balance"] = df.loc[idx - 1, "balance"] + df.loc[idx, "credit"]
+                df.at[idx, "balance"] = df.loc[prev_idx, "balance"] + df.loc[idx, "credit"]
         except Exception as e:
             print(f"Error at index {idx}: {e}")
 
@@ -920,11 +923,6 @@ def generalised_postprocess(df, result=None):
     nan_or_empty_row_idx = list(df[((df.isna()) | (df=='')).all(axis=1)].index)
     drop_dict['all values nan or empty'] = df.loc[nan_or_empty_row_idx].og_indices
     df = df.drop(nan_or_empty_row_idx)
-
-    #Dropping all those rows where debit, credit, date and balance are all NaNs
-    indices_to_drop = df[df.debit.isna() & df.credit.isna() & df.date.isna() & df.balance.isna()].index
-    drop_dict['all debit, credit, date and balance nan'] = df.loc[indices_to_drop].og_indices
-    df = df.drop(indices_to_drop)
     
     #Reverses dataframe if start date > end date (idbi and unionbank)
     if df.date.iloc[0] > df.date.iloc[-1]:
@@ -962,6 +960,12 @@ def generalised_postprocess(df, result=None):
         df[['debit','credit']] = df[['debit','credit']].apply(pd.to_numeric, errors='coerce')
         df.debit = abs(df.debit)
         df.credit = abs(df.credit)
+    # display(df)
+
+    #Dropping all those rows where debit, credit, date and balance are all NaNs
+    indices_to_drop = df[df.debit.isna() & df.credit.isna() & df.date.isna() & df.balance.isna()].index
+    drop_dict['all debit, credit, date and balance nan'] = df.loc[indices_to_drop].og_indices
+    df = df.drop(indices_to_drop)
     # display(df)
 
     #Dropping rows where debit, credit or balance values are greater than 10^9
