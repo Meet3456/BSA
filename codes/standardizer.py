@@ -920,6 +920,11 @@ def generalised_postprocess(df, result=None):
     nan_or_empty_row_idx = list(df[((df.isna()) | (df=='')).all(axis=1)].index)
     drop_dict['all values nan or empty'] = df.loc[nan_or_empty_row_idx].og_indices
     df = df.drop(nan_or_empty_row_idx)
+
+    #Dropping all those rows where debit, credit, date and balance are all NaNs
+    indices_to_drop = df[df.debit.isna() & df.credit.isna() & df.date.isna() & df.balance.isna()].index
+    drop_dict['all debit, credit, date and balance nan'] = df.loc[indices_to_drop].og_indices
+    df = df.drop(indices_to_drop)
     
     #Reverses dataframe if start date > end date (idbi and unionbank)
     if df.date.iloc[0] > df.date.iloc[-1]:
