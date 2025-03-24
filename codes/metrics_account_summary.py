@@ -8,7 +8,10 @@ def calc_summary_metrics(df):
     results = {}
 
     #Calculating opening balance
-    if np.isnan(df.debit.iloc[0]):
+    brought_forward_row = ''.join(df.particulars.iloc[0].lower().split())
+    if 'broughtforward' in brought_forward_row or 'b/f' in brought_forward_row:
+        results['opening_balance'] = df.balance.iloc[0]
+    elif np.isnan(df.debit.iloc[0]):
         results['opening_balance'] = df.balance.iloc[0] - df.credit.iloc[0]
     elif np.isnan(df.credit.iloc[0]):
         results['opening_balance'] = df.balance.iloc[0] + df.debit.iloc[0]
