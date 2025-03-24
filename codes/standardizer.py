@@ -969,7 +969,8 @@ def generalised_postprocess(df, result=None):
     # display(df)
 
     #Dropping rows where debit, credit or balance values are greater than 10^9
-    df = df[~((df['credit'] > 10**9) | (df['debit'] > 10**9) | (df['balance'] > 10**9) | (df['balance'] < 10**9))]
+    df = df[~((df['credit'] > 10**9) | (df['debit'] > 10**9) | (df['balance'] > 10**9) | (df['balance'] < -10**9))]
+    # display(df)
 
     # print('%null: ', df['balance'].isnull().mean() * 100)
     if df['balance'].isnull().mean() > 0.85:
