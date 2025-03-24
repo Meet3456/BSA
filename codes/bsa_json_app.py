@@ -573,6 +573,8 @@ def send_bsa_json_app(source_pdf, non_true_txn_keywords, content_type="applicati
         source_pdf, start_date, end_date, for_jupyter=False
     )
 
+    df[['debit', 'credit', 'balance']] = df[['debit', 'credit', 'balance']].round(2)
+
     common_functions.upi_atm_conflict(df)
 
     bsa_json = {}
