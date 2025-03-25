@@ -156,10 +156,21 @@ def check_particulars_col(df):
     return particulars_col
 
 
+def find_date_col(df):
+
+    #Converts all cols to date, and picks the col with least errors as the date col
+    date_col = df.applymap(lambda x: pd.notna(pd.to_datetime(str(x), errors='coerce'))).sum().idxmax()
+
+    return date_col
+
+
 def standardize_mini(df, col_indices):
     
+    df_copy = df.copy() #created to extract date column in case date col is not found from indices
     df = df[col_indices.values()]
     df.columns = col_indices.keys()
+    if 'date' not in df.columns:
+        df['date'] = df_copy[find_date_col(df_copy)]
     if 'date_merged' in df.columns:
         df = solve_date_merged(df)
     if 'particulars_merged' in df.columns:
