@@ -1,6 +1,7 @@
 import datetime
 import numpy as np
 import pandas as pd
+import traceback
 from azure.core.credentials import AzureKeyCredential
 from azure.ai.formrecognizer import DocumentAnalysisClient
 from dateparser import parse
@@ -295,8 +296,8 @@ def find_col_indices(result):
             df = df.append(temp_df, ignore_index=True)
         except Exception as e:
             initial_dropped_df = initial_dropped_df.append(temp_df, ignore_index=True)
-            # print(e)
-            # traceback.print_exc()
+            print(e)
+            traceback.print_exc()
             pass
 
     if not firstpage_col_coords:
@@ -907,11 +908,11 @@ def generalised_postprocess(df, result=None):
     # return df
     # display(df)
     #Repeatedly removing last row when there is NaT in date column
-    # drop_dict['last row date and bal is nan'] = []
-    # # while (pd.isnull(df.date.iloc[-1])) & pd.isnull(df.balance.iloc[-1]):
-    # while (pd.isnull(df.date.iloc[-1])):
-    #     drop_dict['last row date and bal is nan'].append(df.iloc[-1].og_indices)
-    #     df = df[:-1].copy()
+    drop_dict['last row date and bal is nan'] = []
+    # while (pd.isnull(df.date.iloc[-1])) & pd.isnull(df.balance.iloc[-1]):
+    while (pd.isnull(df.date.iloc[-1])):
+        drop_dict['last row date and bal is nan'].append(df.iloc[-1].og_indices)
+        df = df[:-1].copy()
     
     #Repeatedly removing first row when there is NaT in date column
     drop_dict['first row date is nan'] = []
@@ -969,12 +970,19 @@ def generalised_postprocess(df, result=None):
     # display(df)
 
     #Dropping rows where debit, credit or balance values are greater than 10^9
-    df = df[~((df['credit'] > 10**9) | (df['debit'] > 10**9) | (df['balance'] > 10**9) | (df['balance'] < -10**9))]
+    # df = df[~((df['credit'] > 10**9) | (df['debit'] > 10**9) | (df['balance'] > 10**9) | (df['balance'] < -10**9))]
     # display(df)
 
     # print('%null: ', df['balance'].isnull().mean() * 100)
-    if df['balance'].isnull().mean() > 0.85:
+    if df['balance'].isnull().mean() > 0.84:
         df = df.drop(columns=['balance'])
+    # display(df)
+
+    #Dropping rows where debit, credit or balance values are greater than 10^9
+    if 'balance' in df.columns.to_list():
+        df = df[~((df['credit'] > 10**9) | (df['debit'] > 10**9) | (df['balance'] > 10**9) | (df['balance'] < -10**9))]
+    else:
+        df = df[~((df['credit'] > 10**9) | (df['debit'] > 10**9))]
     # display(df)
 
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
