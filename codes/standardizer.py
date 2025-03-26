@@ -920,8 +920,8 @@ def generalised_postprocess(df, result=None):
     # display(df)
     #Repeatedly removing last row when there is NaT in date column
     drop_dict['last row date and bal is nan'] = []
-    # while (pd.isnull(df.date.iloc[-1])) & pd.isnull(df.balance.iloc[-1]):
-    while (pd.isnull(df.date.iloc[-1])):
+    while (pd.isnull(df.date.iloc[-1])) & pd.isnull(df.balance.iloc[-1]):
+    # while (pd.isnull(df.date.iloc[-1])):
         drop_dict['last row date and bal is nan'].append(df.iloc[-1].og_indices)
         df = df[:-1].copy()
     
@@ -937,8 +937,8 @@ def generalised_postprocess(df, result=None):
     df = df.drop(nan_or_empty_row_idx)
     
     #Reverses dataframe if start date > end date (idbi and unionbank)
-    if df.date.iloc[0] > df.date.iloc[-1]:
-        df = df.iloc[::-1].copy()
+    # if df.date.iloc[0] > df.date.iloc[-1]:
+    #     df = df.iloc[::-1].copy()
     # display(df)
     ## original merge multiline block called here.
     # display(df)
@@ -952,6 +952,16 @@ def generalised_postprocess(df, result=None):
     if 'amt' in df.columns:
         df = amt_col_postprocess(df)
     # display(df)
+
+    #Dropping all those rows where debit, credit, and balance are all NaNs
+    indices_to_drop = df[df.debit.isna() & df.credit.isna() & df.balance.isna()].index
+    drop_dict['all debit, credit, and balance nan'] = df.loc[indices_to_drop].og_indices
+    df = df.drop(indices_to_drop)
+
+    #Reverses dataframe if start date > end date (idbi and unionbank)
+    if df.date.iloc[0] > df.date.iloc[-1]:
+        df = df.iloc[::-1].copy()
+
     #Dropping those rows where debit and credit are both empty strings
     # indices_deb_cred_empty = df[(df.credit == '') & (df.debit == '')].index
     # drop_dict['both debit and credit are empty strings'] = df.loc[indices_deb_cred_empty].og_indices
@@ -985,8 +995,13 @@ def generalised_postprocess(df, result=None):
     # display(df)
 
     # print('%null: ', df['balance'].isnull().mean() * 100)
-    if df['balance'].isnull().mean() > 0.84:
+    nan_ratio = df['balance'].isna().mean() > 0.7
+    out_of_bounds = ((df['balance'] > 10**9) | (df['balance'] < -10**9)).any()
+    if nan_ratio and out_of_bounds:
+        print('dropping')
         df = df.drop(columns=['balance'])
+    # if df['balance'].isnull().mean() > 0.84:
+    #     df = df.drop(columns=['balance'])
     # display(df)
 
     #Dropping rows where debit, credit or balance values are greater than 10^9
