@@ -662,7 +662,7 @@ def create_gpt_prompt(json_data: Dict[str, Any]) -> str:
     Returns:
         str: A prompt for the GPT model.
     """
-    prompt_prefix = "As a financial analyst, evaluate the overall financial health and creditworthiness of an individual based on observed financial behaviors and patterns. Begin by assessing the sustainability of their financial management strategies, including debt handling and savings growth. Reflect on the stability and reliability of their income sources. Provide your expert opinion on their potential for responsibly managing additional credit, highlighting any financial behaviors that suggest risk or stability. Conclude with a thoughtful, professional judgment on their suitability for a loan or credit extension, using a tone that balances expert insight with humility. Your analysis should be devoid of specific figures, focusing instead on qualitative assessments and insightful conclusions. Do not include the currency symbol."
+    prompt_prefix = "Functioning as a reporter of financial behaviors, compile a concise, factual summary suitable for an underwriter's review based on observed patterns. Describe debt management consistency, trends in overall debt levels, and credit utilization patterns. Detail savings activity, noting contribution regularity and balance trends. Characterize income flow regarding stability and regularity, qualitatively mentioning the source type if possible. Present these observations objectively in a paragraph, using only qualitative descriptions without figures or currency symbols. Strictly avoid subjective judgments, interpretations, or opinion words (like 'good', 'responsible', 'seems'); report only observed factual patterns neutrally to facilitate the underwriter's risk assessment.. Do not include the currency symbol."
     gpt_prompt = prompt_prefix + json.dumps(json_data)
     return gpt_prompt
 
@@ -691,7 +691,7 @@ def get_gpt_response(df: pd.DataFrame, result: Any) -> str:
         response = openai.Completion.create(
             engine="model_002",
             prompt=gpt_prompt,
-            temperature=random.uniform(0.2, 0.9),
+            temperature=0.1,
             max_tokens=200,
             top_p=1.0,
             frequency_penalty=0.5,
