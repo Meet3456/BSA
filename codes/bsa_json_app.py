@@ -45,7 +45,7 @@ def account_summary_json(df, df_non_true_txns):
         account_summary['No. of Debit Txns'] = summary_metrics['debit_count']
         account_summary['No. of Credit Txns'] = summary_metrics['credit_count']
         account_summary['Debit:Credit Ratio'] = metrics_overview_amount["deb_cred_amt_ratio"]
-        account_summary['Total Non True Credits'] = df_non_true_txns.credit.sum()
+        account_summary['Total Non True Credits'] = round(df_non_true_txns.credit.sum(), 2)
         account_summary['No. of Non True Credits'] = df_non_true_txns.credit.count()
 
         logger.info("Account summary JSON generated successfully")
