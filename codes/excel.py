@@ -524,9 +524,10 @@ def daily_balances(df, sheet):
     df = df.reindex(min_max_daterange, method="ffill")
     df = df.reset_index().rename(columns={"index": "date"})
 
-    # Creating columns required to enter into the excel sheet
-    df["open"] = df.balance.shift(1)
-    df["close"] = df.balance.shift(-1)
+    # df['balance'] currently holds the correct closing balance for each day
+    df["open"] = df.balance.shift(1) # Opening balance is the previous day's closing balance
+    df["close"] = df.balance      # Closing balance IS the balance for the current day
+
     df["month_and_year"] = (
         df.date.dt.month_name().str.slice(stop=3) + " " + df.date.dt.year.astype(str)
     )
