@@ -184,66 +184,81 @@ def balance_trends_json(df):
         logger.error(f"Error generating balance trends: {str(e)}")
         return {}
     
+
 def daily_balances_json(df):
+    """
+    Generates a JSON object with daily open and close balances for each month in the DataFrame.
+
+    Parameters:
+    df (pd.DataFrame): Input DataFrame with bank transactions.
+                       Requires columns: 'date' (datetime), 'debit' (numeric),
+                       'credit' (numeric), 'balance' (numeric).
+
+    Returns:
+    dict: A dictionary where keys are month-year strings (e.g., "Aug 2024")
+          and values are lists of dictionaries, each representing a day
+          with 'date', 'open', and 'close' balances. Returns {} on error.
+    """
     try:
-        df["excel_amt"] = df.apply(
-        lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
+        # Ensure 'date' column is datetime
+        df['date'] = pd.to_datetime(df['date'])
 
-        df = df.groupby("date").last()
-        df = df[["balance"]]
-        min_max_daterange = pd.date_range(df.index[0], df.index[-1], freq="D")
-        df = df.reindex(min_max_daterange, method="ffill")
-        df = df.reset_index().rename(columns={"index": "date"})
+        # Get the last balance for each day with transactions
+        daily_closing_df = df.groupby("date").last()
+        daily_closing_df = daily_closing_df[["balance"]] # Keep only the balance
 
-        # Creating columns required to enter into the excel sheet
-        df["open"] = df.balance.shift(1)
-        df["close"] = df.balance.shift(-1)
-        df["month_and_year"] = (
-            df.date.dt.month_name().str.slice(stop=3) + " " + df.date.dt.year.astype(str)
+        if daily_closing_df.empty:
+            logger.warning("No data after grouping by date. Returning empty JSON.")
+            return {}
+
+        # Determine the full range covering the start of the first month
+        # to the end of the last month present in the data.
+        min_overall_date = df['date'].min()
+        max_overall_date = df['date'].max()
+
+        start_of_first_month = min_overall_date.replace(day=1)
+        last_day_of_last_month = calendar.monthrange(max_overall_date.year, max_overall_date.month)[1]
+        end_of_last_month = max_overall_date.replace(day=last_day_of_last_month)
+
+        full_period_daterange = pd.date_range(start_of_first_month, end_of_last_month, freq="D")
+
+        # Reindex to include all dates in the full period, carrying forward balances
+        df_reindexed = daily_closing_df.reindex(full_period_daterange, method="ffill")
+        df_reindexed = df_reindexed.reset_index().rename(columns={"index": "date"})
+
+        # Calculate open and close balances
+        df_reindexed["open"] = df_reindexed.balance.shift(1)
+        df_reindexed["close"] = df_reindexed.balance # Use the actual balance for the day as close
+
+        # Create helper column for grouping by month/year
+        df_reindexed["month_and_year"] = (
+            df_reindexed.date.dt.month_name().str.slice(stop=3) + " " + df_reindexed.date.dt.year.astype(str)
         )
 
         daily_balance_json = {}
 
-        for idx, x in enumerate(df.month_and_year.unique()):
-            month_start_col = (
-                idx + 1
-            ) * 3 + 1  # Add 1 to accommodate an additional column for date
-            month_end_col = (
-                month_start_col + 2
-            )  # Add 2 to accommodate an additional column for date
+        # Group by month and generate the JSON structure
+        for month_year_str, month_data in df_reindexed.groupby("month_and_year", sort=False):
 
-            # Get the relevant subset of the dataframe for the current month and year
-            x_month_df = df[df.month_and_year == x][["date", "open", "close"]]
+            # Select and reorder columns for the output
+            output_df = month_data[["date", "open", "close"]].copy()
 
-            # Extend the date range to include the start of the first month and the end of the last month
-            min_date = x_month_df["date"].min()
-            max_date = x_month_df["date"].max()
-            last_day = calendar.monthrange(max_date.year, max_date.month)[1]
-            extended_date_range = pd.date_range(
-                min_date.replace(day=1), max_date.replace(day=last_day), freq="D"
-            )
+            # Format date string
+            output_df["date"] = output_df["date"].dt.strftime("%d %b %Y")
 
-            # Merge the extended date range with the subset's date column
-            merged_df = pd.merge(
-                extended_date_range.to_frame(name="date"), x_month_df, on="date", how="left"
-            )
+            # Fill the first day's 'open' NaN and any potential NaNs
+            output_df.fillna("", inplace=True)
 
-            # Fill missing values with empty strings
-            merged_df.fillna("", inplace=True)
-
-            # Reorder the columns to match the desired output
-            merged_df = merged_df[["date", "open", "close"]]
-
-            # Convert dates to the desired format
-            merged_df["date"] = merged_df["date"].dt.strftime("%d %b %Y")
-
-            daily_balance_json[x] = merged_df.to_dict(orient='records')
+            # Convert the month's data to list of dictionaries
+            daily_balance_json[month_year_str] = output_df.to_dict(orient='records')
 
         logger.info("Daily balances JSON generated successfully")
         return daily_balance_json
+
     except Exception as e:
-        logger.error(f"Error generating daily balances: {str(e)}")
+        logger.exception(f"Error generating daily balances JSON: {str(e)}")
         return {}
+
     
 def monthly_top5_json(df):
     try:
