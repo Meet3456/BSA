@@ -275,8 +275,9 @@ def find_col_indices(result):
             temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 2, 'balance': 3}
 
         # hardcoding for NatWest issue
-        if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4} and temp_df.shape[1] == 5 and pd.isna(temp_df.loc[0, 3]):
-            temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 3, 'credit': 2, 'balance': 4}
+        # if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4} and temp_df.shape[1] == 5 and pd.isna(temp_df.loc[0, 3]):
+        #     print('entering here')
+        #     temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 3, 'credit': 2, 'balance': 4}
 
         #Condition added to get rid of false positive catches of headers from rows because of matching keywords
         if 0 < len(temp_col_indices) < 3:
@@ -918,6 +919,17 @@ def generalised_postprocess(df, result=None):
     df.date = pd.to_datetime(df.date, format='%Y-%m-%d', errors='coerce')
     # return df
     # display(df)
+
+    # Removing rows where dates captured are very high
+    future_date_idx = list(df[df['date'] > pd.to_datetime("2060-01-01")].index)
+    drop_dict['large date values'] = df.loc[future_date_idx].og_indices
+    df = df.drop(future_date_idx)
+
+    #Removing rows where dates captured are very low
+    past_date_idx = list(df[df['date'] < pd.to_datetime("1990-01-01")].index)
+    drop_dict['small date values'] = df.loc[past_date_idx].og_indices
+    df = df.drop(past_date_idx)
+
     #Repeatedly removing last row when there is NaT in date column
     drop_dict['last row date and bal is nan'] = []
     while (pd.isnull(df.date.iloc[-1])) & pd.isnull(df.balance.iloc[-1]):

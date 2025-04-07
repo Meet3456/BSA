@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from PyPDF2 import PdfMerger, PdfReader
 from typing import List, Optional
 from concurrent.futures import ThreadPoolExecutor
+from bsa_json_app import send_bsa_json_app_cumulative
 
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
@@ -48,7 +49,7 @@ app.add_middleware(
 )
 
 MAX_FILE_SIZE_MB = 200  # Limit per PDF to 50MB
-MAX_PDF_COUNT = 6      # Maximum number of PDFs user can upload
+MAX_PDF_COUNT = 12      # Maximum number of PDFs user can upload
 executor = ThreadPoolExecutor(max_workers=3)  # Optimized for performance
 
 def decode_bytes_in_obj(obj):
@@ -84,7 +85,7 @@ def process_pdf_sync(request_id, doc_base64, doc_type, report_type, non_true_txn
         )
         result = analyzer.process(dummy_request)  # Now gets the full report with success, error_message, etc.
         print(f"Processing completed for request ID: {request_id}")
-        result = decode_bytes_in_obj(result)
+        # result = decode_bytes_in_obj(result)
         return {"request_id": request_id, "result": result}
     except Exception as e:
         print(f"Error processing request ID {request_id}: {str(e)}")
@@ -136,24 +137,7 @@ async def api(request_data: RequestModel):
             except Exception as pdf_error:
                 print(f"Skipping invalid PDF {i+1}: {str(pdf_error)}")
                 continue
-        
-        # Merge PDFs if more than one valid PDF is present
-        if len(all_pdfs_base64) > 1 and len(pdf_paths) > 1:
-            merger = PdfMerger()
-            for pdf_path in pdf_paths:
-                merger.append(pdf_path)
-            
-            merged_pdf_path = f"tmp_{request_id}/merged_pdf.pdf"
-            merger.write(merged_pdf_path)
-            merger.close()
-            print("Merged PDF saved")
-            
-            with open(merged_pdf_path, "rb") as merged_file:
-                merged_pdf_base64 = base64.b64encode(merged_file.read()).decode("utf-8")
-            
-            all_pdfs_base64.append(merged_pdf_base64)
-            pdf_paths.append(merged_pdf_path)
-            print(f"Total PDFs to process: {len(all_pdfs_base64)}")
+        print(f"Total PDFs to process: {len(all_pdfs_base64)}")
         
         # Schedule tasks concurrently
         loop = asyncio.get_running_loop()
@@ -177,6 +161,9 @@ async def api(request_data: RequestModel):
         results = await asyncio.gather(*tasks, return_exceptions=True)
         
         # Build final response in the specified format
+        df_list = []
+        source_pdf_list = []
+        result_ocr_list = []
         final_results = []
         for idx, result in enumerate(results):
             item = {"req_id": internal_ids[idx]}
@@ -188,6 +175,10 @@ async def api(request_data: RequestModel):
                     "success": r.get("success", True),
                     "error_message": r.get("error_message", "")
                 }
+                df = r.get("df", "")
+                source_pdf = r.get("source_pdf", "")
+                result_ocr = r.get("result_ocr", "")
+                
             elif isinstance(result, bytes):
                 item["result"] = {"data": "", "success": False, "error_message": result.decode("utf-8", errors="ignore")}
             elif isinstance(result, Exception):
@@ -195,9 +186,35 @@ async def api(request_data: RequestModel):
                 item["result"] = {"data": "", "success": False, "error_message": str(result)}
             else:
                 item["result"] = {"data": "", "success": False, "error_message": "Unknown result type"}
+            df_list.append(df)
+            source_pdf_list.append(source_pdf)
+            result_ocr_list.append(result_ocr)
             final_results.append(item)
         
         print("All PDFs processed successfully")
+
+        if len(all_pdfs_base64) > 1 and len(pdf_paths) > 1:
+            print("Processing for cumulative report")
+            item_cumulative = {"req_id": f"{request_id}_{i+1}"}
+            try:
+                result_cumulative = send_bsa_json_app_cumulative(df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0], request_id)
+                item_cumulative["result"] = {
+                        "data": result_cumulative,
+                        "success": True,
+                        "error_message": ""
+                    }
+                
+                print("Cumulative report generated successfully")
+            except Exception as e:
+                print(f"Error in cumulative processing: {e}")
+                traceback.print_exc()
+                item_cumulative["result"] = {
+                    "data": "",
+                    "success": False,
+                    "error_message": "Error while generating cumulative report"
+                }
+
+            final_results.append(item_cumulative)
         return JSONResponse(content={"req_id": request_id, "results": final_results})
     
     except Exception as e:

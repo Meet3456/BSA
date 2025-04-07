@@ -98,8 +98,8 @@ class Analyzer:
 
                 try:
                     if FLAG:
-                        # non_true_txn_keywords.extend(['REFUND', 'DIVIDEND', 'INTEREST'])
-                        non_true_txn_keywords.extend(['REFUND'])
+                        non_true_txn_keywords.extend(['REFUND', 'DIVIDEND', 'INTEREST'])
+                        # non_true_txn_keywords.extend(['REFUND'])
                         if return_type == 'pdf':
                             result['data'] = create_pdf_report(doc_bytes,content_type,req_id,start_date, end_date)
                             print("Extraction Done ")
@@ -108,7 +108,12 @@ class Analyzer:
                         elif return_type == 'excel':
                             result['data'] = excel_main_func(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                         elif return_type == 'json_app':
-                            result['data'] = send_bsa_json_app(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
+                            # Adding dataframe, pdf bytes, ocr response to the result for generating cumulative report
+                            result_app = send_bsa_json_app(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
+                            result['data'] = result_app['sanitized_bsa_json']
+                            result['df'] = result_app['df']
+                            result['source_pdf'] = result_app['source_pdf']
+                            result['result_ocr'] = result_app['result_ocr']
                         else:
                             FLAG = False
                             error_message = 'Invalid report type. Allowed values are pdf or json or excel'

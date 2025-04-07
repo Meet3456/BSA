@@ -4,6 +4,8 @@ import os
 import pandas as pd
 import re
 import time
+from dateparser import parse
+from datetime import datetime, timedelta
 from loguru import logger
 from pdf2image import convert_from_bytes
 from requests import get, post
@@ -11,6 +13,17 @@ from requests import get, post
 import config
 import standardizer
 
+def check_if_year_in_start_date(start_date):
+    # Function to check if the year is present in the start date
+    year_in_date_flag = True
+
+    if (((parse(start_date, settings={'REQUIRE_PARTS': ['year', 'month'], 'DATE_ORDER': 'DMY'}) == None) #passes if no year in date DMY
+    and (parse(start_date, settings={'REQUIRE_PARTS': ['day', 'month'], 'DATE_ORDER': 'YMD'}) == None)) #passes if no day in date YMD
+    and (not start_date.isdigit())): #added condition because dates without spaces eg-'20231124' return False even when they have year present
+        year_in_date_flag = False
+    else:
+        pass #flag stays True
+    return year_in_date_flag
 
 def extract_statement_period(result, table_no):
     # Saving the OCR results before the table starts into a string, so regex can be used on that string to
@@ -35,14 +48,35 @@ def extract_statement_period(result, table_no):
     check1 = re.compile(r"\d+(\.| |-|/|,)\d+(\.| |-|/|,)\d+ (to|and|-|:| )+ \d+(\.| |-|/|,)\d+(\.| |-|/|,)\d+", re.I,)
     check2 = re.compile(r"\d+(\.| |-|/|,)[a-z]+(\.| |-|/|,)\d+ (to|and|-|:| |\| to date :) \d+(\.| |-|/|,)[a-z]+(\.| |-|/|,)\d+", re.I,)
     check3 = re.compile(r"[a-z]+(\.| |-|/|,)\d+(\.| |-|/|,| )+\d+ (to|and|-|:| ) [a-z]+(\.| |-|/|,)\d+(\.| |-|/|,| )+\d+", re.I,)
+    check4 = re.compile(r"\d{1,2} [a-zA-Z]{3,9} ?- ?\d{1,2} [a-zA-Z]{3,9} \d{4}", re.I)
 
-    all_checks = [check1, check2, check3]
+    all_checks = [check1, check2, check3, check4]
     for check in all_checks:
         found = check.search(result_before_table)
         if found is None:
             continue
-        period_midpoint = found[3] #period_midpoint is characters such as 'to', 'and', '-', etc.
+        period_midpoint = re.search(r"(to|and| - |:|–)", found.group(0), re.I).group(0) #period_midpoint is characters such as 'to', 'and', '-', etc.
+        # period_midpoint = found[3] #period_midpoint is characters such as 'to', 'and', '-', etc.
         start_date, end_date = found[0].split(period_midpoint)
+
+        year_in_date_flag = check_if_year_in_start_date(start_date)
+
+        # Computing the start date year from the end date if the year is not present in the start date
+        if year_in_date_flag == False:
+            end_date_ = datetime.strptime(end_date, "%d %b %Y")
+
+            # Try assigning the same year to the start date first
+            start_date_try = datetime.strptime(f"{start_date} {end_date_.year}", "%d %b %Y")
+
+            # If the start date is after the end date, it must belong to the **previous year**
+            if start_date_try > end_date_:
+                corrected_year = end_date_.year - 1
+            else:
+                corrected_year = end_date_.year
+
+            start_date = f"{start_date} {corrected_year}"
+        # print("start_date", start_date)
+        # print("end_date", end_date)
 
         start_date = standardizer.parse_dates(start_date)
         end_date = standardizer.parse_dates(end_date)

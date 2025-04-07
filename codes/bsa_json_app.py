@@ -20,6 +20,9 @@ import metrics_overview
 import metrics_rules
 import bsa_json_app_graph
 
+pd.set_option('display.max_columns', None)
+pd.set_option('display.max_rows', None)
+
 def account_summary_json(df, df_non_true_txns):
     """
     Generate an account summary JSON object.
@@ -584,7 +587,7 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
 def send_bsa_json_app(source_pdf, non_true_txn_keywords, content_type="application/pdf", req_id="", start_date="", end_date=""):
     # Main function that compiles all information from other functions into a single dictionary to convert and send as json
 
-    df, result = analyzer_v7.analyze(
+    df, result_ocr = analyzer_v7.analyze(
         source_pdf, start_date, end_date, for_jupyter=False
     )
 
@@ -594,11 +597,56 @@ def send_bsa_json_app(source_pdf, non_true_txn_keywords, content_type="applicati
 
     bsa_json = {}
 
+    ai_summary_string = ai_summary.get_gpt_response(df, result_ocr)
+    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
+    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
+
+    df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
+
+    # Extract Raw OCR text from the Azure Response
+    ocr_response = result_ocr['analyzeResult']['content']
+
+    # OCR Text from Azure Response
+    bsa_json['raw_ocr_text'] = ocr_response
+    
+    # Table info
+    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result_ocr, source_pdf, req_id)
+    bsa_json["AI Summary"] = summary_text
+    bsa_json["Account Summary"] = format_return_values(account_summary_json(df, df_non_true_txns))    
+    bsa_json["Transaction Summary"] = transaction_summary_json(df)  
+    bsa_json["Balance Trends"] = balance_trends_json(df)    
+    bsa_json["Daily balances"] = daily_balances_json(df) 
+    bsa_json['Monthly Top5 Transactions'] = monthly_top5_json(df)   
+    bsa_json["Inflow Transactions"] = inflow_json_analysis(df)
+    bsa_json["Outflow Transactions"] = outflow_json_analysis(df)
+    bsa_json["Recurring Credits"] = recurring_credits_json(df)
+    bsa_json["Recurring Debits"] = recurring_debits_json(df)
+    bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
+    bsa_json["Transactions"] = all_transactions_json_analysis(df)
+    bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
+
+    # Graph info
+    bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
+    bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
+    bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
+
+    sanitized_bsa_json = sanitize_for_json(bsa_json)
+    #return sanitized_bsa_json, df, source_pdf, result
+    return {"sanitized_bsa_json": sanitized_bsa_json, "df": df, "source_pdf": source_pdf, "result_ocr": result_ocr}
+
+def send_bsa_json_app_cumulative(df_list, source_pdf, non_true_txn_keywords, result, req_id=""):
+    # Function for generating cumulative report from all individual reports
+
+    df = pd.concat(df_list, ignore_index=True)
+
+    bsa_json = {}
+
     ai_summary_string = ai_summary.get_gpt_response(df, result)
     summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
     summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
 
     df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
+    # print("df_non_true_txns: ", df_non_true_txns)
 
     # Extract Raw OCR text from the Azure Response
     ocr_response = result['analyzeResult']['content']

@@ -345,7 +345,24 @@ def transactions(df, sheet):
     ]
     add_df_to_excel(sheet, df_sheet, 2)
 
-def find_similar_particulars(particular, company_names, threshold=70):
+def normalize_text(text):
+    text = text.lower().strip()
+    text = re.sub(r'[^\w\s]', '', text)
+    return text
+
+def find_similar_particulars(particular, company_names, threshold=65):
+    normalized_particular = normalize_text(particular)
+    normalized_companies = [normalize_text(name) for name in company_names]
+    
+    match, score, _ = process.extractOne(
+        normalized_particular,
+        normalized_companies,
+        scorer=fuzz.WRatio
+    )
+    score = round(score, 2)
+    return (match, score) if score >= threshold else (None, None)
+
+def find_similar_particulars1(particular, company_names, threshold=70):
     match, score, _ = process.extractOne(particular, company_names, scorer=fuzz.partial_ratio)
     score = round(score, 2)
     return (match, score) if score >= threshold else (None, None)
