@@ -16,6 +16,8 @@ def upi_atm_conflict(df):
             (df["particulars"].str.contains("UPI")) & (df["category"] == "ATM"),
             "category",
         ] = "UPI"
+
+        print("UPI and ATM conflict resolved")
         return df
 
     except:

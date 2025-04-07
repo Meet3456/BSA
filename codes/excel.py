@@ -120,6 +120,7 @@ def get_non_true_transactions(df, non_true_txn_keywords):
 
     df_filtered = df_filtered[df_filtered['credit'].notna()]   
 
+    print("Non true transactions generated successfully")
     return df_filtered
 
 def account_summary_excel(

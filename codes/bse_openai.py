@@ -118,6 +118,7 @@ def get_first_page(source_pdf_bytes, req_id):
 
     page1 = convert_from_bytes(source_pdf_bytes)[0]
     page1.save(f"page1_{req_id}.pdf")
+    print("page1 saved")
 
 def azure_ocr_old(page1_pdf, content_type="application/pdf"):
     """
@@ -182,6 +183,7 @@ def get_personal_details_from_openai(source_pdf_bytes, req_id, content_type="app
     os.remove(f"page1_{req_id}.pdf")
     text = ' '.join([x['content'] for x in read_results[0]['lines']])
 
+    print("Text extracted from page 1")
     return text
 
 def extract_information(text):

@@ -1151,7 +1151,9 @@ def get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict):
 
 def standardize(source, get_dropped_df=False):
 
-    result = azure_ocr_new_africa(source)
+    # result = azure_ocr_new_africa(source) # Commenting out for testing
+    with open("result_600_pages.json", "r") as f:
+        result = json.load(f)
     logger.success('New OCR read complete')
     df, raw_df, initial_dropped_df = find_col_indices(result)
     logger.success('Dataframe created with the required cols')
