@@ -10,23 +10,30 @@ def trim_df_with_dates(df, start_date='', end_date=''):
     #Checking format for start_date
     if start_date == '':
         start_date = df.date.min()
+        print(1)
     else:
         try:
             start_date = pd.to_datetime(start_date, format='%d-%m-%Y')
+            print(2)
         except ValueError:
+            print(3)            
             return 'Start date does not match the format DD-MM-YYYY'
 
     #Checking format for end_date
     if end_date == '':
         end_date = df.date.max()
+        print(4)
     else:
         try:
             end_date = pd.to_datetime(end_date, format='%d-%m-%Y')
+            print(5)
         except ValueError:
+            print(6)
             return 'End date does not match the format DD-MM-YYYY'
 
     #Trimming the dataframe
     df = df[(df.date >= start_date) & (df.date <= end_date)]
+    print(7)
     return df
 
 
