@@ -220,7 +220,7 @@ def find_col_indices(result):
     for table_no,table in enumerate(result['analyzeResult']['tables']): #looping over each table (statement carried to next page is read as new table)
         # print('Table no.: ', table_no)
         header_row_index = 0
-        if table_no == 1:
+        if table_no in [1, 2, 3] and len(temp_col_indices) > 3:
             firstpage_col_indices = temp_col_indices.copy()
             firstpage_col_coords = temp_col_coords.copy()
 
@@ -581,6 +581,11 @@ def indicator_col_postprocess(df):
 def amt_col_postprocess(df):
     #Function is called only when 'amt' column is present in dataframe (Currently for kotak_2, kotak_4, unionbank_1)
     #Creates 'debit' and 'credit' columns from 'amt' column, then drops the latter column
+    perc_nan_amt = df['amt'].isna().mean()
+    if perc_nan_amt > 0.9:
+        print('dropping amt col')
+        df = df.drop('amt', axis=1)
+        return df
     
     if 'debit' in df.columns and 'credit' in df.columns: #for when amt column is read because of matched keyword, but is FP
         df[['debit','credit']] = df[['debit','credit']].apply(pd.to_numeric, errors='coerce')
@@ -1151,9 +1156,9 @@ def get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict):
 
 def standardize(source, get_dropped_df=False):
 
-    # result = azure_ocr_new_africa(source) # Commenting out for testing
-    with open("result_600_pages.json", "r") as f:
-        result = json.load(f)
+    result = azure_ocr_new_africa(source) # Commenting out for testing
+    # with open("result_600_pages.json", "r") as f:
+    #     result = json.load(f)
     logger.success('New OCR read complete')
     df, raw_df, initial_dropped_df = find_col_indices(result)
     logger.success('Dataframe created with the required cols')
