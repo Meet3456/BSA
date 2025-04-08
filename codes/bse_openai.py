@@ -116,7 +116,7 @@ def get_first_page(source_pdf_bytes, req_id):
         with open(source_pdf_bytes, "rb") as file:
             source_pdf_bytes = file.read()
 
-    page1 = convert_from_bytes(source_pdf_bytes)[0]
+    page1 = convert_from_bytes(source_pdf_bytes, first_page=1, last_page=1)[0]
     page1.save(f"page1_{req_id}.pdf")
     print("page1 saved")
 
