@@ -1,5 +1,5 @@
 import json
-import openai
+# import openai
 import os
 import pandas as pd
 import re
@@ -7,6 +7,8 @@ import time
 from dateparser import parse
 from datetime import datetime, timedelta
 from loguru import logger
+from openai import OpenAI
+from openai import AzureOpenAI
 from pdf2image import convert_from_bytes
 from requests import get, post
 
@@ -171,12 +173,16 @@ def azure_ocr_old(page1_pdf, content_type="application/pdf"):
 
 def get_personal_details_from_openai(source_pdf_bytes, req_id, content_type="application/pdf"):
 
-    openai.api_key = config.openapi_key
-    openai.api_base = "https://arya-openai.openai.azure.com/"
-    openai.api_type = "azure"
+    # openai.api_key = config.openapi_key
+    # openai.api_base = "https://arya-openai.openai.azure.com/"
+    # openai.api_type = "azure"
     # openai.api_version = "2022-12-01"
-    openai.api_version = "2024-02-01"
+    # openai.api_version = "2024-02-01"
     # deployment_name = "model_001"
+
+    client = AzureOpenAI(azure_endpoint="https://arya-openai.openai.azure.com/",
+    api_version="2024-02-01", #"2023-09-15-preview"
+    api_key=config.openapi_key)
 
     get_first_page(source_pdf_bytes, req_id)
     read_results, doc_results = azure_ocr_old(f"page1_{req_id}.pdf", content_type)
@@ -184,9 +190,9 @@ def get_personal_details_from_openai(source_pdf_bytes, req_id, content_type="app
     text = ' '.join([x['content'] for x in read_results[0]['lines']])
 
     print("Text extracted from page 1")
-    return text
+    return text, client
 
-def extract_information(text):
+def extract_information(text, client):
     prompt = "Extract the following information from the text. If a specific piece of information is not present, leave that attribute blank:\n"
 
     attributes = [
@@ -214,11 +220,11 @@ def extract_information(text):
     prompt += f"\n{text}"
 
     # Make a single API call
-    response = openai.Completion.create(
-        engine="model_002",
+    response = client.completions.create(
+        model="model_002",
         prompt=prompt,
         temperature=0,
-        max_tokens=100,  # Adjust based on need
+        max_tokens=100, # Adjust based on need
         n=1,
         top_p=1,
     )
@@ -281,8 +287,8 @@ def get_ifsc_code(result, bank_name):
 def bse_extract_all(df, result, source_pdf_bytes, req_id, content_type="application/pdf"):
 
     
-    text = get_personal_details_from_openai(source_pdf_bytes, req_id, content_type)
-    personal_details = extract_information(text)
+    text, client = get_personal_details_from_openai(source_pdf_bytes, req_id, content_type)
+    personal_details = extract_information(text, client)
 
     bse_extracted_fields = {}
     try:
@@ -320,8 +326,8 @@ def bse_app_extract_all_json(df, result, source_pdf_bytes, req_id, content_type=
     temp_date_str = temp_date_str.replace('From', '')
     start_date, end_date = [pd.to_datetime(x.strip()) for x in temp_date_str.split('to')]
     
-    text = get_personal_details_from_openai(source_pdf_bytes, req_id, content_type)
-    personal_details = extract_information(text)
+    text, client = get_personal_details_from_openai(source_pdf_bytes, req_id, content_type)
+    personal_details = extract_information(text, client)
 
     bse_extracted_fields = {}
     try:
