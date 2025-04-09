@@ -13,6 +13,8 @@ from PyPDF2 import PdfMerger, PdfReader
 from typing import List, Optional
 from concurrent.futures import ThreadPoolExecutor
 from bsa_json_app import send_bsa_json_app_cumulative
+from excel import excel_main_func_cumulative
+from report import create_pdf_report_cumulative
 
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
@@ -214,7 +216,47 @@ async def api(request_data: RequestModel):
                     "error_message": "Error while generating cumulative report"
                 }
 
+            item_cumulative_excel = {"req_id": f"{request_id}_{i+1}_excel"}
+            try:
+                result_cumulative_excel = excel_main_func_cumulative(df_list=df_list, source_pdf=source_pdf_list[0], non_true_txn_keywords=request_data.non_true_txn_keywords, result=result_ocr_list[0], req_id=f"{request_id}_{i+1}_excel")
+                item_cumulative_excel["result"] = {
+                        "data": result_cumulative_excel,
+                        "success": True,
+                        "error_message": ""
+                    }
+                
+                print("Cumulative excel report generated successfully")
+            except Exception as e:
+                print(f"Error in excel cumulative processing: {e}")
+                traceback.print_exc()
+                item_cumulative_excel["result"] = {
+                    "data": "",
+                    "success": False,
+                    "error_message": "Error while generating cumulative excel report"
+                }
+
+            item_cumulative_pdf = {"req_id": f"{request_id}_{i+1}_pdf"}
+            try:
+                result_cumulative_pdf = create_pdf_report_cumulative(df_list=df_list, source_pdf=source_pdf_list[0], result=result_ocr_list[0], req_id=f"{request_id}_{i+1}_pdf")
+                item_cumulative_pdf["result"] = {
+                        "data": result_cumulative_pdf,
+                        "success": True,
+                        "error_message": ""
+                    }
+                
+                print("Cumulative pdf report generated successfully")
+            except Exception as e:
+                print(f"Error in pdf cumulative processing: {e}")
+                traceback.print_exc()
+                item_cumulative_pdf["result"] = {
+                    "data": "",
+                    "success": False,
+                    "error_message": "Error while generating cumulative pdf report"
+                }
+
             final_results.append(item_cumulative)
+            final_results.append(item_cumulative_excel)
+            final_results.append(item_cumulative_pdf)
         return JSONResponse(content={"req_id": request_id, "results": final_results})
     
     except Exception as e:

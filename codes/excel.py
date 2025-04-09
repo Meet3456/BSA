@@ -2626,3 +2626,19 @@ def excel_main_func(
     delete_images_from_folder(f"graph_images_{req_id}/")
 
     return excel_b64
+
+def excel_main_func_cumulative(
+    df_list, source_pdf, non_true_txn_keywords, result, content_type="application/pdf", req_id=""
+):
+    df = pd.concat(df_list, ignore_index=True)
+
+    wb = excel_parent_func(
+        df, result, source_pdf, non_true_txn_keywords, content_type=content_type, req_id=req_id
+    )
+
+    excel_b64 = save_excel_file(source_pdf, wb, req_id)
+
+    # Delete all .png images from the graph_images folder
+    delete_images_from_folder(f"graph_images_{req_id}/")
+
+    return excel_b64
