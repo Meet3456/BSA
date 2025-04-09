@@ -7,7 +7,7 @@ import time
 from dateparser import parse
 from datetime import datetime, timedelta
 from loguru import logger
-# from openai import OpenAI
+from openai import OpenAI
 from openai import AzureOpenAI
 from pdf2image import convert_from_bytes
 from requests import get, post
