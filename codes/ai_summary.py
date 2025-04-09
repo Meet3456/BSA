@@ -695,7 +695,7 @@ def get_gpt_response(df: pd.DataFrame, result: Any) -> str:
 
     try:
         response = client.completions.create(
-            engine="model_002",
+            model="model_002",
             prompt=gpt_prompt,
             temperature=0.1,
             max_tokens=200,
