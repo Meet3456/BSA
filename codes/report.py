@@ -795,7 +795,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
     return pdf_base64
 
 def create_pdf_report_cumulative(df_list, source_pdf, result, content_type='application/pdf', req_id = ''):
-
+    # Function for generating cumulative report from all individual reports
     
     #Will raise error FLAG in ai_process and terminate with error message
     if type(source_pdf) == str:         #check added to run in jupyter

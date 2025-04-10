@@ -2628,6 +2628,8 @@ def excel_main_func(
     return excel_b64
 
 def excel_main_func_cumulative(
+    # Function for generating cumulative report from all individual reports
+
     df_list, source_pdf, non_true_txn_keywords, result, content_type="application/pdf", req_id=""
 ):
     df = pd.concat(df_list, ignore_index=True)

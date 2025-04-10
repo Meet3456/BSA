@@ -639,6 +639,12 @@ def send_bsa_json_app_cumulative(df_list, source_pdf, non_true_txn_keywords, res
 
     df = pd.concat(df_list, ignore_index=True)
 
+    df = df.sort_values(by='date', kind='stable').reset_index(drop=True)
+    df = df.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
+    # print("printing head \n", df.head(10))
+    # print("printing tail \n", df.tail(10))
+    # print("printing shape \n", df.shape)
+
     bsa_json = {}
 
     ai_summary_string = ai_summary.get_gpt_response(df, result)
