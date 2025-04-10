@@ -221,7 +221,7 @@ def extract_information(text, client):
     
     # Add the text to be analyzed to the prompt
     prompt += f"\n{text}"
-    print("Prompt for OpenAI:", prompt)
+    # print("Prompt for OpenAI:", prompt)
 
     # Make a single API call
     response = client.completions.create(
@@ -233,7 +233,7 @@ def extract_information(text, client):
         top_p=1,
     )
     extracted_info = response.choices[0].text.strip()
-    print("Extracted information:", extracted_info)
+    # print("Extracted information:", extracted_info)
 
     # Process the extracted_info
     # Assuming each attribute is returned in a new line in the format 'Attribute: Value'

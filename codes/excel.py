@@ -2634,6 +2634,12 @@ def excel_main_func_cumulative(
 ):
     df = pd.concat(df_list, ignore_index=True)
 
+    df = df.sort_values(by='date', kind='stable').reset_index(drop=True)
+    df = df.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
+    # print("printing head \n", df.head(10))
+    # print("printing tail \n", df.tail(10))
+    # print("printing shape \n", df.shape)
+
     wb = excel_parent_func(
         df, result, source_pdf, non_true_txn_keywords, content_type=content_type, req_id=req_id
     )
