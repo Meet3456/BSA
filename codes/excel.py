@@ -355,18 +355,36 @@ def find_similar_particulars(particular, company_names, threshold=65):
     normalized_particular = normalize_text(particular)
     normalized_companies = [normalize_text(name) for name in company_names]
     
-    match, score, _ = process.extractOne(
-        normalized_particular,
-        normalized_companies,
-        scorer=fuzz.WRatio
-    )
-    score = round(score, 2)
-    return (match, score) if score >= threshold else (None, None)
+    # Add more stringent initial checks
+    # Calculate token sets for better comparison
+    best_match = None
+    best_score = 0
+    
+    for company in normalized_companies:
+        # Use token_set_ratio which is better for handling word order and partial matches
+        token_score = fuzz.token_set_ratio(normalized_particular, company)
+        # Use partial_ratio to ensure there's substantial content overlap
+        partial_score = fuzz.partial_ratio(normalized_particular, company)
+        # Use ratio for strict character-by-character comparison
+        ratio_score = fuzz.ratio(normalized_particular, company)
+        
+        # Take a weighted average that emphasizes exact matching
+        score = (token_score * 0.3) + (partial_score * 0.3) + (ratio_score * 0.4)
+        
+        if score > best_score:
+            best_score = score
+            best_match = company
 
-def find_similar_particulars1(particular, company_names, threshold=70):
-    match, score, _ = process.extractOne(particular, company_names, scorer=fuzz.partial_ratio)
-    score = round(score, 2)
-    return (match, score) if score >= threshold else (None, None)
+        # print("best_score: ", best_score)
+        # print("best_match: ", best_match)
+            
+    # Apply an additional check for minimum string length overlap
+    if best_match:
+        common_words = set(normalized_particular.split()) & set(best_match.split())
+        if len(common_words) < 1:  # Require at least one common word
+            best_score = best_score * 0.5  # Penalize matches with no common words
+    
+    return (best_match, round(best_score, 2)) if best_score >= threshold else (None, None)
 
 def non_true_transactions(df_non_true_txns, sheet):
     add_df_to_excel(sheet, df_non_true_txns, 2)

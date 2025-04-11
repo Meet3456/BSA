@@ -14,9 +14,9 @@ from requests import get, post
 
 import config
 import standardizer
-client = AzureOpenAI(azure_endpoint="https://arya-openai.openai.azure.com/",
-    api_version="2024-02-01", #"2023-09-15-preview"
-    api_key=config.openapi_key)
+# client = AzureOpenAI(azure_endpoint="https://arya-openai.openai.azure.com/",
+#     api_version="2024-02-01", #"2023-09-15-preview"
+#     api_key=config.openapi_key)
 
 def check_if_year_in_start_date(start_date):
     # Function to check if the year is present in the start date
@@ -183,9 +183,9 @@ def get_personal_details_from_openai(source_pdf_bytes, req_id, content_type="app
     # openai.api_version = "2024-02-01"
     # deployment_name = "model_001"
 
-    # client = AzureOpenAI(azure_endpoint="https://arya-openai.openai.azure.com/",
-    # api_version="2024-02-01", #"2023-09-15-preview"
-    # api_key=config.openapi_key)
+    client = AzureOpenAI(azure_endpoint="https://arya-openai.openai.azure.com/",
+    api_version="2024-02-01", #"2023-09-15-preview"
+    api_key=config.openapi_key)
 
     get_first_page(source_pdf_bytes, req_id)
     read_results, doc_results = azure_ocr_old(f"page1_{req_id}.pdf", content_type)
