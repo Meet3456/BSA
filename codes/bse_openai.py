@@ -1,5 +1,5 @@
 import json
-# import openai
+import openai
 import os
 import pandas as pd
 import re
@@ -11,12 +11,13 @@ from openai import OpenAI
 from openai import AzureOpenAI
 from pdf2image import convert_from_bytes
 from requests import get, post
-
 import config
 import standardizer
-# client = AzureOpenAI(azure_endpoint="https://arya-openai.openai.azure.com/",
-#     api_version="2024-02-01", #"2023-09-15-preview"
-#     api_key=config.openapi_key)
+
+
+client = AzureOpenAI(azure_endpoint="https://arya-openai.openai.azure.com/",
+    api_version="2024-02-01", #"2023-09-15-preview"
+    api_key=config.openapi_key)
 
 def check_if_year_in_start_date(start_date):
     # Function to check if the year is present in the start date
@@ -176,12 +177,12 @@ def azure_ocr_old(page1_pdf, content_type="application/pdf"):
 
 def get_personal_details_from_openai(source_pdf_bytes, req_id, content_type="application/pdf"):
 
-    # openai.api_key = config.openapi_key
-    # openai.api_base = "https://arya-openai.openai.azure.com/"
-    # openai.api_type = "azure"
-    # openai.api_version = "2022-12-01"
-    # openai.api_version = "2024-02-01"
-    # deployment_name = "model_001"
+    openai.api_key = config.openapi_key
+    openai.api_base = "https://arya-openai.openai.azure.com/"
+    openai.api_type = "azure"
+    openai.api_version = "2022-12-01"
+    openai.api_version = "2024-02-01"
+    deployment_name = "model_001"
 
     client = AzureOpenAI(azure_endpoint="https://arya-openai.openai.azure.com/",
     api_version="2024-02-01", #"2023-09-15-preview"

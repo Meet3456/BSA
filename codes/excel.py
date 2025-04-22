@@ -4,7 +4,6 @@ import glob
 import openpyxl
 import os
 import numpy as np
-# import matplotlib.pyplot as plt
 import matplotlib
 matplotlib.use('Agg')
 from plotly.subplots import make_subplots

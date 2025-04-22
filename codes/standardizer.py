@@ -10,8 +10,7 @@ from dateutil import parser
 from dateutil.parser import ParserError
 from loguru import logger
 from requests import get, post
-
-import bse_openai
+# import bse_openai
 import config
 import standardizer_cols
 import re

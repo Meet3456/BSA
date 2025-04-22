@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-# import openai
+import openai
 import json
 import random
 import datetime
@@ -683,11 +683,11 @@ def get_gpt_response(df: pd.DataFrame, result: Any) -> str:
     ai_json = create_ai_json(df, result)
     gpt_prompt = create_gpt_prompt(ai_json)
 
-    # openai.api_key = config.openapi_key
-    # openai.api_base = "https://arya-openai.openai.azure.com/"
-    # openai.api_type = "azure"
-    # openai.api_version = "2024-02-01"
-    # deployment_name = "model_001"
+    openai.api_key = config.openapi_key
+    openai.api_base = "https://arya-openai.openai.azure.com/"
+    openai.api_type = "azure"
+    openai.api_version = "2024-02-01"
+    deployment_name = "model_001"
 
     client = AzureOpenAI(azure_endpoint="https://arya-openai.openai.azure.com/",
     api_version="2024-02-01", #"2023-09-15-preview"
