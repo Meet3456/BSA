@@ -2,19 +2,20 @@ import traceback
 import asyncio
 import base64
 import os
-import sys
 from datetime import datetime
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, BackgroundTasks
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from ai_process import Analyzer 
 from fastapi.middleware.cors import CORSMiddleware
-from PyPDF2 import PdfMerger, PdfReader
-from typing import List, Optional
+from PyPDF2 import  PdfReader
+from typing import List, Dict, Optional
 from concurrent.futures import ThreadPoolExecutor
+import requests
 from bsa_json_app import send_bsa_json_app_cumulative
 from excel import excel_main_func_cumulative
 from report import create_pdf_report_cumulative
+
 
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
@@ -53,6 +54,50 @@ app.add_middleware(
 MAX_FILE_SIZE_MB = 200  # Limit per PDF to 50MB
 MAX_PDF_COUNT = 30      # Maximum number of PDFs user can upload
 executor = ThreadPoolExecutor(max_workers=3)  # Optimized for performance
+
+callback_wh_url = "https://bsa.arya.ai/api/v1/receive-excel"
+
+async def send_callback_http(callback_url, message):
+    try:
+        response = requests.post(callback_url, json=message)
+        print(f"HTTP webhook sent. Status code: {response.status_code}")
+    except Exception as e:
+        print(f"Webhook error: {e}")
+
+
+async def run_excel_and_notify(callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
+    try:
+        print(f"Running Excel generation for request ID: {req_id}")
+        result_cumulative_excel = excel_main_func_cumulative(
+            df_list=df_list,
+            source_pdf=source_pdf,
+            non_true_txn_keywords=non_true_txn_keywords,
+            result=result_ocr,
+            req_id=f"{req_id}_excel"
+        )
+        message = {
+            "req_id": req_id,
+            "type": "excel",
+            "base64": result_cumulative_excel 
+            }
+        print(f"Excel generation completed for request ID: {req_id}")
+    except Exception as e:
+        message = {
+            "req_id": req_id,
+            "type": "excel",
+            "base64": ""
+        }
+
+    try:
+        loop = asyncio.get_event_loop()
+        if loop.is_running():
+            asyncio.create_task(send_callback_http(callback_wh_url, message))
+        else:
+            loop.run_until_complete(send_callback_http(callback_wh_url, message))
+		
+    except Exception as e:
+        traceback.print_exc()
+        print(f"Failed to send Excel result to {callback_wh_url}: {e}")
 
 def decode_bytes_in_obj(obj):
     """
@@ -94,7 +139,7 @@ def process_pdf_sync(request_id, doc_base64, doc_type, report_type, non_true_txn
         return {"request_id": request_id, "error": str(e)}
 
 @app.post('/api/v1/bank_analyzer')
-async def api(request_data: RequestModel):
+async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     """Handles the bank statement analysis request."""
     request_id = request_data.req_id
     print(f"{request_id} request received at {str(datetime.now())}")
@@ -216,91 +261,12 @@ async def api(request_data: RequestModel):
                     "error_message": "Error while generating cumulative report"
                 }
 
-            item_cumulative_excel = {"req_id": f"{request_id}_{i+1}_excel"}
-            try:
-                result_cumulative_excel = excel_main_func_cumulative(df_list=df_list, source_pdf=source_pdf_list[0], non_true_txn_keywords=request_data.non_true_txn_keywords, result=result_ocr_list[0], req_id=f"{request_id}_{i+1}_excel")
-                item_cumulative_excel["result"] = {
-                        "data": result_cumulative_excel,
-                        "success": True,
-                        "error_message": ""
-                    }
-                
-                print("Cumulative excel report generated successfully")
-            except Exception as e:
-                print(f"Error in excel cumulative processing: {e}")
-                traceback.print_exc()
-                item_cumulative_excel["result"] = {
-                    "data": "",
-                    "success": False,
-                    "error_message": "Error while generating cumulative excel report"
-                }
-
-            # item_cumulative_pdf = {"req_id": f"{request_id}_{i+1}_pdf"}
-            # try:
-            #     result_cumulative_pdf = create_pdf_report_cumulative(df_list=df_list, source_pdf=source_pdf_list[0], result=result_ocr_list[0], req_id=f"{request_id}_{i+1}_pdf")
-            #     item_cumulative_pdf["result"] = {
-            #             "data": result_cumulative_pdf,
-            #             "success": True,
-            #             "error_message": ""
-            #         }
-                
-            #     print("Cumulative pdf report generated successfully")
-            # except Exception as e:
-            #     print(f"Error in pdf cumulative processing: {e}")
-            #     traceback.print_exc()
-            #     item_cumulative_pdf["result"] = {
-            #         "data": "",
-            #         "success": False,
-            #         "error_message": "Error while generating cumulative pdf report"
-            #     }
-
+            background_tasks.add_task(run_excel_and_notify, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
             final_results.append(item_cumulative)
-            # final_results.append(item_cumulative_excel)
-            # final_results.append(item_cumulative_pdf)
-
         else:
-            # Only one statement is uploaded. Generating excel and pdf reports for the same
-            item_cumulative_excel = {"req_id": f"{request_id}_{i+1}_excel"}
-            try:
-                result_cumulative_excel = excel_main_func_cumulative(df_list=df_list, source_pdf=source_pdf_list[0], non_true_txn_keywords=request_data.non_true_txn_keywords, result=result_ocr_list[0], req_id=f"{request_id}_{i+1}_excel")
-                item_cumulative_excel["result"] = {
-                        "data": result_cumulative_excel,
-                        "success": True,
-                        "error_message": ""
-                    }
-                
-                print("Cumulative excel report generated successfully")
-            except Exception as e:
-                print(f"Error in excel cumulative processing: {e}")
-                traceback.print_exc()
-                item_cumulative_excel["result"] = {
-                    "data": "",
-                    "success": False,
-                    "error_message": "Error while generating cumulative excel report"
-                }
+            background_tasks.add_task(run_excel_and_notify, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
 
-            # item_cumulative_pdf = {"req_id": f"{request_id}_{i+1}_pdf"}
-            # try:
-            #     result_cumulative_pdf = create_pdf_report_cumulative(df_list=df_list, source_pdf=source_pdf_list[0], result=result_ocr_list[0], req_id=f"{request_id}_{i+1}_pdf")
-            #     item_cumulative_pdf["result"] = {
-            #             "data": result_cumulative_pdf,
-            #             "success": True,
-            #             "error_message": ""
-            #         }
-                
-            #     print("Cumulative pdf report generated successfully")
-            # except Exception as e:
-            #     print(f"Error in pdf cumulative processing: {e}")
-            #     traceback.print_exc()
-            #     item_cumulative_pdf["result"] = {
-            #         "data": "",
-            #         "success": False,
-            #         "error_message": "Error while generating cumulative pdf report"
-            #     }
-
-            # final_results.append(item_cumulative_excel)
-            # final_results.append(item_cumulative_pdf)
-        return JSONResponse(content={"req_id": request_id, "results": final_results, "response_excel": item_cumulative_excel})
+        return JSONResponse(content={"req_id": request_id, "results": final_results})
     
     except Exception as e:
         error_details = traceback.format_exc()
