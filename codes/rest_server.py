@@ -1,7 +1,9 @@
-import traceback
 import asyncio
 import base64
 import os
+import shutil
+import traceback
+
 from datetime import datetime
 from fastapi import FastAPI, HTTPException, BackgroundTasks
 from fastapi.responses import JSONResponse
@@ -9,13 +11,11 @@ from pydantic import BaseModel
 from ai_process import Analyzer 
 from fastapi.middleware.cors import CORSMiddleware
 from PyPDF2 import  PdfReader
-from typing import List, Dict, Optional
+from typing import List, Optional
 from concurrent.futures import ThreadPoolExecutor
 import requests
 from bsa_json_app import send_bsa_json_app_cumulative
 from excel import excel_main_func_cumulative
-from report import create_pdf_report_cumulative
-
 
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
@@ -275,10 +275,8 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     
     finally:
         # Cleanup temporary PDF files
-        for path in pdf_paths:
-            try:
-                os.remove(path)
-                print(f"Deleted temporary file: {path}")
-            except Exception as cleanup_error:
-                print(f"Failed to delete {path}: {cleanup_error}")
-        os.rmdir(f"tmp_{request_id}")
+        try:
+            shutil.rmtree(f"tmp_{request_id}")
+            print(f"Deleted temporary folder: tmp_{request_id}")
+        except Exception as cleanup_error:
+            print(f"Failed to delete folder tmp_{request_id}: {cleanup_error}")
