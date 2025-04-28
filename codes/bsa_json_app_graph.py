@@ -112,7 +112,7 @@ def balance_forecast_graph(df: pd.DataFrame) -> str:
 
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=forecast["ds"], y=forecast["yhat"], mode="lines", name="Forecasted Balance",
-                                 line=dict(color="#98ADF5", width=2)))
+                                 line=dict(color="#98ADF5")))
         fig.add_trace(go.Scatter(x=forecast["ds"], y=forecast["yhat_upper"], fill=None, mode="lines",
                                  line=dict(color="#7590F0"), showlegend=False))
         fig.add_trace(go.Scatter(x=forecast["ds"], y=forecast["yhat_lower"], fill="tonexty", mode="lines",
