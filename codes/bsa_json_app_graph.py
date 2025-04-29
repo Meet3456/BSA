@@ -172,6 +172,7 @@ def balance_forecast_graph(df: pd.DataFrame) -> str:
         fig.update_layout(
             height = 450,
             width = 1172,
+            autosize = False,
             title="Balance Forecast Over Time",
             title_font=dict(size=20, color="black", family="Albert Sans"),
             title_x=0.5,
