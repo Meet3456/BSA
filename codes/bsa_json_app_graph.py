@@ -170,8 +170,8 @@ def balance_forecast_graph(df: pd.DataFrame) -> str:
 
         # Update layout to format x-axis ticks and enhance legend
         fig.update_layout(
-            height = 1172,
-            width = 450,
+            height = 450,
+            width = 1172,
             title="Balance Forecast Over Time",
             title_font=dict(size=20, color="black", family="Albert Sans"),
             title_x=0.5,
