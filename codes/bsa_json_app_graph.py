@@ -170,6 +170,8 @@ def balance_forecast_graph(df: pd.DataFrame) -> str:
 
         # Update layout to format x-axis ticks and enhance legend
         fig.update_layout(
+            height = 1172,
+            width = 450,
             title="Balance Forecast Over Time",
             title_font=dict(size=20, color="black", family="Albert Sans"),
             title_x=0.5,
@@ -181,7 +183,7 @@ def balance_forecast_graph(df: pd.DataFrame) -> str:
                 tickformat="%Y-%m-%d",  # Set x-axis date format
                 tickangle=0
             ),
-            autosize=True,
+            
             legend=dict(
                 # x=1, y=1, traceorder="normal",
                 # itemsizing="constant",
