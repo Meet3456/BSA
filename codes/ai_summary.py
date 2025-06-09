@@ -10,9 +10,7 @@ import config_keywords
 import metrics_account_summary
 import metrics_inflow_outflow
 import metrics_overview
-import traceback
 from typing import List, Dict, Tuple, Union, Any
-from openai import AzureOpenAI
 
 
 ## ------------------------------------------- Incomes/Inflows ---------------------------------------------------------------------------------------
@@ -689,13 +687,9 @@ def get_gpt_response(df: pd.DataFrame, result: Any) -> str:
     openai.api_version = "2024-02-01"
     deployment_name = "model_001"
 
-    client = AzureOpenAI(azure_endpoint="https://arya-openai.openai.azure.com/",
-    api_version="2024-02-01", #"2023-09-15-preview"
-    api_key=config.openapi_key)
-
     try:
-        response = client.completions.create(
-            model="model_002",
+        response = openai.Completion.create(
+            engine="model_002",
             prompt=gpt_prompt,
             temperature=0.1,
             max_tokens=200,
@@ -710,6 +704,6 @@ def get_gpt_response(df: pd.DataFrame, result: Any) -> str:
 
         print("OpenAI summary generated successfully")
         return summary_from_openai
-    except Exception as e:
-        print(f"Error: {e}\n", traceback.print_exc())
+    except openai.error.InvalidRequestError as e:
+        print(f"Error: {e}")
         return "An error occurred while generating the AI response. Please try again later."
