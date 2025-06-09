@@ -266,7 +266,12 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         else:
             background_tasks.add_task(run_excel_and_notify, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
 
-        return JSONResponse(content={"req_id": request_id, "results": final_results})
+        success_flags = [result_['result']['success'] for result_ in final_results]
+        final_success_flag = all(success_flags)
+        error_messages = [result_['result']['error_message'] for result_ in final_results]
+        final_error_message = ''.join(error_messages)
+
+        return JSONResponse(content={"req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
     
     except Exception as e:
         error_details = traceback.format_exc()
