@@ -653,7 +653,7 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, content_typ
     #return sanitized_bsa_json, df, source_pdf, result
     return {"sanitized_bsa_json": sanitized_bsa_json, "df": df, "source_pdf": source_pdf, "result_ocr": result_ocr}
 
-def send_bsa_json_app_cumulative(df_list, source_pdf, non_true_txn_keywords, result, req_id=""):
+def send_bsa_json_app_cumulative(df_list, start_time, source_pdf, non_true_txn_keywords, result, req_id=""):
     # Function for generating cumulative report from all individual reports
 
     df = pd.concat(df_list, ignore_index=True)
@@ -701,4 +701,6 @@ def send_bsa_json_app_cumulative(df_list, source_pdf, non_true_txn_keywords, res
     bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
 
     sanitized_bsa_json = sanitize_for_json(bsa_json)
+    print("="*100 + f"Cumulative report generation, {time.time() - start_time:.2f} sec")
+
     return sanitized_bsa_json
