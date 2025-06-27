@@ -3,6 +3,7 @@ import base64
 import os
 import shutil
 import traceback
+import time
 
 from datetime import datetime
 from fastapi import FastAPI, HTTPException, BackgroundTasks
@@ -32,7 +33,7 @@ class RequestModel(BaseModel):
 
 # DummyRequest class to mimic the expected input for Analyzer.process
 class DummyRequest:
-    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date):
+    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date, start_time):
         self.req_id = req_id
         self.doc_base64 = doc_base64  # Note: process() expects "doc_base64" (singular)
         self.doc_type = doc_type
@@ -40,6 +41,7 @@ class DummyRequest:
         self.non_true_txn_keywords = non_true_txn_keywords
         self.start_date = start_date
         self.end_date = end_date
+        self.start_time = start_time
 
 # CORS Configuration
 origins = ["*"]
@@ -53,7 +55,7 @@ app.add_middleware(
 
 MAX_FILE_SIZE_MB = 200  # Limit per PDF to 50MB
 MAX_PDF_COUNT = 30      # Maximum number of PDFs user can upload
-executor = ThreadPoolExecutor(max_workers=3)  # Optimized for performance
+executor = ThreadPoolExecutor(max_workers=8)  # Optimized for performance
 
 callback_wh_url = "https://bsa.arya.ai/api/v1/receive-excel"
 
@@ -115,7 +117,7 @@ def decode_bytes_in_obj(obj):
     else:
         return obj
 
-def process_pdf_sync(request_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date):
+def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date):
     """Process a single PDF synchronously."""
     analyzer = Analyzer()
     try:
@@ -129,6 +131,7 @@ def process_pdf_sync(request_id, doc_base64, doc_type, report_type, non_true_txn
             non_true_txn_keywords=non_true_txn_keywords,
             start_date=start_date,
             end_date=end_date,
+            start_time = start_time
         )
         result = analyzer.process(dummy_request)  # Now gets the full report with success, error_message, etc.
         print(f"Processing completed for request ID: {request_id}")
@@ -189,6 +192,8 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         # Schedule tasks concurrently
         loop = asyncio.get_running_loop()
         tasks = []
+        start_time = time.time()
+        print("="*100 + f"Start time: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(start_time))}")
         for i, doc_base64 in enumerate(all_pdfs_base64):
             # Create a unique internal request id for each PDF
             internal_request_id = f"{request_id}_{i}"
@@ -197,6 +202,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 executor,
                 process_pdf_sync,
                 internal_request_id,
+                start_time,
                 doc_base64,
                 request_data.doc_type,
                 request_data.report_type,
@@ -244,7 +250,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             print("Processing for cumulative report")
             item_cumulative = {"req_id": f"{request_id}_{i+1}"}
             try:
-                result_cumulative = send_bsa_json_app_cumulative(df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0], request_id)
+                result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0], request_id)
                 item_cumulative["result"] = {
                         "data": result_cumulative,
                         "success": True,

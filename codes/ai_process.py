@@ -80,6 +80,7 @@ class Analyzer:
             input_data = request_data.doc_base64
             start_date = request_data.start_date
             end_date = request_data.end_date
+            start_time = request_data.start_time
 
             if input_data:
                 #print(input_data)
@@ -109,7 +110,7 @@ class Analyzer:
                             result['data'] = excel_main_func(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                         elif return_type == 'json_app':
                             # Adding dataframe, pdf bytes, ocr response to the result for generating cumulative report
-                            result_app = send_bsa_json_app(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
+                            result_app = send_bsa_json_app(doc_bytes, start_time, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                             result['data'] = result_app['sanitized_bsa_json']
                             result['df'] = result_app['df']
                             result['source_pdf'] = result_app['source_pdf']
