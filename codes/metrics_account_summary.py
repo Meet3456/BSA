@@ -50,16 +50,17 @@ def get_top_3_trans(df, tran_type=''):
 
 
 def get_account_summary_full(df, for_excel=False):
-
-    df1 = df.copy()
-    #ACCOUNT SUMMARY
-    summary_metrics_html = calc_summary_metrics(df)
+    
+    # ACCOUNT SUMMARY METRICS
+    summary_metrics = calc_summary_metrics(df)
     if for_excel:
-        return summary_metrics_html
-    summary_metrics_html = format_summary_metrics(summary_metrics_html)
+        return summary_metrics
 
-    #Top 3 Debits
-    top_debits_lines_html = get_top_3_trans(df1, 'debit')
-    top_credits_lines_html = get_top_3_trans(df1, 'credit')
+    # Format metrics for display
+    summary_metrics_html = format_summary_metrics(summary_metrics)
+
+    # Top-3 transactions without making a full copy of the DataFrame
+    top_debits_lines_html = get_top_3_trans(df, 'debit')
+    top_credits_lines_html = get_top_3_trans(df, 'credit')
 
     return summary_metrics_html, top_debits_lines_html, top_credits_lines_html
