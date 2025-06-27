@@ -80,42 +80,8 @@ def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balanc
             future = model.make_future_dataframe(periods=forecast_period)
             return model, model.predict(future)
 
-        # Grid search over hyperparameters
-
-        best_score = float("inf")
-        best_params = None
-
-        # # logger.info("Starting hyperparameter grid search")
-        for fp in hyperparameters["forecast_period"]:
-            for cps in hyperparameters["changepoint_prior_scale"]:
-                for iw in hyperparameters["interval_width"]:
-                    for wfo in hyperparameters["weekly_fourier_order"]:
-                        for mfo in hyperparameters["monthly_fourier_order"]:
-                            model, _ = forecast_data(
-                                training_data[["date", "balance"]].rename(
-                                    columns={"date": "ds", "balance": "y"}
-                                ),
-                                fp,
-                                cps,
-                                iw,
-                                wfo,
-                                mfo,
-                            )
-                            validation_prediction = model.predict(
-                                validation_data[["date"]].rename(columns={"date": "ds"})
-                            )
-                            score = np.sqrt(
-                                mean_squared_error(
-                                    validation_data["balance"],
-                                    validation_prediction["yhat"],
-                                )
-                            )  # RMSE
-                            if score < best_score:
-                                best_score = score
-                                best_params = (cps, iw, wfo, mfo, fp)
-        # # logger.info("Hyperparameter grid search completed")
-
-        # Re-fitting with best hyperparameters on complete data
+        # use fixed "good" hyperparameters to avoid expensive grid search
+        best_params = (0.05, 0.95, 5, 5, 30)
 
         cps, iw, wfo, mfo, fp = best_params
         forecast_period = fp  # use the best value for the forecast period

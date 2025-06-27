@@ -15,30 +15,12 @@ from sklearn.metrics import mean_squared_error
 
 # Balance Forecast Graph
 def balance_forecast_graph(df: pd.DataFrame) -> str:
-    """
-    Generate a balance forecast visualization using Plotly based on the given DataFrame.
-
-    Parameters:
-    df (pd.DataFrame): DataFrame containing at least a 'date' column and a 'balance' column.
-
-    Returns:
-    str: A JSON string representation of the Plotly figure containing the balance forecast.
-
-    Raises:
-    ValueError: If the number of transactions is fewer than 5 or the duration is less than 2 months.
-
-    Notes:
-    The function fits a Prophet model with hyperparameter tuning to the historical balance data,
-    and then generates a forecast plot showing historical balances, forecasted balances, and
-    confidence intervals. The optimal parameters are selected based on validation data.
-    """
     logger.info("Starting balance forecast")
     if len(df) < 5:
         logger.warning("Number of transactions are too few. Forecasting not performed.")
-        return {"error": "Number of transactions are too few. Forecasting not performed."}
+        return json.dumps({"error": "Number of transactions are too few. Forecasting not performed."})
 
     try:
-        # Check duration
         def check_duration(df: pd.DataFrame) -> Tuple[bool, pd.Timedelta]:
             duration = pd.to_datetime(df["date"].max()) - pd.to_datetime(df["date"].min())
             return duration >= pd.Timedelta("60 days"), duration
@@ -46,20 +28,7 @@ def balance_forecast_graph(df: pd.DataFrame) -> str:
         valid_duration, duration = check_duration(df)
         if not valid_duration:
             logger.warning("Duration is less than 2 months. Forecasting not performed.")
-            return {"error": "Duration is less than 2 months. Forecasting not performed."}
-
-        # Splitting data into training and validation
-        training_data = df.iloc[: -int(len(df) * 0.2)]
-        validation_data = df.iloc[-int(len(df) * 0.2) :]
-
-        # Hyperparameter search space
-        hyperparameters: Dict[str, List[Any]] = {
-            "changepoint_prior_scale": [0.01, 0.05, 0.1],
-            "interval_width": [0.90, 0.95],
-            "weekly_fourier_order": [3, 5],
-            "monthly_fourier_order": [3, 5],
-            "forecast_period": [30, duration.days // 6],
-        }
+            return json.dumps({"error": "Duration is less than 2 months. Forecasting not performed."})
 
         def forecast_data(
             forecast_df: pd.DataFrame,
@@ -72,6 +41,10 @@ def balance_forecast_graph(df: pd.DataFrame) -> str:
             model = Prophet(
                 changepoint_prior_scale=changepoint_prior_scale,
                 interval_width=interval_width,
+                weekly_seasonality=False,
+                yearly_seasonality=False,
+                n_changepoints=10,
+                mcmc_samples=0
             )
             model.add_seasonality(name="weekly", period=7, fourier_order=weekly_fourier_order)
             model.add_seasonality(name="monthly", period=30.5, fourier_order=monthly_fourier_order)
@@ -79,152 +52,44 @@ def balance_forecast_graph(df: pd.DataFrame) -> str:
             future = model.make_future_dataframe(periods=forecast_period)
             return model, model.predict(future)
 
-        # Grid search over hyperparameters
-        best_score = float("inf")
-        best_params = None
-        for fp in hyperparameters["forecast_period"]:
-            for cps in hyperparameters["changepoint_prior_scale"]:
-                for iw in hyperparameters["interval_width"]:
-                    for wfo in hyperparameters["weekly_fourier_order"]:
-                        for mfo in hyperparameters["monthly_fourier_order"]:
-                            model, _ = forecast_data(
-                                training_data[["date", "balance"]].rename(columns={"date": "ds", "balance": "y"}),
-                                fp, cps, iw, wfo, mfo,
-                            )
-                            validation_prediction = model.predict(
-                                validation_data[["date"]].rename(columns={"date": "ds"})
-                            )
-                            score = np.sqrt(mean_squared_error(validation_data["balance"], validation_prediction["yhat"]))
-                            if score < best_score:
-                                best_score = score
-                                best_params = (cps, iw, wfo, mfo, fp)
+        # use fixed "good" hyperparameters to avoid expensive grid search
+        best_params = (0.05, 0.95, 5, 5, 30)
 
-        # Re-fit model with best hyperparameters on full data
         cps, iw, wfo, mfo, fp = best_params
         forecast_df = df[["date", "balance"]].rename(columns={"date": "ds", "balance": "y"})
         model, forecast = forecast_data(forecast_df, fp, cps, iw, wfo, mfo)
 
-        # Plotly visualization
         initial_forecast_date = forecast["ds"].iloc[-fp]
         final_forecast_date = forecast["ds"].iloc[-1]
         initial_forecast_balance = forecast["yhat"].iloc[-fp]
         final_forecast_balance = forecast["yhat"].iloc[-1]
 
         fig = go.Figure()
-        fig.add_trace(go.Scatter(x=forecast["ds"], y=forecast["yhat"], mode="lines", name="Forecasted Balance",
-                                 line=dict(color="#98ADF5")))
-        fig.add_trace(go.Scatter(x=forecast["ds"], y=forecast["yhat_upper"], fill=None, mode="lines",
-                                 line=dict(color="#7590F0"), showlegend=False))
-        fig.add_trace(go.Scatter(x=forecast["ds"], y=forecast["yhat_lower"], fill="tonexty", mode="lines",
-                                 line=dict(color="#7590F0"), name="Confidence Interval"))
-
-        # Modify historical balance trace to show only dots (no line)
-        fig.add_trace(go.Scatter(
-            x=df["date"],
-            y=df["balance"],
-            mode="markers",  # Display only markers
-            name="Historical Balance",
-            marker=dict(color="black", size=6)  # Adjust marker color and size as needed
-        ))
-
-        # Add vertical lines for "Forecast Start" and "Forecast End" using add_shape
-        fig.add_shape(
-            type="line",
-            x0=initial_forecast_date,
-            y0=forecast["yhat_lower"].min(),  # Start from the bottom of the plot
-            x1=initial_forecast_date,
-            y1=forecast["yhat_upper"].max(),  # Go to the top of the plot
-            line=dict(color="#41C293", dash="dash"),
-        )
-        fig.add_shape(
-            type="line",
-            x0=final_forecast_date,
-            y0=forecast["yhat_lower"].min(),
-            x1=final_forecast_date,
-            y1=forecast["yhat_upper"].max(),
-            line=dict(color="#F66868", dash="dash"),
-        )
-
-        # Add annotations for "Forecast Start" and "Forecast End"
-        fig.add_annotation(
-            x=initial_forecast_date,
-            y=forecast["yhat_upper"].max(),
-            text="Forecast Start",
-            showarrow=True,
-            arrowhead=1,
-            ax=0,
-            ay=-40,  # Adjust vertical positioning of the annotation
-            font=dict(color="#41C293")
-        )
-
-        fig.add_annotation(
-            x=final_forecast_date,
-            y=forecast["yhat_upper"].max(),
-            text="Forecast End",
-            showarrow=True,
-            arrowhead=1,
-            ax=0,
-            ay=-40,
-            font=dict(color="#F66868")
-        )
-
-        # Update layout to format x-axis ticks and enhance legend
+        fig.add_trace(go.Scatter(x=forecast["ds"], y=forecast["yhat"], mode="lines", name="Forecasted Balance", line=dict(color="#98ADF5")))
+        fig.add_trace(go.Scatter(x=forecast["ds"], y=forecast["yhat_upper"], mode="lines", line=dict(color="#7590F0"), showlegend=False))
+        fig.add_trace(go.Scatter(x=forecast["ds"], y=forecast["yhat_lower"], fill="tonexty", mode="lines", line=dict(color="#7590F0"), name="Confidence Interval"))
+        fig.add_trace(go.Scatter(x=df["date"], y=df["balance"], mode="markers", name="Historical Balance", marker=dict(color="black", size=6)))
+        fig.add_shape(type="line", x0=initial_forecast_date, y0=forecast["yhat_lower"].min(), x1=initial_forecast_date, y1=forecast["yhat_upper"].max(), line=dict(color="#41C293", dash="dash"))
+        fig.add_shape(type="line", x0=final_forecast_date, y0=forecast["yhat_lower"].min(), x1=final_forecast_date, y1=forecast["yhat_upper"].max(), line=dict(color="#F66868", dash="dash"))
+        fig.add_annotation(x=initial_forecast_date, y=forecast["yhat_upper"].max(), text="Forecast Start", showarrow=True, arrowhead=1, ax=0, ay=-40, font=dict(color="#41C293"))
+        fig.add_annotation(x=final_forecast_date, y=forecast["yhat_upper"].max(), text="Forecast End", showarrow=True, arrowhead=1, ax=0, ay=-40, font=dict(color="#F66868"))
         fig.update_layout(
-            height = 450,
-            width = 1172,
-            autosize = False,
-            title="Balance Forecast Over Time",
-            title_font=dict(size=20, color="black", family="Albert Sans"),
-            title_x=0.5,
-            xaxis_title="Date",
-            xaxis_title_font=dict(family="Albert Sans", size=16, color="black"),
-            yaxis_title="Balance",
-            yaxis_title_font=dict(family="Albert Sans", size=16, color="black"),
-            xaxis=dict(
-                tickformat="%Y-%m-%d",  # Set x-axis date format
-                tickangle=0
-            ),
-            
-            legend=dict(
-                # x=1, y=1, traceorder="normal",
-                # itemsizing="constant",
-                # title_text="Legend",
-                # font=dict(size=16, family="Albert Sans")  # Enhanced legend font size and family
-                orientation="h",  # Horizontal orientation for the legend
-                x=0,  # Align to the left
-                y=-0.2,  # Place below the graph (adjust as needed)
-                xanchor="left",
-                yanchor="top",
-                traceorder="normal",
-                itemsizing="constant",
-                title_text="Legend",
-                font=dict(size=16, family="Albert Sans")),
-            margin=dict(l=50, r=50, t=50, b=50),
-            template="plotly_white"
+            height=450, width=1172, autosize=False,
+            title="Balance Forecast Over Time", title_x=0.5,
+            xaxis=dict(tickformat="%Y-%m-%d", tickangle=0),
+            xaxis_title="Date", yaxis_title="Balance",
+            legend=dict(orientation="h", x=0, y=-0.2, xanchor="left", yanchor="top", traceorder="normal", itemsizing="constant", title_text="Legend", font=dict(size=16))
         )
+        fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(color="#41C293", symbol="square"), showlegend=True, name=f"Initial Forecasted Balance: {initial_forecast_balance:.2f}"))
+        fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(color="#F66868", symbol="square"), showlegend=True, name=f"Final Forecasted Balance: {final_forecast_balance:.2f}"))
 
-        # Add legend entries for initial and final forecast balances
-        fig.add_trace(go.Scatter(
-            x=[None], y=[None], mode="markers",
-            marker=dict(color="#41C293", symbol="square"),
-            showlegend=True,
-            name=f"Initial Forecasted Balance: {initial_forecast_balance:.2f}"
-        ))
-        fig.add_trace(go.Scatter(
-            x=[None], y=[None], mode="markers",
-            marker=dict(color="#F66868", symbol="square"),
-            showlegend=True,
-            name=f"Final Forecasted Balance: {final_forecast_balance:.2f}"
-        ))
-
-        # Convert plot to JSON format
         forecast_json = pio.to_json(fig)
         logger.info("Balance forecast graphs completed successfully")
         return forecast_json
 
     except Exception as e:
         logger.error(f"An error occurred in balance_forecast_graph: {str(e)}")
-        return {"error": f"An error occurred: {str(e)}"}
+        return json.dumps({"error": str(e)})
 
 # Balance Trends Graph
 def balance_trends_graph(df):
