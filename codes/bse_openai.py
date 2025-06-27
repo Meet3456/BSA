@@ -169,7 +169,7 @@ def azure_ocr_old(page1_pdf, content_type="application/pdf"):
     # return resp_json
     return (resp_json["analyzeResult"]["pages"], resp_json["analyzeResult"]["tables"])
 
-def get_personal_details_from_openai(source_pdf_bytes, req_id, content_type="application/pdf"):
+def get_personal_details_from_openai(source_pdf_bytes, result, req_id, content_type="application/pdf"):
 
     openai.api_key = config.openapi_key
     openai.api_base = "https://arya-openai.openai.azure.com/"
@@ -178,9 +178,10 @@ def get_personal_details_from_openai(source_pdf_bytes, req_id, content_type="app
     openai.api_version = "2024-02-01"
     # deployment_name = "model_001"
 
-    get_first_page(source_pdf_bytes, req_id)
-    read_results, doc_results = azure_ocr_old(f"page1_{req_id}.pdf", content_type)
-    os.remove(f"page1_{req_id}.pdf")
+    # get_first_page(source_pdf_bytes, req_id)
+    # read_results, doc_results = azure_ocr_old(f"page1_{req_id}.pdf", content_type)
+    read_results = result['analyzeResult']['pages']
+    # os.remove(f"page1_{req_id}.pdf")
     text = ' '.join([x['content'] for x in read_results[0]['lines']])
 
     print("Text extracted from page 1")
@@ -281,7 +282,7 @@ def get_ifsc_code(result, bank_name):
 def bse_extract_all(df, result, source_pdf_bytes, req_id, content_type="application/pdf"):
 
     
-    text = get_personal_details_from_openai(source_pdf_bytes, req_id, content_type)
+    text = get_personal_details_from_openai(source_pdf_bytes, result, req_id, content_type)
     personal_details = extract_information(text)
 
     bse_extracted_fields = {}
@@ -320,7 +321,7 @@ def bse_app_extract_all_json(df, result, source_pdf_bytes, req_id, content_type=
     temp_date_str = temp_date_str.replace('From', '')
     start_date, end_date = [pd.to_datetime(x.strip()) for x in temp_date_str.split('to')]
     
-    text = get_personal_details_from_openai(source_pdf_bytes, req_id, content_type)
+    text = get_personal_details_from_openai(source_pdf_bytes, result, req_id, content_type)
     personal_details = extract_information(text)
 
     bse_extracted_fields = {}
