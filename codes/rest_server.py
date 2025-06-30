@@ -67,7 +67,7 @@ async def send_callback_http(callback_url, message):
         print(f"Webhook error: {e}")
 
 
-async def run_excel_and_notify(callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
+async def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
     try:
         print(f"Running Excel generation for request ID: {req_id}")
         result_cumulative_excel = excel_main_func_cumulative(
@@ -75,6 +75,7 @@ async def run_excel_and_notify(callback_wh_url, req_id, df_list, source_pdf, non
             source_pdf=source_pdf,
             non_true_txn_keywords=non_true_txn_keywords,
             result=result_ocr,
+            start_time = start_time,
             req_id=f"{req_id}_excel"
         )
         message = {
@@ -267,10 +268,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     "error_message": "Error while generating cumulative report"
                 }
 
-            background_tasks.add_task(run_excel_and_notify, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
+            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
             final_results.append(item_cumulative)
         else:
-            background_tasks.add_task(run_excel_and_notify, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
+            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
 
         success_flags = [result_['result']['success'] for result_ in final_results]
         final_success_flag = all(success_flags)

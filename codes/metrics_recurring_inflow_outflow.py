@@ -6,6 +6,7 @@ import re
 import traceback
 from collections import OrderedDict
 from nltk.corpus import stopwords
+import time
 
 nltk.download("punkt")
 nltk.download("stopwords")
@@ -55,11 +56,13 @@ def preprocess_text(text: str, remove_stopwords: bool) -> str:
 
 def recurring_transactions(
     df: pd.DataFrame,
+    start_time,
     transaction_type: str = "credit",
     min_threshold: int = -3,
     max_threshold: int = 3,
     min_transactions: int = 5,
     min_tran_for_keys: int = 3,
+    
 ) -> Union[Tuple[str, str, str], Tuple[Dict, Dict, Dict]]:
     """
     Args:
@@ -93,6 +96,7 @@ def recurring_transactions(
         df_filtered["cleaned"] = df_filtered["particulars"].apply(
             lambda x: preprocess_text(x, True)
         )
+        print("="*100 + f"After preprocess_text function: , {time.time() - start_time:.2f} sec")
 
         try:
             df_filtered = pd.concat(
@@ -106,6 +110,8 @@ def recurring_transactions(
                 f"There are no more {transaction_type} transactions in this bank statement",
                 f"There is no {transaction_type} summary for this bank statement",
             )
+        
+        print("="*100 + f"After concat for loop: , {time.time() - start_time:.2f} sec")
         df_filtered.rename(columns={column: "amount"}, inplace=True)
         df_filtered["cleaned"] = df_filtered["cleaned"].apply(format_key)
 
@@ -260,7 +266,8 @@ def modify_recur_cat_in_main_df(
 
 
 def metrics_recurring(
-    df: pd.DataFrame, transaction_type: str
+    df: pd.DataFrame, transaction_type: str,
+    start_time,
 ) -> Tuple[Dict, Dict, Dict]:
     """
     Calculate metrics for recurring transactions of a specific type.
@@ -280,7 +287,7 @@ def metrics_recurring(
     flow_summary = {}
 
     metric_recurring, metric_flow, metric_flow_summary = recurring_transactions(
-        df, transaction_type
+        df, start_time, transaction_type
     )
 
     total_recurring = 0
@@ -370,7 +377,7 @@ def metrics_recurring(
     return transactions, flow, flow_summary
 
 
-def metrics_inflow_recurring(df: pd.DataFrame) -> Tuple[Dict, Dict, Dict]:
+def metrics_inflow_recurring(df: pd.DataFrame, start_time) -> Tuple[Dict, Dict, Dict]:
     """
     Calculate metrics for recurring inflow (credit) transactions.
 
@@ -380,10 +387,10 @@ def metrics_inflow_recurring(df: pd.DataFrame) -> Tuple[Dict, Dict, Dict]:
     Returns:
     tuple: Result of metrics_recurring function for credit transactions.
     """
-    return metrics_recurring(df, "credit")
+    return metrics_recurring(df, "credit", start_time)
 
 
-def metrics_outflow_recurring(df: pd.DataFrame) -> Tuple[Dict, Dict, Dict]:
+def metrics_outflow_recurring(df: pd.DataFrame, start_time) -> Tuple[Dict, Dict, Dict]:
     """
     Calculate metrics for recurring outflow (debit) transactions.
 
@@ -393,11 +400,12 @@ def metrics_outflow_recurring(df: pd.DataFrame) -> Tuple[Dict, Dict, Dict]:
     Returns:
     tuple: Result of metrics_recurring function for debit transactions.
     """
-    return metrics_recurring(df, "debit")
+    return metrics_recurring(df, "debit", start_time)
 
 
 def metrics_inflow_outflow_recurring_parent_func(
     df: pd.DataFrame,
+    start_time,
 ) -> Tuple[Tuple[Dict, Dict, Dict], Tuple[Dict, Dict, Dict]]:
     """
     Analyze recurring inflow and outflow transactions in a given DataFrame.
@@ -428,6 +436,6 @@ def metrics_inflow_outflow_recurring_parent_func(
     - The analysis includes identification of recurring patterns, calculation of totals,
       averages, and transaction counts.
     """
-    metric_inflow_recurring = metrics_inflow_recurring(df)
-    metric_outflow_recurring = metrics_outflow_recurring(df)
+    metric_inflow_recurring = metrics_inflow_recurring(df, start_time)
+    metric_outflow_recurring = metrics_outflow_recurring(df, start_time)
     return metric_inflow_recurring, metric_outflow_recurring

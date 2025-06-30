@@ -312,7 +312,7 @@ def monthly_top5_json(df):
         logger.error(f"Error generating monthly top 5 transactions: {str(e)}")
         return {}
 
-def inflow_json_analysis(df):
+def inflow_json_analysis(recurring_inflow):
     """
     Generate inflow JSON analysis.
 
@@ -323,12 +323,12 @@ def inflow_json_analysis(df):
         Dict[str, Any]: JSON output containing inflow analysis data.
     """
     try:
-        if not pd.api.types.is_datetime64_any_dtype(df["date"]):
-            df["date"] = pd.to_datetime(df["date"])
+        # if not pd.api.types.is_datetime64_any_dtype(df["date"]):
+        #     df["date"] = pd.to_datetime(df["date"])
 
-        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
+        # df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
         
-        (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
+        # (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
 
         inflow_json = {}
 
@@ -350,7 +350,7 @@ def inflow_json_analysis(df):
         traceback.print_exc()
         return {}
 
-def outflow_json_analysis(df):
+def outflow_json_analysis(recurring_outflow):
     """
     Generate outflow JSON analysis.
 
@@ -361,12 +361,12 @@ def outflow_json_analysis(df):
         Dict[str, Any]: JSON output containing inflow analysis data.
     """
     try:
-        if not pd.api.types.is_datetime64_any_dtype(df["date"]):
-            df["date"] = pd.to_datetime(df["date"])
+        # if not pd.api.types.is_datetime64_any_dtype(df["date"]):
+        #     df["date"] = pd.to_datetime(df["date"])
 
-        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
+        # df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
         
-        (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
+        # (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
 
         outflow_json = {}
 
@@ -388,7 +388,7 @@ def outflow_json_analysis(df):
         traceback.print_exc()
         return {}  
     
-def recurring_credits_json(df):
+def recurring_credits_json(recurring_inflow):
     """
     Generate outflow JSON analysis.
 
@@ -399,12 +399,12 @@ def recurring_credits_json(df):
         Dict[str, Any]: JSON output containing inflow analysis data.
     """
     try:
-        if not pd.api.types.is_datetime64_any_dtype(df["date"]):
-            df["date"] = pd.to_datetime(df["date"])
+        # if not pd.api.types.is_datetime64_any_dtype(df["date"]):
+        #     df["date"] = pd.to_datetime(df["date"])
 
-        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
+        # df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
         
-        (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
+        # (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
         recurring_credit_json = {}
 
         for key in recurring_inflow[0].keys():
@@ -428,7 +428,7 @@ def recurring_credits_json(df):
         logger.error(f"Error generating recurring credit JSON analysis: {str(e)}")
         return {}
     
-def recurring_debits_json(df):
+def recurring_debits_json(recurring_outflow):
     """
     Generate outflow JSON analysis.
 
@@ -439,12 +439,12 @@ def recurring_debits_json(df):
         Dict[str, Any]: JSON output containing inflow analysis data.
     """
     try:
-        if not pd.api.types.is_datetime64_any_dtype(df["date"]):
-            df["date"] = pd.to_datetime(df["date"])
+        # if not pd.api.types.is_datetime64_any_dtype(df["date"]):
+        #     df["date"] = pd.to_datetime(df["date"])
 
-        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
+        # df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
         
-        (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
+        # (recurring_inflow, recurring_outflow, ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
         recurring_debit_json = {}
 
         for key in recurring_outflow[0].keys():
@@ -591,6 +591,11 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, content_typ
     df, result_ocr = analyzer_v7.analyze(
         source_pdf, start_date, end_date, for_jupyter=False
     )
+
+    if not pd.api.types.is_datetime64_any_dtype(df["date"]):
+            df["date"] = pd.to_datetime(df["date"])
+    df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
+    
     print("="*100 + f"OCR and df generation, {time.time() - start_time:.2f} sec")
 
     df[['debit', 'credit', 'balance']] = df[['debit', 'credit', 'balance']].round(2)
@@ -626,14 +631,19 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, content_typ
     bsa_json["Daily balances"] = daily_balances_json(df) 
     print("="*100 + f"Daily balances generation, {time.time() - start_time:.2f} sec")
     bsa_json['Monthly Top5 Transactions'] = monthly_top5_json(df)  
-    print("="*100 + f"Monthly top 5 generation, {time.time() - start_time:.2f} sec") 
-    bsa_json["Inflow Transactions"] = inflow_json_analysis(df)
+    print("="*100 + f"Monthly top 5 generation, {time.time() - start_time:.2f} sec")
+
+    (recurring_inflow, recurring_outflow) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df, start_time)
+
+
+
+    bsa_json["Inflow Transactions"] = inflow_json_analysis(recurring_inflow)
     print("="*100 + f"Iniflow generation, {time.time() - start_time:.2f} sec")
-    bsa_json["Outflow Transactions"] = outflow_json_analysis(df)
+    bsa_json["Outflow Transactions"] = outflow_json_analysis(recurring_outflow)
     print("="*100 + f"Outflow generation, {time.time() - start_time:.2f} sec")
-    bsa_json["Recurring Credits"] = recurring_credits_json(df)
+    bsa_json["Recurring Credits"] = recurring_credits_json(recurring_inflow)
     print("="*100 + f"Recurring Credits generation, {time.time() - start_time:.2f} sec")
-    bsa_json["Recurring Debits"] = recurring_debits_json(df)
+    bsa_json["Recurring Debits"] = recurring_debits_json(recurring_outflow)
     print("="*100 + f"Recurring Debits generation, {time.time() - start_time:.2f} sec")
     bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
     print("="*100 + f"Fraud Analysis generation, {time.time() - start_time:.2f} sec")
@@ -687,10 +697,13 @@ def send_bsa_json_app_cumulative(df_list, start_time, source_pdf, non_true_txn_k
     bsa_json["Balance Trends"] = balance_trends_json(df)    
     bsa_json["Daily balances"] = daily_balances_json(df) 
     bsa_json['Monthly Top5 Transactions'] = monthly_top5_json(df)   
-    bsa_json["Inflow Transactions"] = inflow_json_analysis(df)
-    bsa_json["Outflow Transactions"] = outflow_json_analysis(df)
-    bsa_json["Recurring Credits"] = recurring_credits_json(df)
-    bsa_json["Recurring Debits"] = recurring_debits_json(df)
+
+    (recurring_inflow, recurring_outflow) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df, start_time)
+
+    bsa_json["Inflow Transactions"] = inflow_json_analysis(recurring_inflow)
+    bsa_json["Outflow Transactions"] = outflow_json_analysis(recurring_outflow)
+    bsa_json["Recurring Credits"] = recurring_credits_json(recurring_inflow)
+    bsa_json["Recurring Debits"] = recurring_debits_json(recurring_outflow)
     bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
     bsa_json["Transactions"] = all_transactions_json_analysis(df)
     bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)

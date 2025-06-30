@@ -2276,7 +2276,7 @@ def previous_balance_before_salary(df, sheet):
 
 
 def excel_parent_func(
-    df, result, source_pdf, non_true_txn_keywords, content_type="application/pdf", req_id=""
+    df, result, start_time, source_pdf, non_true_txn_keywords, content_type="application/pdf", req_id=""
 ):
     df["excel_amt"] = df.apply(
         lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1
@@ -2295,7 +2295,7 @@ def excel_parent_func(
         recurring_inflow,
         recurring_outflow,
     ) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(
-        df
+        df, start_time
     )
 
     df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
@@ -2647,7 +2647,7 @@ def excel_main_func(
 def excel_main_func_cumulative(
     # Function for generating cumulative report from all individual reports
 
-    df_list, source_pdf, non_true_txn_keywords, result, content_type="application/pdf", req_id=""
+    df_list, source_pdf, non_true_txn_keywords, result, start_time, content_type="application/pdf", req_id=""
 ):
     df = pd.concat(df_list, ignore_index=True)
 
@@ -2658,7 +2658,7 @@ def excel_main_func_cumulative(
     # print("printing shape \n", df.shape)
 
     wb = excel_parent_func(
-        df, result, source_pdf, non_true_txn_keywords, content_type=content_type, req_id=req_id
+        df, result, start_time, source_pdf, non_true_txn_keywords, content_type=content_type, req_id=req_id
     )
 
     excel_b64 = save_excel_file(source_pdf, wb, req_id)
