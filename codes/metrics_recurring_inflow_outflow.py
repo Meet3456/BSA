@@ -285,11 +285,11 @@ def metrics_recurring(
     transactions = {}
     flow = {}
     flow_summary = {}
-
+    print("="*100 + f"Inside metrics recurring function: , {time.time() - start_time:.2f} sec")
     metric_recurring, metric_flow, metric_flow_summary = recurring_transactions(
-        df, start_time, transaction_type
+        df, transaction_type, start_time
     )
-
+    print("="*100 + f"Inside metrics recurring function after function call: , {time.time() - start_time:.2f} sec")
     total_recurring = 0
     average_recurring = 0
     no_of_transactions_recurring = 0
@@ -374,6 +374,7 @@ def metrics_recurring(
         transactions["total"] = 0
         transactions["Average"] = 0
         transactions["No. of transactions"] = 0
+    print("="*100 + f"Finished metrics_recurring function: , {time.time() - start_time:.2f} sec")
     return transactions, flow, flow_summary
 
 
