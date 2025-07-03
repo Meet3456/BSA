@@ -5,7 +5,7 @@ import numpy as np
 import seaborn as sns
 import os
 from prophet.plot import plot_plotly
-# import logging
+import logging
 from typing import Tuple, List, Dict, Any
 from plotly.subplots import make_subplots
 import plotly.graph_objects as go
@@ -19,7 +19,7 @@ from sklearn.metrics import mean_squared_error, mean_absolute_percentage_error
 #     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
 # )
 # # logger = logging.getLogger(__name__)
-
+logging.getLogger("cmdstanpy").disabled = True #  turn 'cmdstanpy' logs off
 
 def balance_forecast(df: pd.DataFrame, req_id, file_name: str = "forecast_balance") -> str:
     # # logger.info("Starting balance forecast")
