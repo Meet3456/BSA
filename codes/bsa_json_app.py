@@ -17,6 +17,7 @@ from excel import get_non_true_transactions
 import ai_summary
 import metrics_account_summary
 import metrics_recurring_inflow_outflow
+import metrics_recurring_inflow_outflow_v2
 import metrics_overview
 import metrics_rules
 import bsa_json_app_graph
@@ -335,7 +336,8 @@ def inflow_json_analysis(recurring_inflow):
         for key in recurring_inflow[1].keys():
             if key in ['no_flow', 'total']:
                 continue
-            df_inflow = recurring_inflow[1][key][0]
+            # df_inflow = recurring_inflow[1][key][0]
+            df_inflow = recurring_inflow[1][key]
             df_inflow["date"] = df_inflow["date"].dt.strftime("%d %b %Y")
             json_df_inflow = df_inflow.to_dict(orient='records')
             inflow_json[key] = json_df_inflow
@@ -373,7 +375,8 @@ def outflow_json_analysis(recurring_outflow):
         for key in recurring_outflow[1].keys():
             if key in ['no_flow', 'total']:
                 continue
-            df_outflow = recurring_outflow[1][key][0]
+            # df_outflow = recurring_outflow[1][key][0]
+            df_outflow = recurring_outflow[1][key]
             df_outflow["date"] = df_outflow["date"].dt.strftime("%d %b %Y")
             json_df_outflow = df_outflow.to_dict(orient='records')
             outflow_json[key] = json_df_outflow
@@ -633,7 +636,7 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, content_typ
     bsa_json['Monthly Top5 Transactions'] = monthly_top5_json(df)  
     print("="*100 + f"Monthly top 5 generation, {time.time() - start_time:.2f} sec")
 
-    (recurring_inflow, recurring_outflow) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df, start_time)
+    (recurring_inflow, recurring_outflow) = metrics_recurring_inflow_outflow_v2.metrics_inflow_outflow_recurring_parent_func(df, start_time)
 
 
 
@@ -698,7 +701,7 @@ def send_bsa_json_app_cumulative(df_list, start_time, source_pdf, non_true_txn_k
     bsa_json["Daily balances"] = daily_balances_json(df) 
     bsa_json['Monthly Top5 Transactions'] = monthly_top5_json(df)   
 
-    (recurring_inflow, recurring_outflow) = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df, start_time)
+    (recurring_inflow, recurring_outflow) = metrics_recurring_inflow_outflow_v2.metrics_inflow_outflow_recurring_parent_func(df, start_time)
 
     bsa_json["Inflow Transactions"] = inflow_json_analysis(recurring_inflow)
     bsa_json["Outflow Transactions"] = outflow_json_analysis(recurring_outflow)
