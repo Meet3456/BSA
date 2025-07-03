@@ -7,7 +7,7 @@ def to_INR(x):
     try:
         return format_currency(x, 'GBP', locale='en_GB')
     except:
-        print('Error in converting currency to country\'s format', flush=True)
+        # print('Error in converting currency to country\'s format', flush=True)
         return None #create log
 
 def upi_atm_conflict(df):
@@ -17,7 +17,7 @@ def upi_atm_conflict(df):
             "category",
         ] = "UPI"
 
-        print("UPI and ATM conflict resolved")
+        # print("UPI and ATM conflict resolved")
         return df
 
     except:
