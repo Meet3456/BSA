@@ -293,7 +293,7 @@ def find_col_indices(result):
                     temp_col_indices[key] = temp_df.columns[value]
                 # print('Indices found from coordinates:\n', temp_col_indices)
             except:
-                print('Could not find column headers from coordinates. Copying from first page.', temp_col_indices)
+                # print('Could not find column headers from coordinates. Copying from first page.', temp_col_indices)
                 temp_col_indices = firstpage_col_indices.copy()
         try:
 #             display(temp_df) #df with (possibly) changed col indices
@@ -582,7 +582,7 @@ def amt_col_postprocess(df):
     #Creates 'debit' and 'credit' columns from 'amt' column, then drops the latter column
     perc_nan_amt = df['amt'].isna().mean()
     if perc_nan_amt > 0.9:
-        print('dropping amt col')
+        # print('dropping amt col')
         df = df.drop('amt', axis=1)
         return df
     
@@ -1014,7 +1014,7 @@ def generalised_postprocess(df, result=None):
     nan_ratio = df['balance'].isna().mean() > 0.7
     out_of_bounds = ((df['balance'] > 10**9) | (df['balance'] < -10**9)).any()
     if nan_ratio and out_of_bounds:
-        print('dropping')
+        # print('dropping')
         df = df.drop(columns=['balance'])
     # if df['balance'].isnull().mean() > 0.84:
     #     df = df.drop(columns=['balance'])
@@ -1033,7 +1033,7 @@ def generalised_postprocess(df, result=None):
     # display(df)
 
     if abs(df['date'].nunique() - df['balance'].nunique()) < 3:
-        print('date and balance are unique')
+        # print('date and balance are unique')
         df = compute_balance(df)
 
     df = swap_debit_credit(df)
@@ -1048,7 +1048,7 @@ def generalised_postprocess(df, result=None):
         # df, drop_dict_values = merge_multiline(df)
         # drop_dict['merged'] = drop_dict_values
     except Exception as e:
-        print('Error in multiline', flush=True)
+        # print('Error in multiline', flush=True)
         logger.warning('Error in merge multiline,', e)
         #Dropping nan balance rows
         nan_bal_indices = df[df.balance.isna()].index
