@@ -27,7 +27,7 @@ def preprocess_text(text):
     text = text.lower().strip()
     return text
 
-def metrics_recurring(df, transaction_type, start_time, min_threshold=-3, max_threshold=3, min_transactions=5, min_tran_for_keys=3):
+def metrics_recurring(df, transaction_type, start_time, for_excel=False, min_threshold=-3, max_threshold=3, min_transactions=5, min_tran_for_keys=3):
     try:
         df_filtered = df[df[transaction_type] > 0][["date", "particulars", transaction_type, "day", "month"]]
 
@@ -107,31 +107,32 @@ def metrics_recurring(df, transaction_type, start_time, min_threshold=-3, max_th
                 continue
             cluster_transactions[key] = df_group
 
-        for key, df_group_ in cluster_transactions.items():
-            df_group = df_group_.copy()
-            monthly_summary = df_group.groupby(pd.Grouper(key="date", freq="M"))
-            df_month_summary = round(monthly_summary.sum().reset_index(), 2)
-            df_month_summary["key"] = key
-            df_month_summary["date"] = df_month_summary.date.dt.strftime("%b %Y")
-            df_month_summary["Average"] = round(monthly_summary["amount"].mean().reset_index()["amount"].fillna(0), 2)
-            df_month_summary["No. of transactions"] = (monthly_summary["particulars"].count().reset_index()["particulars"])
+        if for_excel:
+            for key, df_group_ in cluster_transactions.items():
+                df_group = df_group_.copy()
+                monthly_summary = df_group.groupby(pd.Grouper(key="date", freq="M"))
+                df_month_summary = round(monthly_summary.sum().reset_index(), 2)
+                df_month_summary["key"] = key
+                df_month_summary["date"] = df_month_summary.date.dt.strftime("%b %Y")
+                df_month_summary["Average"] = round(monthly_summary["amount"].mean().reset_index()["amount"].fillna(0), 2)
+                df_month_summary["No. of transactions"] = (monthly_summary["particulars"].count().reset_index()["particulars"])
 
-            total_amount = df_month_summary["amount"].sum()
-            total_transactions = df_month_summary["No. of transactions"].sum()
-            average_amount = round(total_amount / total_transactions, 2)
+                total_amount = df_month_summary["amount"].sum()
+                total_transactions = df_month_summary["No. of transactions"].sum()
+                average_amount = round(total_amount / total_transactions, 2)
 
-            summary_row = ["Total", total_amount, key, average_amount, total_transactions]
-            df_month_summary.loc[len(df_month_summary)] = summary_row
+                summary_row = ["Total", total_amount, key, average_amount, total_transactions]
+                df_month_summary.loc[len(df_month_summary)] = summary_row
 
-            df_month_summary.rename(columns={"amount": "Total", "date": "Month"}, inplace=True)
-            df_month_summary = df_month_summary[["Month", "key", "Total", "Average", "No. of transactions"]]
-            df_month_summary["key"] = df_month_summary["key"].str.upper()
+                df_month_summary.rename(columns={"amount": "Total", "date": "Month"}, inplace=True)
+                df_month_summary = df_month_summary[["Month", "key", "Total", "Average", "No. of transactions"]]
+                df_month_summary["key"] = df_month_summary["key"].str.upper()
 
-            df_month_summary.loc[1:, 'key'] = ''    # df["key"] = df.key.mask(df.key.duplicated(), "")
-            df_month_summary = df_month_summary.T
-            df_month_summary.columns = df_month_summary.iloc[0]
-            df_month_summary = df_month_summary.reset_index().rename(columns={"index": "Month"})
-            cluster_summary[key] = df_month_summary
+                df_month_summary.loc[1:, 'key'] = ''    # df["key"] = df.key.mask(df.key.duplicated(), "")
+                df_month_summary = df_month_summary.T
+                df_month_summary.columns = df_month_summary.iloc[0]
+                df_month_summary = df_month_summary.reset_index().rename(columns={"index": "Month"})
+                cluster_summary[key] = df_month_summary
         
         print("Inflow, outflow, recurring credits, recurring debits computed successfully")
         return (cluster_results, cluster_transactions, cluster_summary)
@@ -153,9 +154,7 @@ def metrics_recurring(df, transaction_type, start_time, min_threshold=-3, max_th
         cluster_summary["no_flow_summary"] = f"There is no {transaction_type} summary for this bank statement"
         return (cluster_results, cluster_transactions, cluster_summary)
 
-def metrics_inflow_outflow_recurring_parent_func(df, start_time):
-
-    metric_inflow_recurring = metrics_recurring(df, "credit", start_time)
-    metric_outflow_recurring = metrics_recurring(df, "debit", start_time)
-
+def metrics_inflow_outflow_recurring_parent_func(df, start_time, for_excel=False):
+    metric_inflow_recurring = metrics_recurring(df, "credit", start_time, for_excel)
+    metric_outflow_recurring = metrics_recurring(df, "debit", start_time, for_excel)
     return metric_inflow_recurring, metric_outflow_recurring
