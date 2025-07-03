@@ -111,63 +111,6 @@ def get_year_month_days(df, result):
         end_date = df.date.max()  # + pd.Timedelta('1 day')
     return ("From " + start_date.strftime(format="%d %b %Y") + " to " + end_date.strftime(format="%d %b %Y"))
 
-def get_first_page(source_pdf_bytes, req_id):
-    if type(source_pdf_bytes) == str:  # For running in Jupyter
-        with open(source_pdf_bytes, "rb") as file:
-            source_pdf_bytes = file.read()
-
-    page1 = convert_from_bytes(source_pdf_bytes, first_page=1, last_page=1)[0]
-    page1.save(f"page1_{req_id}.pdf")
-    print("page1 saved")
-
-def azure_ocr_old(page1_pdf, content_type="application/pdf"):
-    """
-    Uses old OCR on page 1 of PDF. Used for bank name extraction
-    Returns two variables: docResults containing table structure. readResults containing text.
-    """
-
-    with open(page1_pdf, "rb") as file:
-        data_bytes = file.read()
-
-    headers = {
-        # Request headers
-        "Content-Type": content_type,
-        "Ocp-Apim-Subscription-Key": config.apim_key,
-    }
-
-    try:
-        resp = post(url=config.post_url, data=data_bytes, headers=headers)
-        if resp.status_code != 202:
-            print("POST analyze failed:\n%s" % resp.text)
-        else:
-            get_url = resp.headers["operation-location"]
-    except Exception as e:
-        print("POST analyze failed:\n%s" % str(e))
-
-    n_tries = 15
-    n_try = 0
-    wait_sec = 6
-    while n_try < n_tries:
-        try:
-            resp = get(url=get_url, headers={"Ocp-Apim-Subscription-Key": config.apim_key})
-            resp_json = json.loads(resp.text)
-            if resp.status_code != 200:
-                print("GET Layout results failed:\n")
-            status = resp_json["status"]
-            if status == "succeeded":
-                break
-            if status == "failed":
-                print("Layout Analysis failed:\n%s" % resp_json)
-            # Analysis still running. Wait and retry.
-            time.sleep(wait_sec)
-            n_try += 1
-        except Exception as e:
-            msg = "GET analyze results failed:\n%s" % str(e)
-            print(msg)
-
-    # print("resp_json", resp_json)
-    # return resp_json
-    return (resp_json["analyzeResult"]["pages"], resp_json["analyzeResult"]["tables"])
 
 def get_personal_details_from_openai(source_pdf_bytes, result, req_id, content_type="application/pdf"):
 
@@ -184,7 +127,7 @@ def get_personal_details_from_openai(source_pdf_bytes, result, req_id, content_t
     # os.remove(f"page1_{req_id}.pdf")
     text = ' '.join([x['content'] for x in read_results[0]['lines']])
 
-    print("Text extracted from page 1")
+    # print("Text extracted from page 1")
     return text
 
 def extract_information(text):
