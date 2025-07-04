@@ -8,20 +8,17 @@ import matplotlib
 matplotlib.use('Agg')
 from plotly.subplots import make_subplots
 import pandas as pd
-import random
 import seaborn as sns
 import time
 from datetime import datetime
 from dateutil import relativedelta
 from forecast import forecast_main
-from matplotlib import cm
 from openpyxl.chart import BarChart, Series, Reference
 from openpyxl.drawing.image import Image
 from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.styles import Alignment, Border, Font, NamedStyle, PatternFill, Side
 import plotly.graph_objects as go
-import plotly.express as px
-from rapidfuzz import process, fuzz
+from rapidfuzz import fuzz
 import re
 import shutil
 from scipy.stats import gaussian_kde

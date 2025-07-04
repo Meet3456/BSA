@@ -1,18 +1,13 @@
 import random
 import pandas as pd
-import matplotlib.pyplot as plt
-import numpy as np
-import seaborn as sns
 import os
 from prophet.plot import plot_plotly
 import logging
 from typing import Tuple, List, Dict, Any
 from plotly.subplots import make_subplots
 import plotly.graph_objects as go
-from matplotlib.patches import FancyArrowPatch
-from pandas.api.types import CategoricalDtype
 from prophet import Prophet
-from sklearn.metrics import mean_squared_error, mean_absolute_percentage_error
+from sklearn.metrics import mean_absolute_percentage_error
 
 # Set up logging
 # logging.basicConfig(

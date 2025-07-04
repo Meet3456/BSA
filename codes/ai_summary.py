@@ -2,7 +2,6 @@ import numpy as np
 import pandas as pd
 import openai
 import json
-import random
 import datetime
 import bse_openai
 import config

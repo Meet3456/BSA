@@ -8,7 +8,6 @@ import math
 import numpy as np
 import pandas as pd
 import traceback
-import time
 
 # Local module imports
 import analyzer_v7
@@ -17,7 +16,7 @@ import common_functions
 from excel import get_non_true_transactions
 import ai_summary
 import metrics_account_summary
-import metrics_recurring_inflow_outflow
+# import metrics_recurring_inflow_outflow
 import metrics_recurring_inflow_outflow_v2
 import metrics_overview
 import metrics_rules
@@ -607,7 +606,7 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, content_typ
 
     common_functions.upi_atm_conflict(df)
     log.success('Mild preprocessing in send_bsa_json_app( ) completed')
-    
+
     bsa_json = {}
 
     #AI Summary

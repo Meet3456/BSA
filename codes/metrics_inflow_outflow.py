@@ -1,4 +1,3 @@
-import numpy as np
 import pandas as pd
 import config_keywords
 from typing import List, Dict, Union

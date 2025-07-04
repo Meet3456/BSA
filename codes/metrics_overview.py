@@ -2,39 +2,6 @@ import numpy as np
 
 import common_functions
 
-# def get_cat_percents(df):
-#     #Calculates percentage values out of 100 for each category (UPI, ATM, IMPS, etc.)
-#     totals = {'credit': df['credit'].sum(),
-#               'debit': df['debit'].sum()}
-#     cat_dict = df.groupby(['category']).sum()[['debit','credit']].to_dict()
-    
-#     cat_percent_dict = {'debit':{},
-#                         'credit':{}}
-#     for key,value in cat_dict.items():
-#         for subkey, subvalue in value.items():
-#             if subvalue == 0:
-#                 continue
-#             cat_percent_dict[key][subkey] = round(subvalue/totals[key]*100,2)
-
-#     for x in cat_percent_dict:
-#         for key,value in cat_percent_dict[x].items():
-#             cat_percent_dict[x][key] = str(cat_percent_dict[x][key]) + '%'
-
-#     return cat_percent_dict
-
-
-# def metrics_for_others(df):
-#     #Groups all of the metrics together and outputs a dictionary
-#     cat_percent_dict = get_cat_percents(df)
-    
-
-#     summary_metrics_dict = {
-#         'cat_percent_credit': cat_percent_dict['credit'],
-#         'cat_percent_debit': cat_percent_dict['debit'],
-        
-#         }
-#     return summary_metrics_dict
-
 
 def get_income_percents(df):
     #percent_income_spent: (Sum of all Debits)/(Sum of all Credits)*100

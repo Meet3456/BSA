@@ -4,7 +4,6 @@ import re
 import traceback
 from collections import OrderedDict
 from nltk.corpus import stopwords
-import time
 
 nltk.download("punkt")
 nltk.download("stopwords")

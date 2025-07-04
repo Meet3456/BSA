@@ -1,14 +1,9 @@
-import json
 import openai
-import os
 import pandas as pd
 import re
-import time
 from dateparser import parse
-from datetime import datetime, timedelta
+from datetime import datetime
 from loguru import logger
-from pdf2image import convert_from_bytes
-from requests import get, post
 
 import config
 import standardizer

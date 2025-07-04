@@ -1,9 +1,7 @@
-import numpy as np
-import matplotlib.pyplot as plt
 import pandas as pd
 import json
 from loguru import logger
-from typing import Tuple, List, Dict, Any
+from typing import Tuple
 
 import plotly
 import plotly.graph_objects as go
@@ -11,7 +9,6 @@ import plotly.io as pio
 import plotly.express as px
 
 from prophet import Prophet
-from sklearn.metrics import mean_squared_error
 
 # Balance Forecast Graph
 def balance_forecast_graph(df: pd.DataFrame) -> str:
