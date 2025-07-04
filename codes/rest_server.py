@@ -59,7 +59,7 @@ MAX_FILE_SIZE_MB = 200  # Limit per PDF to 50MB
 MAX_PDF_COUNT = 30      # Maximum number of PDFs user can upload
 executor = ThreadPoolExecutor(max_workers=8)  # Optimized for performance
 
-callback_wh_url = "https://bsa.arya.ai/api/v1/receive-excel"
+callback_wh_url = "http://localhost:8080/api/v1/receive-excel"
 
 async def send_callback_http(callback_url, message):
     try:
