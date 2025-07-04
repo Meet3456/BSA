@@ -70,8 +70,10 @@ async def send_callback_http(callback_url, message):
 
 
 async def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
+    return
+    log = logger.bind(req_id=req_id)
     try:
-        print(f"Running Excel generation for request ID: {req_id}")
+        log.info("Running Excel generation for this request ID")
         result_cumulative_excel = excel_main_func_cumulative(
             df_list=df_list,
             source_pdf=source_pdf,
@@ -85,7 +87,7 @@ async def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, sou
             "type": "excel",
             "base64": result_cumulative_excel 
             }
-        print(f"Excel generation completed for request ID: {req_id}")
+        log.success("Excel generation completed for this request ID")
     except Exception as e:
         message = {
             "req_id": req_id,
@@ -123,10 +125,9 @@ def decode_bytes_in_obj(obj):
 def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date):
     """Process a single PDF synchronously."""
     log = logger.bind(req_id=request_id)
+    log.info("Processing PDF for this request ID")
     analyzer = Analyzer()
     try:
-        # print(f"Processing PDF for request ID: {request_id}")
-        log.info("Processing PDF for this request ID")
         # Create a dummy request to pass to analyzer.process.
         dummy_request = DummyRequest(
             req_id=request_id,
@@ -139,7 +140,6 @@ def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, 
             start_time = start_time
         )
         result = analyzer.process(dummy_request)  # Now gets the full report with success, error_message, etc.
-        # print(f"Processing completed for request ID: {request_id}")
         log.success("Processing completed for this request ID")
         # result = decode_bytes_in_obj(result)
         return {"request_id": request_id, "result": result}
@@ -150,8 +150,9 @@ def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, 
 @app.post('/api/v1/bank_analyzer')
 async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     """Handles the bank statement analysis request."""
+
+    config_logger.reset_test_timer()
     request_id = request_data.req_id
-    # print(f"{request_id} request received at {str(datetime.now())}")
     log = logger.bind(req_id=request_id)
     log.info(f'Request received at {str(datetime.now())}')
     
@@ -189,7 +190,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 pdf_paths.append(pdf_path)
                 all_pdfs_base64.append(pdf_base64)
                 log.info(f"PDF {i+1} saved and validated")
-                # print(f"PDF {i+1} saved and validated")
             except base64.binascii.Error:
                 print(f"Invalid base64 encoding for PDF {i+1}")
                 raise HTTPException(status_code=400, detail=f"Invalid base64 encoding for PDF {i+1}")
@@ -202,7 +202,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         loop = asyncio.get_running_loop()
         tasks = []
         start_time = time.time()
-        # print("="*100 + f"Start time: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(start_time))}")
         for i, doc_base64 in enumerate(all_pdfs_base64):
             # Create a unique internal request id for each PDF
             internal_request_id = f"{request_id}_{i}"
@@ -253,7 +252,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             result_ocr_list.append(result_ocr)
             final_results.append(item)
         
-        # print("All PDFs processed successfully")
         log.success('All PDFs processed successfully')
 
         if len(all_pdfs_base64) > 1 and len(pdf_paths) > 1:
@@ -298,7 +296,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         # Cleanup temporary PDF files
         try:
             shutil.rmtree(f"tmp_{request_id}")
-            # print(f"Deleted temporary folder: tmp_{request_id}")
             log.info(f"Deleted temporary folder: tmp_{request_id}")
         except Exception as cleanup_error:
             print(f"Failed to delete folder tmp_{request_id}: {cleanup_error}")
