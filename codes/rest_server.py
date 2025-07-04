@@ -257,7 +257,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             log.info("Processing for cumulative report")
             item_cumulative = {"req_id": f"{request_id}_{i+1}"}
             try:
-                result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0], request_id)
+                result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, result_ocr_list[0], final_results[0]["result"]["data"]["Basic Information"], request_id)
                 item_cumulative["result"] = {
                         "data": result_cumulative,
                         "success": True,

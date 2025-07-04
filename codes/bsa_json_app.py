@@ -685,7 +685,7 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, content_typ
     return {"sanitized_bsa_json": sanitized_bsa_json, "df": df, "source_pdf": source_pdf, "result_ocr": result_ocr}
 
 
-def send_bsa_json_app_cumulative(df_list, start_time, source_pdf, non_true_txn_keywords, result, req_id=""):
+def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, result, basic_info, req_id=""):
     # Function for generating cumulative report from all individual reports
 
     log = logger.bind(req_id=req_id)
@@ -713,7 +713,7 @@ def send_bsa_json_app_cumulative(df_list, start_time, source_pdf, non_true_txn_k
     bsa_json['raw_ocr_text'] = ocr_response
     
     # Table info
-    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result, source_pdf, req_id)
+    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(df, result, basic_info)
     bsa_json["AI Summary"] = summary_text
     bsa_json["Account Summary"] = format_return_values(account_summary_json(df, df_non_true_txns))    
     bsa_json["Transaction Summary"] = transaction_summary_json(df)  

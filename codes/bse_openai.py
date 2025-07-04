@@ -288,3 +288,33 @@ def bse_app_extract_all_json(df, result, source_pdf_bytes, req_id, content_type=
 
     # logger.info("Basic bank details extracted successfully")
     return bse_extracted_fields
+
+def bse_app_extract_all_json_cumulative(df, result, basic_info):
+    """
+    The extracted fields with the None type are specefically for the json format.
+    """
+    temp_date_str = get_year_month_days(df,result)
+    temp_date_str = temp_date_str.replace('From', '')
+    start_date, end_date = [pd.to_datetime(x.strip()) for x in temp_date_str.split('to')]
+
+    bse_extracted_fields = {}
+    try:
+        bse_extracted_fields["Account Holder's Name"] = basic_info["Account Holder's Name"]
+    except:
+        bse_extracted_fields["Account Holder's Name"] = None
+    try:
+        bse_extracted_fields["Account Number"] = basic_info["Account Number"]
+    except:
+        bse_extracted_fields["Account Number"] = None
+    try:
+        bse_extracted_fields["Bank Name"] = basic_info["Bank Name"]
+    except:
+        bse_extracted_fields["Bank Name"] = None
+
+    bank_name = bse_extracted_fields["Bank Name"]
+    bse_extracted_fields["ifsCode"] = get_ifsc_code(result=result, bank_name=bank_name)
+    bse_extracted_fields["Statement Start"] = start_date.strftime(format="%d %b %Y")
+    bse_extracted_fields["Statement End"] = end_date.strftime(format="%d %b %Y")
+
+    # logger.info("Basic bank details for cumulative response extracted successfully")
+    return bse_extracted_fields
