@@ -702,7 +702,7 @@ def get_gpt_response(df: pd.DataFrame, result: Any) -> str:
         last_fullstop_idx = summary_from_openai.rfind(".")
         summary_from_openai = summary_from_openai[0 : last_fullstop_idx + 1]
 
-        print("OpenAI summary generated successfully")
+        # print("OpenAI summary generated successfully")
         return summary_from_openai
     except openai.error.InvalidRequestError as e:
         print(f"Error: {e}")

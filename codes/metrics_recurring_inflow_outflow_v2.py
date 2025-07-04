@@ -134,7 +134,7 @@ def metrics_recurring(df, transaction_type, start_time, for_excel=False, min_thr
                 df_month_summary = df_month_summary.reset_index().rename(columns={"index": "Month"})
                 cluster_summary[key] = df_month_summary
         
-        print("Inflow, outflow, recurring credits, recurring debits computed successfully")
+        # print("Inflow, outflow, recurring credits, recurring debits computed successfully")
         return (cluster_results, cluster_transactions, cluster_summary)
     except Exception as e:
         print(f"Error in computing inflow, outflow, recurring credits, recurring debits: {e}")

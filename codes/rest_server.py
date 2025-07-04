@@ -15,6 +15,8 @@ from PyPDF2 import  PdfReader
 from typing import List, Optional
 from concurrent.futures import ThreadPoolExecutor
 import requests
+import config_logger
+from loguru import logger
 from bsa_json_app import send_bsa_json_app_cumulative
 from excel import excel_main_func_cumulative
 
@@ -120,9 +122,11 @@ def decode_bytes_in_obj(obj):
 
 def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date):
     """Process a single PDF synchronously."""
+    log = logger.bind(req_id=request_id)
     analyzer = Analyzer()
     try:
-        print(f"Processing PDF for request ID: {request_id}")
+        # print(f"Processing PDF for request ID: {request_id}")
+        log.info("Processing PDF for this request ID")
         # Create a dummy request to pass to analyzer.process.
         dummy_request = DummyRequest(
             req_id=request_id,
@@ -135,7 +139,8 @@ def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, 
             start_time = start_time
         )
         result = analyzer.process(dummy_request)  # Now gets the full report with success, error_message, etc.
-        print(f"Processing completed for request ID: {request_id}")
+        # print(f"Processing completed for request ID: {request_id}")
+        log.success("Processing completed for this request ID")
         # result = decode_bytes_in_obj(result)
         return {"request_id": request_id, "result": result}
     except Exception as e:
@@ -146,7 +151,9 @@ def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, 
 async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     """Handles the bank statement analysis request."""
     request_id = request_data.req_id
-    print(f"{request_id} request received at {str(datetime.now())}")
+    # print(f"{request_id} request received at {str(datetime.now())}")
+    log = logger.bind(req_id=request_id)
+    log.info(f'Request received at {str(datetime.now())}')
     
     # Validate input
     if not request_data.docs_base64:
@@ -181,7 +188,8 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 # Add to lists only after successful validation
                 pdf_paths.append(pdf_path)
                 all_pdfs_base64.append(pdf_base64)
-                print(f"PDF {i+1} saved and validated")
+                log.info(f"PDF {i+1} saved and validated")
+                # print(f"PDF {i+1} saved and validated")
             except base64.binascii.Error:
                 print(f"Invalid base64 encoding for PDF {i+1}")
                 raise HTTPException(status_code=400, detail=f"Invalid base64 encoding for PDF {i+1}")
@@ -194,7 +202,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         loop = asyncio.get_running_loop()
         tasks = []
         start_time = time.time()
-        print("="*100 + f"Start time: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(start_time))}")
+        # print("="*100 + f"Start time: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(start_time))}")
         for i, doc_base64 in enumerate(all_pdfs_base64):
             # Create a unique internal request id for each PDF
             internal_request_id = f"{request_id}_{i}"
@@ -245,10 +253,11 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             result_ocr_list.append(result_ocr)
             final_results.append(item)
         
-        print("All PDFs processed successfully")
+        # print("All PDFs processed successfully")
+        log.success('All PDFs processed successfully')
 
         if len(all_pdfs_base64) > 1 and len(pdf_paths) > 1:
-            print("Processing for cumulative report")
+            log.info("Processing for cumulative report")
             item_cumulative = {"req_id": f"{request_id}_{i+1}"}
             try:
                 result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0], request_id)
@@ -258,7 +267,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                         "error_message": ""
                     }
                 
-                print("Cumulative report generated successfully")
+                log.success("Cumulative report generated successfully")
             except Exception as e:
                 print(f"Error in cumulative processing: {e}")
                 traceback.print_exc()
@@ -289,6 +298,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         # Cleanup temporary PDF files
         try:
             shutil.rmtree(f"tmp_{request_id}")
-            print(f"Deleted temporary folder: tmp_{request_id}")
+            # print(f"Deleted temporary folder: tmp_{request_id}")
+            log.info(f"Deleted temporary folder: tmp_{request_id}")
         except Exception as cleanup_error:
             print(f"Failed to delete folder tmp_{request_id}: {cleanup_error}")

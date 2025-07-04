@@ -15,7 +15,7 @@ from sklearn.metrics import mean_squared_error
 
 # Balance Forecast Graph
 def balance_forecast_graph(df: pd.DataFrame) -> str:
-    logger.info("Starting balance forecast")
+    # logger.info("Starting balance forecast")
     if len(df) < 5:
         logger.warning("Number of transactions are too few. Forecasting not performed.")
         return json.dumps({"error": "Number of transactions are too few. Forecasting not performed."})
@@ -84,7 +84,7 @@ def balance_forecast_graph(df: pd.DataFrame) -> str:
         fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(color="#F66868", symbol="square"), showlegend=True, name=f"Final Forecasted Balance: {final_forecast_balance:.2f}"))
 
         forecast_json = pio.to_json(fig)
-        logger.info("Balance forecast graphs completed successfully")
+        # logger.info("Balance forecast graphs completed successfully")
         return forecast_json
 
     except Exception as e:
@@ -310,7 +310,7 @@ def balance_trends_graph(df):
 
         plots_json['violin_plot'] = json.dumps(fig_violin, cls=plotly.utils.PlotlyJSONEncoder)
 
-        logger.info("Balance trends graphs completed successfully")
+        # logger.info("Balance trends graphs completed successfully")
         return plots_json
 
     except Exception as e:
@@ -534,7 +534,7 @@ def transaction_summary_graph(df):
         json_count = fig_count.to_json()
 
         # Return all three JSON graphs
-        logger.info("Transaction summary graphs completed successfully")
+        # log.info("Transaction summary graphs completed successfully")
         return {
             "stacked_bar": json_bar, 
             "pie_chart": json_pie,

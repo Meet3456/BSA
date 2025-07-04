@@ -2,15 +2,13 @@ import datetime
 import numpy as np
 import pandas as pd
 import traceback
-from azure.core.credentials import AzureKeyCredential
-from azure.ai.formrecognizer import DocumentAnalysisClient
 from dateparser import parse
 from dateutil.relativedelta import relativedelta
 from dateutil import parser
 from dateutil.parser import ParserError
-from loguru import logger
 from requests import get, post
-# import bse_openai
+import config_logger
+from loguru import logger
 import config
 import standardizer_cols
 import re
@@ -1158,18 +1156,21 @@ def get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict):
     return drop_df
 
 
-def standardize(source, get_dropped_df=False):
+def standardize(source, req_id="", get_dropped_df=False):
 
+
+    log = logger.bind(req_id=req_id)
     result = azure_ocr_new_africa(source) # Commenting out for testing
     # with open("result_600_pages.json", "r") as f:
     #     result = json.load(f)
-    logger.success('New OCR read complete')
+    log.success('New OCR read complete')
+    
     df, raw_df, initial_dropped_df = find_col_indices(result)
-    logger.success('Dataframe created with the required cols')
+    log.success('Dataframe created with the required cols')
     impute_nan_particulars(df, raw_df)
     df, drop_dict = generalised_postprocess(df, result)
-    logger.success('Postprocessing done, standardized df obtained')
-
+    log.success('Generalised postprocess complete, standardized df obtained')
+    
     if get_dropped_df:
         drop_df = get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict)
         return df, drop_df, result

@@ -291,5 +291,5 @@ def bse_app_extract_all_json(df, result, source_pdf_bytes, req_id, content_type=
     bse_extracted_fields["Statement Start"] = start_date.strftime(format="%d %b %Y")
     bse_extracted_fields["Statement End"] = end_date.strftime(format="%d %b %Y")
 
-    logger.info("Basic bank details extracted successfully")
+    # logger.info("Basic bank details extracted successfully")
     return bse_extracted_fields

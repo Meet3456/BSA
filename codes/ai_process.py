@@ -18,6 +18,8 @@ from report import *
 from excel import excel_main_func
 from bsa_json_combined import send_bsa_json_combined
 from bsa_json_app import send_bsa_json_app
+import config_logger
+from loguru import logger
 
 class Analyzer:
     def __init__(self):
@@ -66,6 +68,8 @@ class Analyzer:
             return png_bytes
 
     def process(self, request_data):
+        log = logger.bind(req_id=request_data.req_id)
+        log.info('Inside AI Process')
         try:
             result = {}
             result["data"] = ""
@@ -102,14 +106,17 @@ class Analyzer:
                         non_true_txn_keywords.extend(['REFUND', 'DIVIDEND', 'INTEREST'])
                         # non_true_txn_keywords.extend(['REFUND'])
                         if return_type == 'pdf':
+                            log.info("'pdf' return type detected. Entering create_pdf_report( )")
                             result['data'] = create_pdf_report(doc_bytes,content_type,req_id,start_date, end_date)
-                            print("Extraction Done ")
                         elif return_type == 'json':
+                            log.info("'json' return type detected. Entering send_bsa_json_combined( )")
                             result['data'] = send_bsa_json_combined(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                         elif return_type == 'excel':
+                            log.info("'excel' return type detected. Entering excel_main_func( )")
                             result['data'] = excel_main_func(doc_bytes, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                         elif return_type == 'json_app':
                             # Adding dataframe, pdf bytes, ocr response to the result for generating cumulative report
+                            log.info("'json_app' return type detected. Entering send_bsa_json_app( )")
                             result_app = send_bsa_json_app(doc_bytes, start_time, non_true_txn_keywords, content_type,req_id,start_date, end_date)
                             result['data'] = result_app['sanitized_bsa_json']
                             result['df'] = result_app['df']
@@ -142,6 +149,7 @@ class Analyzer:
             result["success"] = FLAG
             result["error_message"] = error_message
 #                 result["doc_type"] = content_type
+            log.success('AI Process Completed')
             return result
 
         except Exception as e:
