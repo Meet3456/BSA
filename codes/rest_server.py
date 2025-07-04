@@ -70,7 +70,6 @@ async def send_callback_http(callback_url, message):
 
 
 async def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
-    return
     log = logger.bind(req_id=req_id)
     try:
         log.info("Running Excel generation for this request ID")
