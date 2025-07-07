@@ -61,14 +61,6 @@ executor = ThreadPoolExecutor(max_workers=8)  # Optimized for performance
 
 callback_wh_url = "http://localhost:8080/api/v1/receive-excel"
 
-async def send_callback_http(callback_url, message):
-    try:
-        response = requests.post(callback_url, json=message)
-        print(f"HTTP webhook sent. Status code: {response.status_code}")
-    except Exception as e:
-        print(f"Webhook error: {e}")
-
-
 async def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
     log = logger.bind(req_id=req_id)
     try:
@@ -95,12 +87,9 @@ async def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, sou
         }
 
     try:
-        loop = asyncio.get_event_loop()
-        if loop.is_running():
-            asyncio.create_task(send_callback_http(callback_wh_url, message))
-        else:
-            loop.run_until_complete(send_callback_http(callback_wh_url, message))
-		
+        # Plain synchronous HTTP call in background thread
+        requests.post(callback_wh_url, json=message)
+        log.success(f"Webhook sent for request ID: {req_id}")
     except Exception as e:
         traceback.print_exc()
         print(f"Failed to send Excel result to {callback_wh_url}: {e}")
