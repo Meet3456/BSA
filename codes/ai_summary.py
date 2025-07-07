@@ -675,12 +675,6 @@ def get_gpt_response(df, statement_start, statement_end):
     ai_json = create_ai_json(df, statement_start, statement_end)
     gpt_prompt = create_gpt_prompt(ai_json)
 
-    openai.api_key = config.openapi_key
-    openai.api_base = "https://arya-openai.openai.azure.com/"
-    openai.api_type = "azure"
-    openai.api_version = "2024-02-01"
-    deployment_name = "model_001"
-
     try:
         response = openai.Completion.create(
             engine="model_002",

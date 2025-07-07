@@ -109,13 +109,6 @@ def get_year_month_days(df, result):
 
 def get_personal_details_from_openai(source_pdf_bytes, result, req_id, content_type="application/pdf"):
 
-    openai.api_key = config.openapi_key
-    openai.api_base = "https://arya-openai.openai.azure.com/"
-    openai.api_type = "azure"
-    # openai.api_version = "2022-12-01"
-    openai.api_version = "2024-02-01"
-    # deployment_name = "model_001"
-
     # get_first_page(source_pdf_bytes, req_id)
     # read_results, doc_results = azure_ocr_old(f"page1_{req_id}.pdf", content_type)
     read_results = result['analyzeResult']['pages']

@@ -3,6 +3,7 @@ import config_logger
 from loguru import logger
 import metrics_recurring_inflow_outflow
 import standardizer
+import setup_openai
 
 
 def trim_df_with_dates(df, start_date='', end_date=''):
