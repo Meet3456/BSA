@@ -44,18 +44,19 @@ def transaction_summary_json(df: pd.DataFrame) -> Union[List[float], List[str]]:
         Union[List[float], List[str]]: A list of monthly debit to credit ratios or error messages.
     """
     try:
-        sum_df = df.groupby("g_month_plus_year").sum()
-        columns = pd.to_datetime(df.g_month_plus_year.unique())
-        ratios = []
-
-        for col in columns:
-            debit_amount = sum_df.loc[col, "debit"]
-            credit_amount = sum_df.loc[col, "credit"]
-            debit_credit_ratio = (
-                debit_amount / credit_amount if credit_amount != 0 else float("inf")
-            )
-            ratios.append(round(debit_credit_ratio, 2))
-        return ratios
+        # Group by month and sum debit/credit in one operation
+        sum_df = df.groupby("g_month_plus_year")[["debit", "credit"]].sum()
+        
+        # Calculate ratios vectorized using numpy operations
+        debit_vals = sum_df["debit"].values
+        credit_vals = sum_df["credit"].values
+        
+        # Calculate ratios, handling division by zero
+        ratios = np.divide(debit_vals, credit_vals, out=np.full_like(debit_vals, np.inf), where=credit_vals!=0)
+        
+        # Round all values at once
+        return np.round(ratios, 2).tolist()
+        
     except Exception as e:
         return ["Error: " + str(e)]
 
@@ -151,7 +152,7 @@ def get_metrics_for_balance(df: pd.DataFrame) -> str:
 # ---------------------------------------------------- Incomes/ Inflows ----------------------------------------------------
 
 
-def inflow_json_analysis(df: pd.DataFrame) -> Dict[str, Any]:
+def inflow_json_analysis(inflow):
     """
     Generate a JSON representation of inflow data.
 
@@ -161,9 +162,6 @@ def inflow_json_analysis(df: pd.DataFrame) -> Dict[str, Any]:
     Returns:
         Dict[str, Any]: A dictionary containing inflow data.
     """
-    inflow, outflow = (
-        metrics_inflow_outflow.metrics_inflow_outflow_analysis_parent_func(df)
-    )
     inflow_json = {}
 
     try:
@@ -207,7 +205,7 @@ def inflow_json_analysis(df: pd.DataFrame) -> Dict[str, Any]:
     return inflow_json
 
 
-def outflow_json_analysis(df: pd.DataFrame) -> Dict[str, Any]:
+def outflow_json_analysis(outflow):
     """
     Generate a JSON representation of outflow data.
 
@@ -217,9 +215,6 @@ def outflow_json_analysis(df: pd.DataFrame) -> Dict[str, Any]:
     Returns:
         Dict[str, Any]: A dictionary containing outflow data.
     """
-    inflow, outflow = (
-        metrics_inflow_outflow.metrics_inflow_outflow_analysis_parent_func(df)
-    )
     outflow_json = {}
 
     try:
@@ -598,17 +593,17 @@ def limit_json_size(json_data: Dict[str, Any], max_chars: int = 50000) -> Dict[s
             return None, 0
 
 
-def summarize_inflows(df: pd.DataFrame) -> Dict[str, float]:
-    inflows = inflow_json_analysis(df)
+def summarize_inflows(inflow):
+    inflows = inflow_json_analysis(inflow)
     return {k: sum(v.values()) for k, v in inflows.items()}
 
 
-def summarize_outflows(df: pd.DataFrame) -> Dict[str, float]:
-    outflows = outflow_json_analysis(df)
+def summarize_outflows(outflow):
+    outflows = outflow_json_analysis(outflow)
     return {k: sum(v["amount"] for v in v["Transactions"]) for k, v in outflows.items()}
 
 
-def create_ai_json(df: pd.DataFrame, result: Any) -> Dict[str, Any]:
+def create_ai_json(df, statement_start, statement_end) -> Dict[str, Any]:
     """
     Create a JSON representation of the AI analysis results.
 
@@ -620,13 +615,13 @@ def create_ai_json(df: pd.DataFrame, result: Any) -> Dict[str, Any]:
         Dict[str, Any]: A dictionary containing AI analysis results.
     """
     bsa_ai_json = {}
-    bsa_ai_json["statement period"] = bse_openai.get_year_month_days(df, result)
+    bsa_ai_json["statement period"] = "From " + statement_start + " to " + statement_end
     bsa_ai_json["monthly debit to credit ratio"] = transaction_summary_json(df)
     bsa_ai_json["percentage change of balance per month"] = get_metrics_for_balance(df)
-    bsa_ai_json["inflows"] = summarize_inflows(df)
-    bsa_ai_json["outflows"] = summarize_outflows(df)
+    inflow, outflow = metrics_inflow_outflow.metrics_inflow_outflow_analysis_parent_func(df)
+    bsa_ai_json["inflows"] = summarize_inflows(inflow)
+    bsa_ai_json["outflows"] = summarize_outflows(outflow)
     bsa_ai_json["average monthly balance"] = average_monthly_balance_json(df)
-    _, proportion_saved = calculate_monthly_savings_proportion(df)
     bsa_ai_json["overdraft days"] = detect_overdraft_days(df)
     (
         bsa_ai_json["no of times balance was more than 2 standard deviations less"],
@@ -645,10 +640,10 @@ def create_ai_json(df: pd.DataFrame, result: Any) -> Dict[str, Any]:
         del bsa_ai_json["overdraft days"]
     # Apply size limit to the resulting JSON
 
-    limited_json = limit_json_size(
-        bsa_ai_json, max_chars=50000
-    )  # Adjust max_chars as needed
-    return limited_json
+    # limited_json = limit_json_size(
+    #     bsa_ai_json, max_chars=50000
+    # )  # Adjust max_chars as needed
+    return bsa_ai_json
 
 
 def create_gpt_prompt(json_data: Dict[str, Any]) -> str:
@@ -666,7 +661,7 @@ def create_gpt_prompt(json_data: Dict[str, Any]) -> str:
     return gpt_prompt
 
 
-def get_gpt_response(df: pd.DataFrame, result: Any) -> str:
+def get_gpt_response(df, statement_start, statement_end):
     """
     Get a response from the GPT model based on the given transaction data and AI analysis results.
 
@@ -677,7 +672,7 @@ def get_gpt_response(df: pd.DataFrame, result: Any) -> str:
     Returns:
         str: A response from the GPT model.
     """
-    ai_json = create_ai_json(df, result)
+    ai_json = create_ai_json(df, statement_start, statement_end)
     gpt_prompt = create_gpt_prompt(ai_json)
 
     openai.api_key = config.openapi_key

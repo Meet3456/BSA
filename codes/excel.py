@@ -2312,7 +2312,7 @@ def excel_parent_func(
 
     
     # Initialize API call for summary text
-    ai_summary_string = ai_summary.get_gpt_response(df, result)
+    ai_summary_string = ai_summary.get_gpt_response(df, fromDate, toDate)
     summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
     summary_text = "\n\n".join(
         f"• {segment.strip()}." for segment in summary_segments if segment.strip()

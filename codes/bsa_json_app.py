@@ -602,12 +602,9 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, content_typ
 
     bsa_json = {}
 
-    #AI Summary
-    ai_summary_string = ai_summary.get_gpt_response(df, result_ocr)
-    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
-    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
-    bsa_json["AI Summary"] = summary_text
-    log.success('AI summary generation complete')
+    #Basic Information
+    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result_ocr, source_pdf, req_id)
+    log.success('Basic Information extraction using openai complete')
 
     #Non True Transactions Generation
     df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
@@ -619,9 +616,12 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, content_typ
     ocr_response = result_ocr['analyzeResult']['content']
     bsa_json['raw_ocr_text'] = ocr_response
     
-    #Basic Information
-    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result_ocr, source_pdf, req_id)
-    log.success('Basic Information extraction using openai complete')
+    #AI Summary
+    ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"], bsa_json["Basic Information"]["Statement End"])
+    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
+    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
+    bsa_json["AI Summary"] = summary_text
+    log.success('AI summary generation complete')
 
     #Account Summary
     bsa_json["Account Summary"] = format_return_values(account_summary_json(df, df_non_true_txns))    
@@ -692,10 +692,6 @@ def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, res
 
     bsa_json = {}
 
-    ai_summary_string = ai_summary.get_gpt_response(df, result)
-    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
-    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
-
     df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
     # print("df_non_true_txns: ", df_non_true_txns)
 
@@ -707,7 +703,12 @@ def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, res
     
     # Table info
     bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(df, result, basic_info)
+
+    ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"], bsa_json["Basic Information"]["Statement End"])
+    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
+    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
     bsa_json["AI Summary"] = summary_text
+
     bsa_json["Account Summary"] = format_return_values(account_summary_json(df, df_non_true_txns))    
     bsa_json["Transaction Summary"] = transaction_summary_json(df)  
     bsa_json["Balance Trends"] = balance_trends_json(df)    
