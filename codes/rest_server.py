@@ -61,7 +61,7 @@ executor = ThreadPoolExecutor(max_workers=8)  # Optimized for performance
 
 callback_wh_url = "http://localhost:8080/api/v1/receive-excel"
 
-async def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
+def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
     log = logger.bind(req_id=req_id)
     try:
         log.info("Running Excel generation for this request ID")
