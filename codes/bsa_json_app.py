@@ -16,10 +16,9 @@ import common_functions
 from excel import get_non_true_transactions
 import ai_summary
 import metrics_account_summary
-# import metrics_recurring_inflow_outflow
 import metrics_recurring_inflow_outflow_v2
 import metrics_overview
-import metrics_rules
+import metrics_rules_v2
 import bsa_json_app_graph
 
 pd.set_option('display.max_columns', None)
@@ -470,20 +469,14 @@ def recurring_debits_json(recurring_outflow):
     except Exception as e:
         logger.error(f"Error generating recurring debit JSON analysis: {str(e)}")
         return {}
-
+    
 def fraud_json_analysis(df):
     try:
-        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
-
-        (metrics_rules_unlikely, metrics_rules_calviolations, metrics_rules_rbiviolations,) = metrics_rules.metrics_rules_parent_func(df)
-        all_metrics = {**metrics_rules_unlikely, **metrics_rules_calviolations, **metrics_rules_rbiviolations,}
-
-        if all_metrics['Immediate Large Withdrawal Post Payday'][2]:
-            all_metrics['Immediate Large Withdrawal Post Payday'][2] = pd.DataFrame(all_metrics['Immediate Large Withdrawal Post Payday'][2])
+        all_metrics = metrics_rules_v2.metrics_rules_parent_func(df)
 
         fraud_json = {}
         for name, data in all_metrics.items():
-            if data[0] == 'Detected' and isinstance(data[2], pd.DataFrame):
+            if data[0] == 'Detected':
                 df_fraud = data[2]
                 df_fraud["date"] = df_fraud["date"].dt.strftime("%d %b %Y")
                 json_df_fraud = df_fraud.to_dict(orient='records')
