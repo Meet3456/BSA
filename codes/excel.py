@@ -104,19 +104,11 @@ def get_statement_duration(statement_start: str, statement_end: str) -> str:
     return statement_duration
     
 def get_non_true_transactions(df, non_true_txn_keywords):
-
     df_sheet = df.copy()
-    df_sheet = df_sheet[
-        ["date", "particulars", "debit", "credit", "balance"]
-    ]
-
-    df_sheet[["matched_company", "similarity_score"]] = df_sheet["particulars"].apply(lambda x: pd.Series(find_similar_particulars(x, non_true_txn_keywords))
-)
+    df_sheet = df_sheet[["date", "particulars", "debit", "credit", "balance"]]
+    df_sheet[["matched_company", "similarity_score"]] = df_sheet["particulars"].apply(lambda x: pd.Series(find_similar_particulars(x, non_true_txn_keywords)))
     df_filtered = df_sheet[df_sheet["matched_company"].notna()]
-
     df_filtered = df_filtered[df_filtered['credit'].notna()]   
-
-    # print("Non true transactions generated successfully")
     return df_filtered
 
 def account_summary_excel(
@@ -350,35 +342,25 @@ def normalize_text(text):
 def find_similar_particulars(particular, company_names, threshold=65):
     normalized_particular = normalize_text(particular)
     normalized_companies = [normalize_text(name) for name in company_names]
-    
-    # Add more stringent initial checks
-    # Calculate token sets for better comparison
+
     best_match = None
     best_score = 0
     
     for company in normalized_companies:
-        # Use token_set_ratio which is better for handling word order and partial matches
         token_score = fuzz.token_set_ratio(normalized_particular, company)
-        # Use partial_ratio to ensure there's substantial content overlap
         partial_score = fuzz.partial_ratio(normalized_particular, company)
-        # Use ratio for strict character-by-character comparison
         ratio_score = fuzz.ratio(normalized_particular, company)
         
-        # Take a weighted average that emphasizes exact matching
         score = (token_score * 0.3) + (partial_score * 0.3) + (ratio_score * 0.4)
         
         if score > best_score:
             best_score = score
             best_match = company
 
-        # print("best_score: ", best_score)
-        # print("best_match: ", best_match)
-            
-    # Apply an additional check for minimum string length overlap
     if best_match:
         common_words = set(normalized_particular.split()) & set(best_match.split())
-        if len(common_words) < 1:  # Require at least one common word
-            best_score = best_score * 0.5  # Penalize matches with no common words
+        if len(common_words) < 1:
+            best_score = best_score * 0.5
     
     return (best_match, round(best_score, 2)) if best_score >= threshold else (None, None)
 

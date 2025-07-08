@@ -107,15 +107,9 @@ def get_year_month_days(df, result):
     return ("From " + start_date.strftime(format="%d %b %Y") + " to " + end_date.strftime(format="%d %b %Y"))
 
 
-def get_personal_details_from_openai(source_pdf_bytes, result, req_id, content_type="application/pdf"):
-
-    # get_first_page(source_pdf_bytes, req_id)
-    # read_results, doc_results = azure_ocr_old(f"page1_{req_id}.pdf", content_type)
+def get_personal_details_from_openai(result):
     read_results = result['analyzeResult']['pages']
-    # os.remove(f"page1_{req_id}.pdf")
     text = ' '.join([x['content'] for x in read_results[0]['lines']])
-
-    # print("Text extracted from page 1")
     return text
 
 def extract_information(text):
@@ -169,51 +163,9 @@ def extract_information(text):
                 results[attr] = value
 
     return results
-
-def get_ifsc_code(result, bank_name):
-    try:
-        # Define regular expression pattern to get ifsc code
-        check1 = re.compile(r"(?i)\bIFSC\s*:?\s*\b[A-Z]{4}0[A-Z0-9]{6}\b")
-        check2 = re.compile(r"(?i)\bIFSC Code\s*:?\s*\b[A-Z]{4}0[A-Z0-9]{6}\b")
-        check3 = re.compile(r"(?i)\bIFS Code\s*:?\s*\b[A-Z]{4}0[A-Z0-9]{6}\b")
-        check4 = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b")
-        match = check1.search(result.content, re.DOTALL)
-        if match:
-            return match.group()[-11:]
-        match = check2.search(result.content, re.DOTALL)
-        if match:
-            return match.group()[-11:]
-        match = check3.search(result.content, re.DOTALL)
-        if match:
-            return match.group()[-11:]
-        match = check4.search(result.content)
-        if match and bank_name is not None:
-            if "axis" in bank_name and match.group().startswith("UTIB"):
-                return match.group()
-            elif "bank of maharashtra" in bank_name and match.group().startswith(
-                "MAHB"
-            ):
-                return match.group()
-            elif "indusind" in bank_name and match.group().startswith("INDB"):
-                return match.group()
-            elif "sbi" in bank_name and match.group().startswith("SBIN"):
-                return match.group()
-            elif "punjab national bank" in bank_name and match.group().startswith(
-                "PUNB"
-            ):
-                return match.group()
-            elif match.group()[1].lower() == bank_name[1].lower():
-                return match.group()
-        elif match and bank_name is None:
-            return match.group()
-        return None
-    except:
-        return None
     
 def bse_extract_all(df, result, source_pdf_bytes, req_id, content_type="application/pdf"):
-
-    
-    text = get_personal_details_from_openai(source_pdf_bytes, result, req_id, content_type)
+    text = get_personal_details_from_openai(result)
     personal_details = extract_information(text)
 
     bse_extracted_fields = {}
@@ -240,11 +192,9 @@ def bse_extract_all(df, result, source_pdf_bytes, req_id, content_type="applicat
         bse_extracted_fields["bank_name"] = None
         bse_extracted_fields["customer_address"] = None
     bse_extracted_fields["statement_period"] = get_year_month_days(df, result)
-    bank_name = bse_extracted_fields["bank_name"]
-    bse_extracted_fields["ifsc_code"] = get_ifsc_code(result=result, bank_name=bank_name)
     return bse_extracted_fields
 
-def bse_app_extract_all_json(df, result, source_pdf_bytes, req_id, content_type="application/pdf"):
+def bse_app_extract_all_json(df, result):
     """
     The extracted fields with the None type are specefically for the json format.
     """
@@ -252,7 +202,7 @@ def bse_app_extract_all_json(df, result, source_pdf_bytes, req_id, content_type=
     temp_date_str = temp_date_str.replace('From', '')
     start_date, end_date = [pd.to_datetime(x.strip()) for x in temp_date_str.split('to')]
     
-    text = get_personal_details_from_openai(source_pdf_bytes, result, req_id, content_type)
+    text = get_personal_details_from_openai(result)
     personal_details = extract_information(text)
 
     bse_extracted_fields = {}
@@ -274,8 +224,6 @@ def bse_app_extract_all_json(df, result, source_pdf_bytes, req_id, content_type=
         bse_extracted_fields["Account Number"] = None
         bse_extracted_fields["Bank Name"] = None
         
-    bank_name = bse_extracted_fields["Bank Name"]
-    bse_extracted_fields["ifsCode"] = get_ifsc_code(result=result, bank_name=bank_name)
     bse_extracted_fields["Statement Start"] = start_date.strftime(format="%d %b %Y")
     bse_extracted_fields["Statement End"] = end_date.strftime(format="%d %b %Y")
 
@@ -304,8 +252,6 @@ def bse_app_extract_all_json_cumulative(df, result, basic_info):
     except:
         bse_extracted_fields["Bank Name"] = None
 
-    bank_name = bse_extracted_fields["Bank Name"]
-    bse_extracted_fields["ifsCode"] = get_ifsc_code(result=result, bank_name=bank_name)
     bse_extracted_fields["Statement Start"] = start_date.strftime(format="%d %b %Y")
     bse_extracted_fields["Statement End"] = end_date.strftime(format="%d %b %Y")
 

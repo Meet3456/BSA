@@ -44,19 +44,11 @@ def transaction_summary_json(df: pd.DataFrame) -> Union[List[float], List[str]]:
         Union[List[float], List[str]]: A list of monthly debit to credit ratios or error messages.
     """
     try:
-        # Group by month and sum debit/credit in one operation
         sum_df = df.groupby("g_month_plus_year")[["debit", "credit"]].sum()
-        
-        # Calculate ratios vectorized using numpy operations
         debit_vals = sum_df["debit"].values
         credit_vals = sum_df["credit"].values
-        
-        # Calculate ratios, handling division by zero
         ratios = np.divide(debit_vals, credit_vals, out=np.full_like(debit_vals, np.inf), where=credit_vals!=0)
-        
-        # Round all values at once
         return np.round(ratios, 2).tolist()
-        
     except Exception as e:
         return ["Error: " + str(e)]
 
@@ -133,20 +125,9 @@ def get_metrics_for_balance(df: pd.DataFrame) -> str:
     Returns:
         str: A string representing the percentage change in balance for each month.
     """
-    pct_change_per_month = (
-        str(
-            round(
-                df.groupby("g_month_plus_year", sort=False)
-                .mean()
-                .pct_change()
-                .balance.mean()
-                * 100,
-                2,
-            )
-        )
-        + "%"
-    )
-    return pct_change_per_month
+    return str(round(df.groupby("g_month_plus_year", sort=False).mean().pct_change().balance.mean() * 100, 2)) + "%"
+
+    
 
 
 # ---------------------------------------------------- Incomes/ Inflows ----------------------------------------------------
@@ -385,8 +366,7 @@ def get_no_of_bounced_cheques(df: pd.DataFrame) -> int:
     Returns:
         int: The number of bounced cheques.
     """
-    bounced_cheques = len(df[df.type == "Bounce"])
-    return bounced_cheques
+    return len(df[df.type == "Bounce"])
 
 
 def get_loan_payments(df: pd.DataFrame) -> Dict[str, float]:
@@ -400,9 +380,7 @@ def get_loan_payments(df: pd.DataFrame) -> Dict[str, float]:
         Dict[str, float]: A dictionary containing loan payments for each date.
     """
     loan_df = df[df.type == "Loan"]
-    loan_dict = pd.Series(
-        loan_df.debit.values, index=loan_df.date.dt.strftime("%d %b %Y")
-    ).to_dict()
+    loan_dict = pd.Series(loan_df.debit.values, index=loan_df.date.dt.strftime("%d %b %Y")).to_dict()
     return loan_dict
 
 
@@ -417,9 +395,7 @@ def get_cc_payments(df: pd.DataFrame) -> Dict[str, float]:
         Dict[str, float]: A dictionary containing credit card payments for each date.
     """
     cc_df = df[df.type == "cc"]
-    cc_dict = pd.Series(
-        cc_df.debit.values, index=cc_df.date.dt.strftime("%d %b %Y")
-    ).to_dict()
+    cc_dict = pd.Series(cc_df.debit.values, index=cc_df.date.dt.strftime("%d %b %Y")).to_dict()
     return cc_dict
 
 
@@ -603,7 +579,7 @@ def summarize_outflows(outflow):
     return {k: sum(v["amount"] for v in v["Transactions"]) for k, v in outflows.items()}
 
 
-def create_ai_json(df, statement_start, statement_end) -> Dict[str, Any]:
+def create_ai_json(df, statement_start, statement_end):
     """
     Create a JSON representation of the AI analysis results.
 
@@ -623,30 +599,18 @@ def create_ai_json(df, statement_start, statement_end) -> Dict[str, Any]:
     bsa_ai_json["outflows"] = summarize_outflows(outflow)
     bsa_ai_json["average monthly balance"] = average_monthly_balance_json(df)
     bsa_ai_json["overdraft days"] = detect_overdraft_days(df)
-    (
-        bsa_ai_json["no of times balance was more than 2 standard deviations less"],
-        bsa_ai_json["no of times balance was more than 2 standard deviations high"],
-    ) = find_bal_variability(df)
+    bsa_ai_json["no of times balance was more than 2 standard deviations less"], bsa_ai_json["no of times balance was more than 2 standard deviations high"] = find_bal_variability(df)
     bsa_ai_json["no of bounced cheques"] = get_no_of_bounced_cheques(df)
     bsa_ai_json["loan payments"] = get_loan_payments(df)
     bsa_ai_json["credit card payments"] = get_cc_payments(df)
 
-    for key, value in bsa_ai_json.copy().items():
-        if "standard deviation" in key:
-            continue
-        if not value:
-            del bsa_ai_json[key]
-    if bsa_ai_json["overdraft days"] == "0 days out of 98 days":
+    bsa_ai_json = {k: v for k, v in bsa_ai_json.items() if ("standard deviation" in k) or v}
+    if bsa_ai_json.get("overdraft days") == "0 days out of 98 days":
         del bsa_ai_json["overdraft days"]
-    # Apply size limit to the resulting JSON
-
-    # limited_json = limit_json_size(
-    #     bsa_ai_json, max_chars=50000
-    # )  # Adjust max_chars as needed
     return bsa_ai_json
 
 
-def create_gpt_prompt(json_data: Dict[str, Any]) -> str:
+def create_gpt_prompt(json_data):
     """
     Create a prompt for the GPT model based on the given JSON data.
 
@@ -689,9 +653,7 @@ def get_gpt_response(df, statement_start, statement_end):
         summary_from_openai = response.choices[0].text.strip()
         last_fullstop_idx = summary_from_openai.rfind(".")
         summary_from_openai = summary_from_openai[0 : last_fullstop_idx + 1]
-
-        # print("OpenAI summary generated successfully")
         return summary_from_openai
     except openai.error.InvalidRequestError as e:
         print(f"Error: {e}")
-        return "An error occurred while generating the AI response. Please try again later."
+        return "An error occurred while generating the AI response."

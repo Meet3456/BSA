@@ -117,7 +117,7 @@ class Analyzer:
                         elif return_type == 'json_app':
                             # Adding dataframe, pdf bytes, ocr response to the result for generating cumulative report
                             log.info("'json_app' return type detected. Entering send_bsa_json_app( )")
-                            result_app = send_bsa_json_app(doc_bytes, start_time, non_true_txn_keywords, content_type,req_id,start_date, end_date)
+                            result_app = send_bsa_json_app(doc_bytes, start_time, non_true_txn_keywords, req_id, start_date, end_date)
                             result['data'] = result_app['sanitized_bsa_json']
                             result['df'] = result_app['df']
                             result['source_pdf'] = result_app['source_pdf']

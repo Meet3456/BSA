@@ -10,19 +10,6 @@ def to_INR(x):
         # print('Error in converting currency to country\'s format', flush=True)
         return None #create log
 
-def upi_atm_conflict(df):
-    try:
-        df.loc[
-            (df["particulars"].str.contains("UPI")) & (df["category"] == "ATM"),
-            "category",
-        ] = "UPI"
-
-        # print("UPI and ATM conflict resolved")
-        return df
-
-    except:
-        return df
-
 def trim_df_dotdot(df):
 
     try:
