@@ -346,6 +346,133 @@ def find_col_indices(result):
         
     return df, raw_df, initial_dropped_df
 
+def find_col_indices_2(result):    
+    df = pd.DataFrame()
+    raw_df = pd.DataFrame()
+    initial_dropped_df = pd.DataFrame()
+    firstpage_col_indices = {}
+    firstpage_col_coords = {}
+    
+    for table_no,table in enumerate(result['analyzeResult']['tables']): #looping over each table (statement carried to next page is read as new table)
+        # print('Table no.: ', table_no)
+        if table_no in [1, 2, 3] and len(temp_col_indices) > 3:
+            firstpage_col_indices = temp_col_indices.copy()
+            firstpage_col_coords = temp_col_coords.copy()
+
+        temp_col_indices = {}
+        temp_col_coords = {}
+        temp_df = pd.DataFrame()
+        
+        for cell in table['cells']:
+            row = cell['rowIndex']
+            col = cell['columnIndex']
+            txt = cell['content']
+
+            temp_df.loc[row, col] = txt
+            if row in [0, 1]: 
+                cell_content_lower = txt.lower().strip()
+                if cell_content_lower in config.headers_lookup:
+                    header_key = config.headers_lookup[cell_content_lower]
+                    if header_key not in temp_col_indices:
+                        temp_col_indices[header_key] = col
+                        temp_col_coords[header_key] = {'xmin': cell['boundingRegions'][0]['polygon'][0], 'xmax': cell['boundingRegions'][0]['polygon'][2]}
+                        continue
+
+                headers_generalised = {k:v for k, v in config.headers_lookup_generalised.items() if v not in temp_col_indices}
+                cell_content_clean = ''.join(txt.split()).lower()
+                matched_key = None
+                for word in headers_generalised:
+                    if word in cell_content_clean:
+                        matched_key = headers_generalised[word]
+                        break
+                
+                if matched_key and not check_for_conflicting_key(matched_key, temp_col_indices) and matched_key not in temp_col_indices:
+                    temp_col_indices[matched_key] = col
+                    temp_col_coords[matched_key] = {'xmin': cell['boundingRegions'][0]['polygon'][0], 'xmax': cell['boundingRegions'][0]['polygon'][2]}
+            
+        # print('Column indices found till now:\n',temp_col_indices)
+        # pd.set_option('display.max_columns', None)
+        # pd.set_option('display.max_rows', None)
+        # display(temp_df) #df with unchanged col indices
+
+        # hardcoding for COOP3 issue
+        if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:
+            temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 2, 'balance': 3}
+
+        # hardcoding for NatWest issue
+        # if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4} and temp_df.shape[1] == 5 and pd.isna(temp_df.loc[0, 3]):
+        #     print('entering here')
+        #     temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 3, 'credit': 2, 'balance': 4}
+
+        #Condition added to get rid of false positive catches of headers from rows because of matching keywords
+        if 0 < len(temp_col_indices) < 3:
+            # print('No. of columns found < 3. Forgetting them as they might be FPs')
+            temp_col_indices = {}
+            # print('After removing FPs from col indices:\n',temp_col_indices)
+
+        #Not all statements have headers on each page, so finds the headers based on first page header coordinates
+        if bool(temp_col_indices) == False:
+            # print('No column headers found. Entering find by coordinates.')
+            try:
+                temp_col_indices = find_idx_from_coords(result, firstpage_col_coords, table_no)
+                for key,value in temp_col_indices.items():
+                    temp_col_indices[key] = temp_df.columns[value]
+                # print('Indices found from coordinates:\n', temp_col_indices)
+            except:
+                # print('Could not find column headers from coordinates. Copying from first page.', temp_col_indices)
+                temp_col_indices = firstpage_col_indices.copy()
+        try:
+#             display(temp_df) #df with (possibly) changed col indices
+            # if table_no == 5:
+            #     return temp_df
+            # print(temp_col_indices)
+            temp_col_indices['particulars'] = check_particulars_col(temp_df)
+            raw_df = raw_df.append(temp_df, ignore_index=True)
+            temp_df = standardize_mini(temp_df, temp_col_indices)
+            # display(temp_df)
+            df = df.append(temp_df, ignore_index=True)
+        except Exception as e:
+            initial_dropped_df = initial_dropped_df.append(temp_df, ignore_index=True)
+            print(e)
+            traceback.print_exc()
+            pass
+
+    if not firstpage_col_coords:
+        firstpage_col_coords = temp_col_coords
+    # print('firstpage_col_coords: ', firstpage_col_coords)
+
+    temp_df_read = pd.DataFrame(columns=firstpage_col_coords.keys())
+    # display(temp_df_read)
+
+    try:
+        # If any page has a single row and it is not recognized by OCR, then appending that row to the dataframe
+        for page in result['analyzeResult']['pages']:
+            lines = page['lines']
+            # print(len(lines))
+
+            if len(lines) in [6, 7]:
+                last_page_lines = result["analyzeResult"]["pages"][-1]["lines"]
+
+                for line in last_page_lines:
+                    x_min_line = line['polygon'][0]
+                    # print('x_min_line: ', x_min_line)
+                    for key in list(firstpage_col_coords.keys()): 
+                        x_min = firstpage_col_coords[key]["xmin"]
+                        # print('key: ', key)
+                        # print('x_min: ', x_min)
+                        if abs(x_min - x_min_line) < 0.7:
+                            # print('diff: ', abs(x_min - x_min_line))
+                            temp_df_read.loc[0, key] = line['content']
+                            firstpage_col_coords.pop(key)
+                            break
+
+        # display(temp_df_read)
+        df = df.append(temp_df_read, ignore_index=True)
+    except Exception as e:
+        print("Error appending single row in a page", e)
+        pass
+        
+    return df, raw_df, initial_dropped_df
 
 def impute_nan_particulars(df, raw_df):
     #Imputes nan or empty particulars in df with longest string of that row from raw_df
@@ -1165,7 +1292,7 @@ def standardize(source, req_id="", get_dropped_df=False):
     #     result = json.load(f)
     log.success('New OCR read complete')
     
-    df, raw_df, initial_dropped_df = find_col_indices(result)
+    df, raw_df, initial_dropped_df = find_col_indices_2(result)
     log.success('Dataframe created with the required cols')
     impute_nan_particulars(df, raw_df)
     df, drop_dict = generalised_postprocess(df, result)
