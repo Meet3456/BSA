@@ -1,34 +1,28 @@
 category_keywords = {
-    "ATM": ["ATM", "ATL", "ATW"],
-    "IMPS": ["IMPS"],
-    "NEFT": ["NEFT"],
-    "RTGS": ["RTGS"],
-    "UPI": ["UPI", "UPIM"],  # can separate UPIM for UPI Mandates
-    "bank_transfer": ["ib transfer"],
+    "ATM": ["ATM"],
+    "bank transfer": ["bank transfer", "transfer"],
 }
 
 type_keywords = {
-    "billpay": ["BILLPAY", "Autopay"],
-    # "emi": ["EMI"],
-    # "Auto Transactions": ["ACH", "ECS", "BULK POSTING"],,
-    "ECS" : ["ECS", "ACH", "BULK POSTING"],
-    "Cash Deposit": ["CASH DEP"],
-    "Interest": ["INTEREST"],
-    # "Internal Payment" : [],
-    "Loan": ["LOAN", "FINEMI", "BAJAJFIN", "HDBFINANCIAL"],
-    "Return" : ["RETURN", "Bounce"],
-    "Penalty" : ["PENALTY", "RETURN CHARGES"],
-    "Charges" : ["CHG", "CHARGE"],
-    "salary": ["SALARY", "Salary", "salary"],
-    "Cheque": ["CHEQUE", "CHQ"],
-    "cc": [],
-    "rent": ["Rent"],
+    "billpay": ["billpay", "autopay"],
+    "Cash Deposit": ["cash dep"],
+    "Interest": ["interest"],
+    "Loan": ["loan"],
+    "Return" : ["return", "bounce"],
+    "Penalty" : ["penalty", "return charges"],
+    "Charges" : ["CHG", "charge"],
+    "salary": ["salary", "wages", "payroll", "BACS"],
+    "Cheque": ["cheque", "CHQ"],
+    "cc": ['credit card'],
+    "rent": ["rent"],
     "monthly": ["monthly management fee", "monthly account"],
     "overdraft": ["overdraft service"],
-    "fee": ["fee immediate", "fee - instant money"],
-    "commodity": ["Fuel Purchase"],
+    "fee": ["fee"],
+    "commodity": ["fuel purchase"],
 
 }
 negation_keywords = {
     "atm": ["fees", "charges", 'fee'],
+    "bank_transfer": ["fee", "charge"],
+    "salary": ["deduction", "tax"]
 }

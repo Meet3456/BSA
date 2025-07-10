@@ -14,6 +14,7 @@ import standardizer_cols
 import re
 import time
 import json
+import bse_openai
 
 import warnings
 warnings.filterwarnings('ignore')
@@ -475,12 +476,25 @@ def find_col_indices_2(result):
     return df, raw_df, initial_dropped_df
 
 def impute_nan_particulars(df, raw_df):
-    #Imputes nan or empty particulars in df with longest string of that row from raw_df
-    nan_particulars_idx = df[(df.particulars.isna()) | (df.particulars == '')].index
-    for idx in nan_particulars_idx:
-        longest_str_idx = raw_df.loc[idx].str.len().idxmax()
-        longest_str = raw_df.loc[idx][longest_str_idx]
-        df.loc[idx]['particulars'] = longest_str
+    
+    # Identify rows with missing/empty particulars
+    mask = (df['particulars'].isna()) | (df['particulars'] == '')
+    nan_particulars_idx = df[mask].index
+    
+    if len(nan_particulars_idx) == 0:
+        return df  # Early return if nothing to impute
+    
+    # Get corresponding rows from raw_df in one operation
+    raw_subset = raw_df.loc[nan_particulars_idx]
+    
+    # Find longest string in each row using numpy argmax
+    str_lens = raw_subset.applymap(lambda x: len(str(x)))
+    longest_strs = raw_subset.to_numpy()[np.arange(len(raw_subset)), str_lens.to_numpy().argmax(axis=1)]
+    
+    # Update in one operation
+    df.loc[nan_particulars_idx, 'particulars'] = longest_strs
+    
+    return df
 
 
 def choose_not_nan(value1, value2):
@@ -581,16 +595,13 @@ def check_if_year_in_date(date_series):
     return year_in_date_flag
 
 
-def check_date_format(x):
-    #If entry in date column is a number (i.e. convertable to int), returns NaN
-    try:
-        int(x)
-        if len(x) < 6:
-            return np.nan
-        else:
-            return x
-    except:
-        return x
+def check_date_format(date_series):
+    #Creates masks to find out which dates in the date column can be converted into an int. Makes them NaN
+     
+    is_numeric = date_series.str.isnumeric()
+    too_short = date_series.str.len() < 6
+    return np.where(is_numeric & too_short, np.nan, date_series)
+
     
 def parse_dates_without_year(x, start_date):
     
@@ -678,8 +689,8 @@ def indicator_col_postprocess(df):
         df = df.drop('indicator', axis=1)
         return df
 
-    amt_not_na_rows = df[df.amt.notna()].index
-    indicator_na_rows = df[df.indicator.notna()].index
+    amt_not_na_rows = df.amt.notna()
+    indicator_na_rows = df.indicator.notna()
     if not np.array_equal(amt_not_na_rows, indicator_na_rows):
         df = df.drop('indicator', axis=1)
         return df
@@ -688,11 +699,11 @@ def indicator_col_postprocess(df):
     debit_markers = ['DR', 'DR.', 'Dr', 'Dr.', 'dr', 'dr.']
     credit_markers = ['CR', 'CR.', 'Cr', 'Cr.', 'cr', 'cr.']
     
-    for debit_mark in debit_markers:
-        df.loc[df.indicator == debit_mark, 'debit'] = df.amt
-        
-    for credit_mark in credit_markers:
-        df.loc[df.indicator == credit_mark, 'credit'] = df.amt
+    debit_mask = df['indicator'].isin(debit_markers)
+    df.loc[debit_mask, 'debit'] = df.loc[debit_mask, 'amt']
+    
+    credit_mask = df['indicator'].isin(credit_markers)
+    df.loc[credit_mask, 'credit'] = df.loc[credit_mask, 'amt']
         
     if (all(df.debit.isna()) and all(df.credit.isna())): #meaning indicator column match was a false positive, not depicting debits/credits
         df = df.drop(columns=['indicator'], axis=1)
@@ -725,24 +736,34 @@ def amt_col_postprocess(df):
     #Add more markers to the lists whenever encountered in new bank statements
     debit_markers = ['Dr', 'DR', '-', 'dr']
     credit_markers = ['Cr', 'CR', '+', 'cr']
+
+    debit_pattern = '|'.join([re.escape(marker) for marker in debit_markers])
+    credit_pattern = '|'.join([re.escape(marker) for marker in credit_markers])
+
+    #Debit Assignment
+    debit_mask = df['amt'].str.contains(debit_pattern, na=False, regex=True)
+    df.loc[debit_mask, 'debit'] = df.loc[debit_mask, 'amt']
+    
+    #Credit Assignment
+    credit_mask = df['amt'].str.contains(credit_pattern, na=False, regex=True)
+    df.loc[credit_mask, 'credit'] = df.loc[credit_mask, 'amt']
     
     for debit_mark in debit_markers:
         df.loc[df.amt.str.contains(debit_mark, na=False, regex=False), 'debit'] = df.amt
     
     for credit_mark in credit_markers:
         df.loc[df.amt.str.contains(credit_mark, na=False,regex=False), 'credit'] = df.amt
-    # return df
+    
     #Conditional added for case when there is either debit marker or credit marker, and the other is default without any marker
-    #(fnb bank SA)
+    unassigned_mask = df['debit'].isna() & df['credit'].isna() & df['amt'].notna()
     if df.debit.isna().all():
-        df.loc[df.debit.isna() & df.credit.isna(),'debit'] = df.amt
+        df.loc[unassigned_mask,'debit'] = df.amt
     elif df.credit.isna().all():
-        df.loc[df.debit.isna() & df.credit.isna(),'credit'] = df.amt
-
-    #For rows where deb and cred are both NaNs but 'amt' col is not, assigning the 'amt' value to 'debit' as fallback rule.
-    #This is done as credits usually have markers and debits might not.
-    both_deb_cred_nan_indices = df[df.debit.isna() & df.credit.isna() & df.amt.notna()].index
-    df.loc[both_deb_cred_nan_indices, 'debit'] = df.loc[both_deb_cred_nan_indices, 'amt']
+        df.loc[unassigned_mask,'credit'] = df.amt
+    else:
+        #For rows where deb and cred are both NaNs but 'amt' col is not, assigning the 'amt' value to 'debit' as fallback rule.
+        #This is done as credits usually have markers and debits might not.
+        df.loc[unassigned_mask, 'debit'] = df.loc[unassigned_mask, 'amt']
 
     df = df.drop('amt', axis=1)
     return df
@@ -752,36 +773,28 @@ def mark_debit_in_bal(df):
     #Useful when balance goes into negative but doesn't carry a negative sign in the statement.
     #Checks if the statement uses 'Cr' for positive balance, and if yes, adds 'Dr' to negative balance rows
 
-    statement_uses_cr = False
-    # total_rows = df.shape[0]
-    idx_of_rows_containing_cr = df[df.balance.str.contains('Cr', na=False) | df.balance.str.contains('CR', na=False)].index
-    if len(idx_of_rows_containing_cr) > 2: #hard coded value that passes if rows containing "Cr" or "CR" are greater than 5
-        statement_uses_cr = True
-
-    if statement_uses_cr:
-        temp_df = df.drop(idx_of_rows_containing_cr)
-        idx_of_rows_containing_dr = df[df.balance.str.contains('Dr', na=False) | df.balance.str.contains('DR', na=False)].index #Dropping rows if they already contain 'Dr' or 'DR'
-        temp_df = temp_df.drop(idx_of_rows_containing_dr)
-        idx_to_add_dr = temp_df.index
-        df.loc[idx_to_add_dr, 'balance'] += 'Dr'
+    balance_series = df['balance']
+    cr_rows = balance_series.str.contains(r'(?i)\bcr\b', na=False, regex=True)
+    if cr_rows.sum() > 2: #hard coded value that passes if rows containing "Cr" or "CR" are greater than 5
+        rows_without_cr = ~cr_rows
+        existing_dr_rows = balance_series.str.contains(r'(?i)\bdr\b', na=False, regex=True)
+        rows_needing_dr = rows_without_cr & ~existing_dr_rows & df['balance'].notna()
+        if rows_needing_dr.any():
+            df.loc[rows_needing_dr, 'balance'] += 'Dr'
 
     return df
     
 
-
-def extract_no_from_str(string):
-    #Extracts number with decimal points, from string
-    try:
-        string = string.replace('DR', 'Dr').replace('Dr','-')
-        chars_not_to_remove = '-'
-        cleaned_str = ''.join(x for x in string if x.isdigit() or x in chars_not_to_remove).strip('.,')
-        if '-' in cleaned_str:
-            cleaned_str = cleaned_str.replace('-','') #removes minus sign from RHS and adds to LHS (for absa bank, south_africa)
-            cleaned_str = '-' + cleaned_str
-        cleaned_str = cleaned_str[:-2] + '.' + cleaned_str[-2:] #adding decimal point before last two digits
-        return cleaned_str
-    except:
-        return string
+def extract_no_from_str(series):
+   result = (series.astype(str)
+             .str.replace('DR', '-', regex=False)  
+             .str.replace('Dr', '-', regex=False)
+             .str.extract(r'([-]?\d+)', expand=False) #extracting minus sign and numbers
+             .str.replace(r'(\d+)-(\d+)', r'-\1\2', regex=True)  #moving internal minus to front
+             .str.replace(r'(\d{2})$', r'.\1', regex=True)  #adding decimal
+             )
+   
+   return pd.to_numeric(result, errors='coerce')
     
 
 def find_opening_balance(result):
@@ -798,7 +811,7 @@ def find_opening_balance(result):
 def create_balance_column(df, result):
     #Creates a balance column if it does not exist, or fills it if all rows of balance column are nan
     if ('balance' not in df.columns) or (df.balance.isna().all()) and (('debit' in df.columns) and ('credit' in df.columns)):
-        df['excel_amt'] = df.apply(lambda x: -x.debit if pd.notnull(x['debit']) else x.credit, axis=1)
+        df['excel_amt'] = df['credit'].fillna(0) - df['debit'].fillna(0)
         df['balance'] = df.excel_amt.cumsum() + float(find_opening_balance(result))
     return df
 
@@ -808,6 +821,15 @@ def create_debit_credit_cols(df):
     if ('balance' in df.columns) and (('debit' not in df.columns) and ('credit' not in df.columns)):
         #Calculating debit and credit values from balance column (current bal - prev bal)
         df['debit_and_credit'] = df.balance - df.balance.shift()
+
+        df['debit'] = np.nan
+        df['credit'] = np.nan
+
+        negative_mask = df['debit_and_credit'] < 0
+        positive_mask = df['debit_and_credit'] > 0
+
+        df.loc[negative_mask, 'debit'] = df.loc[negative_mask, 'debit_and_credit']
+        df.loc[positive_mask, 'credit'] = df.loc[positive_mask, 'debit_and_credit']
         
         #Creating debit and credit columns from temp column 'debit and credit'
         debit_indices = df[df.debit_and_credit < 0].index
@@ -816,11 +838,12 @@ def create_debit_credit_cols(df):
         df.loc[credit_indices, 'credit'] = df.loc[credit_indices].debit_and_credit
         
         #Dropping rows that are NaN in both debit and credit, and dropping the temp col
-        df = df.drop(df[(df.debit.isna()) & (df.credit.isna())].index)
+        valid_rows = ~(df['debit'].isna() & df['credit'].isna())
+        df = df[valid_rows]
         df = df.drop('debit_and_credit', axis=1)
 
-        df.debit = abs(df.debit)
-        df.credit = abs(df.credit)
+        df.debit = df.debit.abs()
+        df.credit = df.credit.abs()
     
     return df
 
@@ -829,23 +852,21 @@ def create_asc_desc_col(df):
     #Compares date in each row with next row to check if the order is ascending or descending or same, and
     #adds a column in df with those labels
     
-    asc_desc_marker_list = []
-    comparison_date = pd.to_datetime("1970-01-01")
-    
-    for idx,x in enumerate(df.date):
-    
-        if x == comparison_date:
-            asc_desc_marker_list.append('same as above')
+    dates = df['date']
 
-        if x > comparison_date:
-            comparison_date = x
-            asc_desc_marker_list.append('asc')
+    # Calculate differences between consecutive dates
+    diffs = dates.diff()
     
-        if x < comparison_date:
-            comparison_date = x     # added by pratik
-            asc_desc_marker_list.append('desc')
-
-    df['asc_desc_marker'] = asc_desc_marker_list
+    # Determine the markers using vectorized operations
+    markers = pd.Series('same as above', index=df.index)
+    markers.loc[diffs > pd.Timedelta(0)] = 'asc'
+    markers.loc[diffs < pd.Timedelta(0)] = 'desc'
+    
+    # Handle first row (diff will be NaN)
+    if len(markers) > 0:
+        markers.iloc[0] = 'asc' if len(markers) == 1 else markers.iloc[1]
+    
+    df['asc_desc_marker'] = markers
     return df
     
     
@@ -856,29 +877,30 @@ def sort_df(df):
     df = create_asc_desc_col(df)
     
     #If the dataframe does not have subsets of asecnding and descending rows, it gets returned without any changes
-    if not (('asc' in df.asc_desc_marker.tolist()) and ('desc' in df.asc_desc_marker.tolist())):
+    markers = df['asc_desc_marker']
+    has_both_directions = markers.isin(['asc', 'desc']).nunique() > 1
+    if not has_both_directions:
         return df
     
-    marker_series = df['asc_desc_marker'].replace('same as above', method='ffill').dropna()
-    transitions = (marker_series != marker_series.shift()).sum()
+    filled_markers = markers.replace('same as above', method='ffill')
+    transitions = (filled_markers != filled_markers.shift()).sum()
     if transitions > 2:
-        df = df.sort_values(by=['date'])
-        return df
+        return df.sort_values(by=['date'])
     
     df = df.reset_index(drop=True)
     first_desc_idx = df[df['asc_desc_marker'] == 'desc'].index[0] #find idx of first occurence of 'desc'
-    start_of_desc_idx = None
+
+    #Search for the start of descending section
+    asc_mask = (markers == 'asc') & (df.index <= first_desc_idx)
+    start_of_desc_idx = df[asc_mask].index[-1] if any(asc_mask) else 0
     
-    for x in range(first_desc_idx, 0, -1):
-        if df.loc[x].asc_desc_marker == 'asc':
-            start_of_desc_idx = x
-            break
-    
-    asc_df = df.loc[:start_of_desc_idx-1]
+    #Split and recombine
+    asc_df = df.loc[:start_of_desc_idx]
     desc_df = df.loc[start_of_desc_idx:]
-    df = asc_df.append(desc_df[-1:0:-1]) #ascending df + reversed descending df
-    df = df.reset_index(drop=True)
-    return df
+    
+    #Reconstruct with descending portion reversed
+    sorted_df = pd.concat([asc_df,desc_df.iloc[::-1]]).reset_index(drop=True)
+    return sorted_df
 
 
 def same_values_debit_credit(df):
@@ -886,15 +908,23 @@ def same_values_debit_credit(df):
     #For the rows that have same values in debit and credit columns (because of OCR reading both columns merged as one),
     #adds/subtracts from prev row balance to find if value should be debit or credit, and makes the other value nan
     df = df.reset_index(drop=True)
-    same_value_indices = df[df.debit == df.credit].index
-    for idx in same_value_indices:
-        try:
-            if round(df.loc[idx-1].balance - df.loc[idx].debit, 2) == df.loc[idx].balance:
-                df.loc[idx, 'credit'] = np.nan
-            elif round(df.loc[idx-1].balance + df.loc[idx].credit, 2) == df.loc[idx].balance:
-                df.loc[idx, 'debit'] = np.nan
-        except:
-            pass
+    
+    #Find rows with same debit/credit values
+    same_mask = (df['debit'] == df['credit']) & ~df['debit'].isna()
+    same_indices = df[same_mask].index
+    
+    if len(same_indices) == 0:
+        return df  #early exit if no rows to process
+    
+    #Pre-calculate all possible conditions
+    prev_balances = df['balance'].shift(1)
+    debit_condition = round(prev_balances - df['debit'], 2) == df['balance']
+    credit_condition = round(prev_balances + df['credit'], 2) == df['balance']
+    
+    #Apply corrections in bulk
+    df.loc[same_indices & debit_condition, 'credit'] = np.nan
+    df.loc[same_indices & credit_condition, 'debit'] = np.nan
+    
     return df
 
 
@@ -908,36 +938,43 @@ def solve_ocr_amt_bal_inconsistency(df):
     """
     
     #Both debit and credit values merged into one column with respective + or - signs, for ease of calculation
-    df["amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
-    
-    #Columns created for comparison with actual balance to find out inconsistencies
-    df['shifted_bal'] = df.balance.shift()
-    df['calc_bal'] = (df.shifted_bal + df.amt).round(2)
+    df = df.copy()
+    df["amt"] = df['credit'].fillna(0) - df['debit'].fillna(0)
+    df['shifted_bal'] = df['balance'].shift()
+    df['calc_bal'] = (df['shifted_bal'] + df['amt']).round(2)
     
     #The indices where inconsistencies show up
-    amt_merge_indices = df[(df.calc_bal == df.balance) == False].index
+    inconsistent_mask = (df['calc_bal'] != df['balance']) & df['calc_bal'].notna()
+    if not inconsistent_mask.any():
+        return df
     
+    #Process inconsistent rows more efficiently
+    inconsistent_indices = df[inconsistent_mask].index
     
-    for idx in amt_merge_indices:
-        if pd.isnull(df.loc[idx].calc_bal): #first row calculated balance will be nan because of .shift()
-            continue
-
-        bal_diff = round(df.loc[idx].shifted_bal - df.loc[idx].balance, 2) #find out the diff in calculated bal and actual bal
-        
-        #Converting into strings for easier comparison to find prefix/suffix
-        bal_diff_str = str(bal_diff)
-        row_amt_str = str(df.loc[idx].amt)
-
-        bal_diff_strlen = len(bal_diff_str)
-        
-        #Checking if the difference string matches the beginning or end of 'amt' string.
-        if bal_diff_str in (row_amt_str[:bal_diff_strlen], row_amt_str[-bal_diff_strlen:]):
-            if '-' in row_amt_str:
-                df.loc[idx, 'debit'] = float(bal_diff_str)
-            else:
-                df.loc[idx, 'credit'] = float(bal_diff_str)
+    for idx in inconsistent_indices:
+        try:
+            bal_diff = round(df.loc[idx, 'shifted_bal'] - df.loc[idx, 'balance'], 2)
+            bal_diff_str = str(abs(bal_diff))  #abs for matching
+            row_amt_str = str(abs(df.loc[idx, 'amt']))
+            
+            #Check if difference string is at start or end of amount string
+            if (bal_diff_str in row_amt_str and 
+                (row_amt_str.startswith(bal_diff_str) or row_amt_str.endswith(bal_diff_str))):
                 
+                #Apply the correction with proper sign
+                corrected_value = abs(bal_diff)
+                if df.loc[idx, 'amt'] < 0:
+                    df.loc[idx, 'debit'] = corrected_value
+                    df.loc[idx, 'credit'] = np.nan
+                else:
+                    df.loc[idx, 'credit'] = corrected_value  
+                    df.loc[idx, 'debit'] = np.nan
+                    
+        except:
+            continue
+    
     return df
+    
 
 def find_is_day_first(x, a, b):
     try:
@@ -970,30 +1007,33 @@ def find_date_format(df, start_date, year_in_date_flag):
         return True
 
 def compute_balance(df):
-    # Computes balance column from debit and credit columns if balance is nan
-    nan_bal_indices = df[df.balance.isna()].index
-    # print("nan_bal_indices: ", nan_bal_indices)
+    #Computes balance column from debit and credit columns if balance is nan
     
-    for idx in nan_bal_indices:
-        try:
-            if idx == 0:  # Skip the first row if balance is NaN
-                continue
-            
-            prev_idx = df[(df.index < idx) & df.balance.notna()].index[-1]
-            if pd.notna(df.loc[idx, "debit"]):
-                df.at[idx, "balance"] = df.loc[prev_idx, "balance"] - df.loc[idx, "debit"]
-            elif pd.notna(df.loc[idx, "credit"]):
-                df.at[idx, "balance"] = df.loc[prev_idx, "balance"] + df.loc[idx, "credit"]
-        except Exception as e:
-            print(f"Error at index {idx}: {e}")
+    nan_mask = df['balance'].isna()
+    if not nan_mask.any():
+        return df
+    
+    #Skips the first row if balance is NaN
+    first_row_idx = df.index[0]
+    if nan_mask.loc[first_row_idx]:
+        nan_mask.loc[first_row_idx] = False
+    
+    prev_balances = df['balance'].ffill()
+
+    debit_adjustments = df['debit'].fillna(0)
+    credit_adjustments = df['credit'].fillna(0)
+
+    new_balances = prev_balances - debit_adjustments + credit_adjustments
+    df['balance'] = np.where(nan_mask, new_balances, df['balance'])
 
     return df
+
 
 def swap_debit_credit(df):
     #Computes amount balance inconsistency, and if swapping debit and credit values for inconsistent rows fixes the
     #inconsistency, then swaps those rows. Helps when OCR has misread debit value into credit column or vice versa
     try:
-        df['excel_amt'] = df.apply(lambda x: -x.debit if pd.notnull(x['debit']) else x.credit, axis=1)
+        df['excel_amt'] = df['credit'].fillna(0) - df['debit'].fillna(0)
         df['comp_with_bal'] = round((df.balance.shift(1) + df.excel_amt),2)
         inconsistent_df = df[df.balance != df.comp_with_bal]
         inconsistent_amt = round(abs(inconsistent_df.comp_with_bal - inconsistent_df.balance),2)
@@ -1001,36 +1041,78 @@ def swap_debit_credit(df):
         #Swapping debit and credit values where required
         df.loc[swappable_indices,['debit','credit']] = df.loc[swappable_indices,['credit','debit']].values
         #Recomputing col values after swapping debit and credit, to create a column that shows inconsistent amounts
-        df['excel_amt'] = df.apply(lambda x: -x.debit if pd.notnull(x['debit']) else x.credit, axis=1)
-        df.comp_with_bal = round((df.balance.shift(1) + df.excel_amt),2)
-        df.comp_with_bal = df.comp_with_bal - df.balance
+        df['excel_amt'] = df['credit'].fillna(0) - df['debit'].fillna(0)
+        df['comp_with_bal'] = round((df.balance.shift(1) + df.excel_amt), 2)
+        df['comp_with_bal'] = df.comp_with_bal - df.balance
         df.rename(columns={'comp_with_bal':'inconsistent'}, inplace=True)
     except Exception as e:
         print(e)
         pass
     return df
 
+
+def remove_edge_nat_dates(df, drop_dict):
+    """Ultra-fast vectorized edge removal"""
+    
+    drop_dict['last row date and bal is nan'] = []
+    drop_dict['first row date is nan'] = []
+    
+    if len(df) == 0:
+        return df, drop_dict
+    
+    # Vectorized approach - find valid ranges
+    date_valid = df['date'].notna()
+    balance_valid = df['balance'].notna()
+    
+    # For last rows: both date and balance must be NaN
+    last_row_invalid = ~date_valid & ~balance_valid
+    # For first rows: only date must be NaN
+    first_row_invalid = ~date_valid
+    
+    # Find first valid index
+    first_valid_indices = np.where(date_valid)[0]
+    first_valid_idx = first_valid_indices[0] if len(first_valid_indices) > 0 else len(df)
+    
+    # Find last valid index  
+    last_valid_indices = np.where(date_valid | balance_valid)[0]
+    last_valid_idx = last_valid_indices[-1] if len(last_valid_indices) > 0 else -1
+    
+    # Track dropped indices
+    if first_valid_idx > 0:
+        drop_dict['first row date is nan'] = df.iloc[:first_valid_idx]['og_indices'].tolist()
+    
+    if last_valid_idx < len(df) - 1:
+        # Check the condition for last rows
+        tail_mask = last_row_invalid.iloc[last_valid_idx + 1:]
+        if tail_mask.any():
+            drop_dict['last row date and bal is nan'] = df.iloc[last_valid_idx + 1:]['og_indices'].tolist()
+            
+    # Single slice operation
+    if first_valid_idx <= last_valid_idx:
+        df = df.iloc[first_valid_idx:last_valid_idx + 1].copy()
+    else:
+        df = df.iloc[0:0].copy()
+    
+    return df, drop_dict
+
 def generalised_postprocess(df, result=None):
     #Takes as input the outputs from find_col_indices()
     #Runs several processes on the dataframe and makes it into a standardized form.
     # display(df)
-
+    
     #Creating 'og_indices' column to track indices from raw dataframe
     df['og_indices'] = df.index
     # df.og_indices = df.og_indices.apply(lambda x:[x])
     drop_dict = {}
     
     #Dropping rows with headers as values, usually at every new page of bank statement
-    # drop_dict['same_as_headers'] = []
-    for particulars_header in config.headers['particulars']:
-        indices_to_drop = df[df.particulars.str.lower() == particulars_header].index
-        if indices_to_drop.any():
-            drop_dict['values same as headers'] = (df.loc[indices_to_drop].og_indices)
-        df = df.drop(indices_to_drop)
-    # return df
-    # display(df)
-    #
-    df.date = df.date.apply(lambda x: check_date_format(x))
+    header_mask = df['particulars'].str.lower().isin(config.headers['particulars'])
+    #Add to drop dict
+    drop_dict['values same as headers'] = df.loc[header_mask, 'og_indices'].tolist()
+    df = df[~header_mask]
+    
+    df.date = check_date_format(df.date)
+    
 
     #Calling parse_dates() to convert dates to standard format (YYYY-MM-DD) and then converting them to type datetime in pandas
     try:
@@ -1038,52 +1120,33 @@ def generalised_postprocess(df, result=None):
     except:
         start_date = None
     year_in_date_flag = check_if_year_in_date(df.date)
-    # print('year_in_date_flag: ', year_in_date_flag)
 
     is_day_first = find_date_format(df, start_date, year_in_date_flag)
 
     df.date = df.date.apply(lambda x: parse_dates_with_format(x, is_day_first, start_date, year_in_date_flag))
-    # print(df.head())
 
     df.date = pd.to_datetime(df.date, format='%Y-%m-%d', errors='coerce')
-    # return df
-    # display(df)
 
-    # Removing rows where dates captured are very high
-    future_date_idx = list(df[df['date'] > pd.to_datetime("2060-01-01")].index)
-    drop_dict['large date values'] = df.loc[future_date_idx].og_indices
-    df = df.drop(future_date_idx)
 
-    #Removing rows where dates captured are very low
-    past_date_idx = list(df[df['date'] < pd.to_datetime("1990-01-01")].index)
-    drop_dict['small date values'] = df.loc[past_date_idx].og_indices
-    df = df.drop(past_date_idx)
+    future_mask = df['date'] > pd.Timestamp("2060-01-01")
+    past_mask = df['date'] < pd.Timestamp("1990-01-01")
+    drop_dict['large date values'] = df.loc[future_mask, 'og_indices'].tolist()
+    drop_dict['small date values'] = df.loc[past_mask, 'og_indices'].tolist()
+    valid_date_mask = ~(future_mask | past_mask)
+    df = df[valid_date_mask]
 
-    #Repeatedly removing last row when there is NaT in date column
-    drop_dict['last row date and bal is nan'] = []
-    while (pd.isnull(df.date.iloc[-1])) & pd.isnull(df.balance.iloc[-1]):
-    # while (pd.isnull(df.date.iloc[-1])):
-        drop_dict['last row date and bal is nan'].append(df.iloc[-1].og_indices)
-        df = df[:-1].copy()
+    df, drop_dict = remove_edge_nat_dates(df, drop_dict)
     
-    #Repeatedly removing first row when there is NaT in date column
-    drop_dict['first row date is nan'] = []
-    while (pd.isnull(df.date.iloc[0])):
-        drop_dict['first row date is nan'].append(df.iloc[0].og_indices)
-        df = df[1:].copy()
     
+    # nan_or_empty_row_idx = list(df[((df.isna()) | (df=='')).all(axis=1)].index)
+    # drop_dict['all values nan or empty'] = df.loc[nan_or_empty_row_idx].og_indices
+    # df = df.drop(nan_or_empty_row_idx)
+
     #Removing all rows that have NaN or '' values in all columns
-    nan_or_empty_row_idx = list(df[((df.isna()) | (df=='')).all(axis=1)].index)
-    drop_dict['all values nan or empty'] = df.loc[nan_or_empty_row_idx].og_indices
-    df = df.drop(nan_or_empty_row_idx)
+    empty_mask = ((df.isna()) | (df == '')).all(axis=1)
+    drop_dict['all values nan or empty'] = df.loc[empty_mask, 'og_indices'].tolist()
+    df = df[~empty_mask]
     
-    #Reverses dataframe if start date > end date (idbi and unionbank)
-    # if df.date.iloc[0] > df.date.iloc[-1]:
-    #     df = df.iloc[::-1].copy()
-    # display(df)
-    ## original merge multiline block called here.
-    # display(df)
-    # return df
     #Makes special dataframe with 'indicator' and 'amt' columns more standardized. Creates 'debit' and 'credit' columns, drops special columns.
     if 'indicator' in df.columns:
         df = indicator_col_postprocess(df)
@@ -1094,10 +1157,15 @@ def generalised_postprocess(df, result=None):
         df = amt_col_postprocess(df)
     # display(df)
 
+    
+    # indices_to_drop = df[df.debit.isna() & df.credit.isna() & df.balance.isna()].index
+    # drop_dict['all debit, credit, and balance nan'] = df.loc[indices_to_drop].og_indices
+    # df = df.drop(indices_to_drop)
+
     #Dropping all those rows where debit, credit, and balance are all NaNs
-    indices_to_drop = df[df.debit.isna() & df.credit.isna() & df.balance.isna()].index
-    drop_dict['all debit, credit, and balance nan'] = df.loc[indices_to_drop].og_indices
-    df = df.drop(indices_to_drop)
+    three_col_nan_mask = (df['debit'].isna() & df['credit'].isna() & df['balance'].isna())
+    drop_dict['all debit, credit, and balance nan'] = df.loc[three_col_nan_mask, 'og_indices'].tolist()
+    df = df[~three_col_nan_mask]
 
     #Reverses dataframe if start date > end date (idbi and unionbank)
     if df.date.iloc[0] > df.date.iloc[-1]:
@@ -1115,20 +1183,18 @@ def generalised_postprocess(df, result=None):
     # display(df)
     # return df
     if 'balance' in df.columns:
-        df['balance'] = df['balance'].apply(lambda x: extract_no_from_str(x))
-        df['balance'] = df['balance'].apply(pd.to_numeric, errors='coerce')
+        df['balance'] = extract_no_from_str(df['balance'])
     if ('debit' in df.columns) and ('credit' in df.columns):
-        df['debit'] = df['debit'].apply(lambda x: extract_no_from_str(x))
-        df['credit'] = df['credit'].apply(lambda x: extract_no_from_str(x))
-        df[['debit','credit']] = df[['debit','credit']].apply(pd.to_numeric, errors='coerce')
+        df['debit'] = extract_no_from_str(df['debit'])
+        df['credit'] = extract_no_from_str(df['credit'])
         df.debit = abs(df.debit)
         df.credit = abs(df.credit)
     # display(df)
 
     #Dropping all those rows where debit, credit, date and balance are all NaNs
-    indices_to_drop = df[df.debit.isna() & df.credit.isna() & df.date.isna() & df.balance.isna()].index
-    drop_dict['all debit, credit, date and balance nan'] = df.loc[indices_to_drop].og_indices
-    df = df.drop(indices_to_drop)
+    three_col_nan_mask = (df['debit'].isna() & df['credit'].isna() & df['balance'].isna())
+    drop_dict['all debit, credit, and balance nan'] = df.loc[three_col_nan_mask, 'og_indices'].tolist()
+    df = df[~three_col_nan_mask]
     # display(df)
 
     #Dropping rows where debit, credit or balance values are greater than 10^9
@@ -1146,11 +1212,13 @@ def generalised_postprocess(df, result=None):
     # display(df)
 
     #Dropping rows where debit, credit or balance values are greater than 10^9
-    if 'balance' in df.columns.to_list():
-        df = df[~((df['credit'] > 10**9) | (df['debit'] > 10**9) | (df['balance'] > 10**9) | (df['balance'] < -10**9))]
+    if 'balance' in df.columns:
+        extreme_mask = ((df['credit'] > 10**9) | (df['debit'] > 10**9) | 
+                    (df['balance'] > 10**9) | (df['balance'] < -10**9))
     else:
-        df = df[~((df['credit'] > 10**9) | (df['debit'] > 10**9))]
-    # display(df)
+        extreme_mask = ((df['credit'] > 10**9) | (df['debit'] > 10**9))
+    df = df[~extreme_mask]
+    
 
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
     # display(df)
@@ -1175,18 +1243,19 @@ def generalised_postprocess(df, result=None):
     except Exception as e:
         # print('Error in multiline', flush=True)
         logger.warning('Error in merge multiline,', e)
-        #Dropping nan balance rows
-        nan_bal_indices = df[df.balance.isna()].index
-        drop_dict['multiline exception, balance is nan'] = df.loc[nan_bal_indices].og_indices
-        df = df.drop(nan_bal_indices)
-        #Dropping nan particulars rows
-        nan_particulars_indices = df[df.particulars.isna()].index
-        drop_dict['multiline exception, particulars is nan'] = df.loc[nan_particulars_indices].og_indices
-        df = df.drop(nan_particulars_indices)
-        #Dropping nan date rows
-        nan_date_indices = df[df.date.isna()].index
-        drop_dict['multiline exception, date is nan'] = df.loc[nan_date_indices].og_indices        
-        df = df.drop(nan_date_indices)
+        # Combined mask for all NaN conditions
+        nan_balance_mask = df['balance'].isna()
+        nan_particulars_mask = df['particulars'].isna() 
+        nan_date_mask = df['date'].isna()
+        
+        # Track all dropped indices before filtering
+        drop_dict['multiline exception, balance is nan'] = df.loc[nan_balance_mask, 'og_indices'].tolist()
+        drop_dict['multiline exception, particulars is nan'] = df.loc[nan_particulars_mask, 'og_indices'].tolist()
+        drop_dict['multiline exception, date is nan'] = df.loc[nan_date_mask, 'og_indices'].tolist()
+        
+        # Single filtering operation for all conditions
+        valid_rows = ~(nan_balance_mask | nan_particulars_mask | nan_date_mask)
+        df = df[valid_rows]
         pass
 
     # display(df)
@@ -1196,18 +1265,19 @@ def generalised_postprocess(df, result=None):
     # df = df.drop(indices_to_drop)
     
     #Dropping those rows which have amounts in both debit and credit columns and 'Total' in particulars column
-    indices_to_drop = df[df.debit.notna() & df.credit.notna() & df.particulars.str.contains('Total')].index
-    drop_dict['amounts in debit and credit, and "Total" in particulars'] = df.loc[indices_to_drop].og_indices
-    df = df.drop(indices_to_drop)
+    total_mask = (df['debit'].notna() & 
+              df['credit'].notna() & 
+              df['particulars'].str.contains('Total', na=False))
+    drop_dict['amounts in debit and credit, and "Total" in particulars'] = df.loc[total_mask, 'og_indices'].tolist()
+    df = df[~total_mask]
     
-    #For rows of credit transactions where debit is listed as '0' instead of nan, converting it to nan
-    deb_indices = df[(df.credit > 0) & (df.debit == 0)].index
-    df.loc[deb_indices, 'debit'] = np.nan
+    #For rows of debit/credit transactions where the opposite is listed as '0' instead of nan, converting it to nan
+    debit_zero_mask = (df['credit'] > 0) & (df['debit'] == 0)
+    credit_zero_mask = (df['debit'] > 0) & (df['credit'] == 0)
+    # Direct assignments using masks
+    df.loc[debit_zero_mask, 'debit'] = np.nan
+    df.loc[credit_zero_mask, 'credit'] = np.nan
     
-    #For rows of debit transactions where credit is listed as '0' instead of nan, converting it to nan
-    cred_indices = df[(df.debit > 0) & (df.credit == 0)].index
-    df.loc[cred_indices, 'credit'] = np.nan
-    # return df
     try:
         df = sort_df(df)
     except Exception as e:
@@ -1216,22 +1286,19 @@ def generalised_postprocess(df, result=None):
     df = same_values_debit_credit(df)
 
     #Dropping those rows which have amounts in both debit and credit columns (Eg- Total)
-    indices_to_drop = df[df.debit.notna() & df.credit.notna()].index
-    drop_dict['amounts in both debit and credit (after converting 0 to nans)'] = df.loc[indices_to_drop].og_indices
-    df = df.drop(indices_to_drop)
-    
-    ### balance and merge multiline trial 1 -- worked for absa but failed for hsbc
+    both_amounts_mask = df['debit'].notna() & df['credit'].notna()
+    drop_dict['amounts in both debit and credit (after converting 0 to nans)'] = df.loc[both_amounts_mask, 'og_indices'].tolist()
+    df = df[~both_amounts_mask]
 
     #Dropping those rows which have NaNs in date, particulars and balance
-    nan_date_indices = df[df.date.isna()].index
-    nan_particulars_indices = df[df.particulars.isna()].index
-    nan_bal_indices = df[df.balance.isna()].index
-    drop_dict['date is nan'] = df.loc[nan_date_indices].og_indices
-    drop_dict['particulars is nan'] = df.loc[nan_particulars_indices].og_indices
-    drop_dict['balance is nan'] = df.loc[nan_bal_indices].og_indices
-    df = df.drop(nan_date_indices)
-    df = df.drop(nan_particulars_indices)
-    df = df.drop(nan_bal_indices)
+    nan_date_mask = df['date'].isna()
+    nan_particulars_mask = df['particulars'].isna()
+    nan_balance_mask = df['balance'].isna()
+    drop_dict['date is nan'] = df.loc[nan_date_mask, 'og_indices'].tolist()
+    drop_dict['particulars is nan'] = df.loc[nan_particulars_mask, 'og_indices'].tolist()
+    drop_dict['balance is nan'] = df.loc[nan_balance_mask, 'og_indices'].tolist()
+    valid_rows = ~(nan_date_mask | nan_particulars_mask | nan_balance_mask)
+    df = df[valid_rows]
     
     df = solve_ocr_amt_bal_inconsistency(df)
 
@@ -1242,14 +1309,9 @@ def generalised_postprocess(df, result=None):
     
     df = df[['date', 'particulars', 'debit', 'credit', 'balance', 'og_indices']]
     
-    ## original date reversal called here
-    
-    #Fixing dates that are out of order due to being misread by OCR and then parsed wrongly
-    #out_of_order_idx = df[df.date > df.date.shift(-1)].index #today > tomorrow
-    #df.loc[out_of_order_idx, 'date'] = df.shift(1).loc[out_of_order_idx].date #assigning yesterday's date to out of order date
 
     #Adding columns to dataframe that helps in computing metrics and creating graphs
-    df = standardizer_cols.add_cols_to_df(df)
+    df = standardizer_cols.standardizer_cols_main(df)
 
     return df, drop_dict
 
@@ -1294,7 +1356,7 @@ def standardize(source, req_id="", get_dropped_df=False):
     
     df, raw_df, initial_dropped_df = find_col_indices_2(result)
     log.success('Dataframe created with the required cols')
-    impute_nan_particulars(df, raw_df)
+    df = impute_nan_particulars(df, raw_df)
     df, drop_dict = generalised_postprocess(df, result)
     log.success('Generalised postprocess complete, standardized df obtained')
     
