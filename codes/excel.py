@@ -2620,6 +2620,10 @@ def excel_main_func(
 
     # Delete all .png images from the graph_images folder
     delete_images_from_folder(f"graph_images_{req_id}/")
+    try:
+        os.rmdir(f"graph_images_{req_id}/")
+    except:
+        pass
 
     return excel_b64
 
@@ -2644,5 +2648,9 @@ def excel_main_func_cumulative(
 
     # Delete all .png images from the graph_images folder
     delete_images_from_folder(f"graph_images_{req_id}/")
+    try:
+        os.rmdir(f"graph_images_{req_id}/")
+    except:
+        pass
 
     return excel_b64
