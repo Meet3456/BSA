@@ -6,8 +6,8 @@ from dateutil import parser
 from dateutil.parser import ParserError
 from loguru import logger
 
-import config
-import standardizer_cols
+import utils.config as config
+import data_standardization.standardizer_cols as standardizer_cols
 
 
 def azure_ocr_new(data_bytes):

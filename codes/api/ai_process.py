@@ -13,12 +13,12 @@ import traceback
 from azure.core.exceptions import HttpResponseError
 from pikepdf import PasswordError
 
-from analyzer_v7 import *
-from report import *
-from excel import excel_main_func
-from bsa_json_combined import send_bsa_json_combined
-from bsa_json_app import send_bsa_json_app
-import config_logger
+from data_standardization.analyzer_v7 import *
+from output_generators.report import *
+from output_generators.excel import excel_main_func
+from output_generators.bsa_json_combined import send_bsa_json_combined
+from output_generators.bsa_json_app import send_bsa_json_app
+import utils.config_logger as config_logger
 from loguru import logger
 
 class Analyzer:

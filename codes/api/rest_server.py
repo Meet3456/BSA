@@ -9,16 +9,16 @@ from datetime import datetime
 from fastapi import FastAPI, HTTPException, BackgroundTasks
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from ai_process import Analyzer 
+from api.ai_process import Analyzer 
 from fastapi.middleware.cors import CORSMiddleware
 from PyPDF2 import  PdfReader
 from typing import List, Optional
 from concurrent.futures import ThreadPoolExecutor
 import requests
-import config_logger
+import utils.config_logger as config_logger
 from loguru import logger
-from bsa_json_app import send_bsa_json_app_cumulative
-from excel import excel_main_func_cumulative
+from output_generators.bsa_json_app import send_bsa_json_app_cumulative
+from output_generators.excel import excel_main_func_cumulative
 
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')

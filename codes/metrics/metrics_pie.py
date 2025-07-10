@@ -1,4 +1,4 @@
-import common_functions
+import utils.common_functions as common_functions
 
 def get_metrics_for_pie(df):
     #For piecharts, VALUES

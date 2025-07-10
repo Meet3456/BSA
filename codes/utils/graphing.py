@@ -6,7 +6,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import plotly.io as pio
 
-import analyzer_v7
+import data_standardization.analyzer_v7 as analyzer_v7
 
 def custom_legend_name(new_names, fig_name, fig_in_func=None):
     #Function to change legend names in plots
