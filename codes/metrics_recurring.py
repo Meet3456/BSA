@@ -10,7 +10,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import LabelEncoder 
 
-import utils.common_functions as common_functions
+import common_functions
 
 nltk.download("punkt")
 nltk.download("stopwords")

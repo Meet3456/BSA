@@ -1,4 +1,4 @@
-import utils.common_functions as common_functions
+import common_functions
 
 
 def get_num_of_months(df):

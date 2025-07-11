@@ -5,8 +5,8 @@ from dateparser import parse
 from datetime import datetime
 from loguru import logger
 
-import utils.config as config
-import data_standardization.standardizer as standardizer
+import config
+import standardizer
 
 def check_if_year_in_start_date(start_date):
     # Function to check if the year is present in the start date

@@ -1,5 +1,5 @@
 import pandas as pd
-import utils.config_keywords as config_keywords
+import config_keywords
 from typing import List, Dict, Union
 from enum import Enum
 

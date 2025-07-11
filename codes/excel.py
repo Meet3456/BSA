@@ -12,7 +12,7 @@ import seaborn as sns
 import time
 from datetime import datetime
 from dateutil import relativedelta
-from metrics.forecast import forecast_main
+from forecast import forecast_main
 from openpyxl.chart import BarChart, Series, Reference
 from openpyxl.drawing.image import Image
 from openpyxl.utils import column_index_from_string, get_column_letter
@@ -22,15 +22,14 @@ from rapidfuzz import fuzz
 import re
 import shutil
 from scipy.stats import gaussian_kde
-import metrics.ai_summary as ai_summary
-import data_standardization.analyzer_v7 as analyzer_v7
-import metrics.bse_openai as bse_openai
-import metrics.metrics_account_summary as metrics_account_summary
-import metrics.metrics_inflow_outflow as metrics_inflow_outflow
-import metrics.metrics_overview as metrics_overview
-import metrics.metrics_recurring_inflow_outflow as metrics_recurring_inflow_outflow
-import metrics.metrics_rules as metrics_rules
-from utils.paths import EXCEL_TEMPLATE_PATH
+import ai_summary
+import analyzer_v7
+import bse_openai
+import metrics_account_summary
+import metrics_inflow_outflow
+import metrics_overview
+import metrics_recurring_inflow_outflow
+import metrics_rules
 
 
 def insert_images_to_forecast_sheet(
@@ -2262,7 +2261,7 @@ def excel_parent_func(
         lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1
     )
 
-    wb = openpyxl.load_workbook(EXCEL_TEMPLATE_PATH)
+    wb = openpyxl.load_workbook("bsa_excel_template.xlsx")
     configure_cell_styles(wb)
 
     # Call the main function from forecast.py to generate the PNG files
@@ -2621,10 +2620,6 @@ def excel_main_func(
 
     # Delete all .png images from the graph_images folder
     delete_images_from_folder(f"graph_images_{req_id}/")
-    try:
-        os.rmdir(f"graph_images_{req_id}/")
-    except:
-        pass
 
     return excel_b64
 
@@ -2649,9 +2644,5 @@ def excel_main_func_cumulative(
 
     # Delete all .png images from the graph_images folder
     delete_images_from_folder(f"graph_images_{req_id}/")
-    try:
-        os.rmdir(f"graph_images_{req_id}/")
-    except:
-        pass
 
     return excel_b64

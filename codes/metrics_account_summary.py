@@ -1,6 +1,6 @@
 import numpy as np
 
-import utils.common_functions as common_functions
+import common_functions
 
 
 def calc_summary_metrics(df):

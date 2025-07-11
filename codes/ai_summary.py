@@ -3,12 +3,12 @@ import pandas as pd
 import openai
 import json
 import datetime
-import metrics.bse_openai as bse_openai
-import utils.config as config
-import utils.config_keywords as config_keywords
-import metrics.metrics_account_summary as metrics_account_summary
-import metrics.metrics_inflow_outflow as metrics_inflow_outflow
-import metrics.metrics_overview as metrics_overview
+import bse_openai
+import config
+import config_keywords
+import metrics_account_summary
+import metrics_inflow_outflow
+import metrics_overview
 from typing import List, Dict, Tuple, Union, Any
 
 

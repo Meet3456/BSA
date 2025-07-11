@@ -1,9 +1,9 @@
 import pandas as pd
-import utils.config_logger as config_logger
+import config_logger
 from loguru import logger
-import metrics.metrics_recurring_inflow_outflow as metrics_recurring_inflow_outflow
-import data_standardization.standardizer as standardizer
-import utils.setup_openai as setup_openai
+import metrics_recurring_inflow_outflow
+import standardizer
+import setup_openai
 
 
 def trim_df_with_dates(df, start_date='', end_date=''):
