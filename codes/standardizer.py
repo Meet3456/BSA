@@ -175,210 +175,222 @@ def standardize_mini(df, col_indices):
     return df
 
 
-def find_col_indices(result):
-    """
-    Reads the input and creates a standardized dataframe from it.
-    Input: result is the return value from azure_ocr_new(). It contains the table structure and text OCR'd from the statement PDF.
-    Output: df: The standardized dataframe
-            raw_df: Raw dataframe. Just values read from OCR arranged in a df.
-            initial_dropped_df: Any tables(df) dropped due to exceptions. Later on merges with drop_df in main function.
+# def find_col_indices(result):
+#     """
+#     Reads the input and creates a standardized dataframe from it.
+#     Input: result is the return value from azure_ocr_new(). It contains the table structure and text OCR'd from the statement PDF.
+#     Output: df: The standardized dataframe
+#             raw_df: Raw dataframe. Just values read from OCR arranged in a df.
+#             initial_dropped_df: Any tables(df) dropped due to exceptions. Later on merges with drop_df in main function.
     
-    HOW IT WORKS:
+#     HOW IT WORKS:
     
-    Loop over each table of statement:
-        Loop over each cell of table:
-            Loop over each header value in config.py:
-                Matches header value to cell value.
-                If match is found:
-                    Store column index in temp_col_indices.
-                If match is not found:
-                    Loop over each generalised header value in config.py
-                Try and find a match. If found, store column index in temp_col_indices
+#     Loop over each table of statement:
+#         Loop over each cell of table:
+#             Loop over each header value in config.py:
+#                 Matches header value to cell value.
+#                 If match is found:
+#                     Store column index in temp_col_indices.
+#                 If match is not found:
+#                     Loop over each generalised header value in config.py
+#                 Try and find a match. If found, store column index in temp_col_indices
     
-        If no column indices are found for current table:
-            Finds indices by matching coordinates of first page to current page
-            If found:
-                Store column index in temp_col_indices
-            If match is not found:
-                Copies column indices from first page.
+#         If no column indices are found for current table:
+#             Finds indices by matching coordinates of first page to current page
+#             If found:
+#                 Store column index in temp_col_indices
+#             If match is not found:
+#                 Copies column indices from first page.
 
-        Based on found indices, keeps only the required columns (standardizer_mini()). Concatenates this df to main df.
-    Returns main df
+#         Based on found indices, keeps only the required columns (standardizer_mini()). Concatenates this df to main df.
+#     Returns main df
     
-    """
+#     """
     
-    df = pd.DataFrame()
-    raw_df = pd.DataFrame()
-    initial_dropped_df = pd.DataFrame()
-    firstpage_col_indices = {}
-    firstpage_col_coords = {}
-    break_header_loop = False
+#     df = pd.DataFrame()
+#     raw_df = pd.DataFrame()
+#     initial_dropped_df = pd.DataFrame()
+#     firstpage_col_indices = {}
+#     firstpage_col_coords = {}
+#     break_header_loop = False
     
-    for table_no,table in enumerate(result['analyzeResult']['tables']): #looping over each table (statement carried to next page is read as new table)
-        # print('Table no.: ', table_no)
-        header_row_index = 0
-        if table_no in [1, 2, 3] and len(temp_col_indices) > 3:
-            firstpage_col_indices = temp_col_indices.copy()
-            firstpage_col_coords = temp_col_coords.copy()
+#     for table_no,table in enumerate(result['analyzeResult']['tables']): #looping over each table (statement carried to next page is read as new table)
+#         # print('Table no.: ', table_no)
+#         header_row_index = 0
+#         if table_no in [1, 2, 3] and len(temp_col_indices) > 3:
+#             firstpage_col_indices = temp_col_indices.copy()
+#             firstpage_col_coords = temp_col_coords.copy()
 
-        temp_col_indices = {}
-        temp_col_coords = {}
-        temp_df = pd.DataFrame()
+#         temp_col_indices = {}
+#         temp_col_coords = {}
+#         temp_df = pd.DataFrame()
         
-        for cell in table['cells']: #looping over each cell of the page
-            row = cell['rowIndex']
-            col = cell['columnIndex']
-            txt = cell['content']
+#         for cell in table['cells']: #looping over each cell of the page
+#             row = cell['rowIndex']
+#             col = cell['columnIndex']
+#             txt = cell['content']
 
-            temp_df.loc[row, col] = txt
-            if (cell['rowIndex'] != 0) and (len(temp_col_indices) == 0):
-                header_row_index = cell['rowIndex']
-            if (cell['rowIndex'] == 0) or (cell['rowIndex'] == 1): #Enters search for headers only for row 1 and 2
-                for key,value in config.headers.items(): #looping over each header key and its list value. eg-('particulars':['narration','description'])
-                    if temp_col_indices.get(key, None) == None:
-                        if cell['content'].lower().strip() in value:
-                            temp_col_indices[key] = cell['columnIndex']
-                            temp_col_coords[key] = {}
-                            temp_col_coords[key]['xmin'] = cell['boundingRegions'][0]['polygon'][0]
-                            temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
-                            break_header_loop = True
-                            break
-                # print(cell['content'].lower().strip(), temp_col_indices)
-                if break_header_loop:
-                    break_header_loop = False
-                    continue
+#             temp_df.loc[row, col] = txt
+#             if (cell['rowIndex'] != 0) and (len(temp_col_indices) == 0):
+#                 header_row_index = cell['rowIndex']
+#             if (cell['rowIndex'] == 0) or (cell['rowIndex'] == 1): #Enters search for headers only for row 1 and 2
+#                 for key,value in config.headers.items(): #looping over each header key and its list value. eg-('particulars':['narration','description'])
+#                     if temp_col_indices.get(key, None) == None:
+#                         if cell['content'].lower().strip() in value:
+#                             temp_col_indices[key] = cell['columnIndex']
+#                             temp_col_coords[key] = {}
+#                             temp_col_coords[key]['xmin'] = cell['boundingRegions'][0]['polygon'][0]
+#                             temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
+#                             break_header_loop = True
+#                             break
+#                 # print(cell['content'].lower().strip(), temp_col_indices)
+#                 if break_header_loop:
+#                     break_header_loop = False
+#                     continue
 
-                #When a cell is not found in original header list, goes into the generalised headers loop to find a match
-                for key,value in config.headers_generalised.items():
-                    if check_for_conflicting_key(key, temp_col_indices):
-                        # print('Conflicted key found', key, temp_col_indices)
-                        continue
-                    if temp_col_indices.get(key, None) == None: #only goes inside this block if that header index is not already found
-                        for list_item in value:
-                            if list_item in ''.join(cell['content'].split()).lower():
-                                temp_col_indices[key] = cell['columnIndex']
-                                temp_col_coords[key] = {}
-                                temp_col_coords[key]['xmin'] = cell['boundingRegions'][0]['polygon'][0]
-                                temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
-                                # print('|GENERALISED MATCH|', cell['content'], temp_col_indices)
+#                 #When a cell is not found in original header list, goes into the generalised headers loop to find a match
+#                 for key,value in config.headers_generalised.items():
+#                     if check_for_conflicting_key(key, temp_col_indices):
+#                         # print('Conflicted key found', key, temp_col_indices)
+#                         continue
+#                     if temp_col_indices.get(key, None) == None: #only goes inside this block if that header index is not already found
+#                         for list_item in value:
+#                             if list_item in ''.join(cell['content'].split()).lower():
+#                                 temp_col_indices[key] = cell['columnIndex']
+#                                 temp_col_coords[key] = {}
+#                                 temp_col_coords[key]['xmin'] = cell['boundingRegions'][0]['polygon'][0]
+#                                 temp_col_coords[key]['xmax'] = cell['boundingRegions'][0]['polygon'][2]
+#                                 # print('|GENERALISED MATCH|', cell['content'], temp_col_indices)
             
-        # print('Column indices found till now:\n',temp_col_indices)
-        # pd.set_option('display.max_columns', None)
-        # pd.set_option('display.max_rows', None)
-        # display(temp_df) #df with unchanged col indices
+#         # print('Column indices found till now:\n',temp_col_indices)
+#         # pd.set_option('display.max_columns', None)
+#         # pd.set_option('display.max_rows', None)
+#         # display(temp_df) #df with unchanged col indices
 
-        # hardcoding for COOP3 issue
-        if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:
-            temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 2, 'balance': 3}
+#         # hardcoding for COOP3 issue
+#         if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:
+#             temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 2, 'balance': 3}
 
-        # hardcoding for NatWest issue
-        # if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4} and temp_df.shape[1] == 5 and pd.isna(temp_df.loc[0, 3]):
-        #     print('entering here')
-        #     temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 3, 'credit': 2, 'balance': 4}
+#         # hardcoding for NatWest issue
+#         # if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4} and temp_df.shape[1] == 5 and pd.isna(temp_df.loc[0, 3]):
+#         #     print('entering here')
+#         #     temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 3, 'credit': 2, 'balance': 4}
 
-        #Condition added to get rid of false positive catches of headers from rows because of matching keywords
-        if 0 < len(temp_col_indices) < 3:
-            # print('No. of columns found < 3. Forgetting them as they might be FPs')
-            temp_col_indices = {}
-            # print('After removing FPs from col indices:\n',temp_col_indices)
+#         #Condition added to get rid of false positive catches of headers from rows because of matching keywords
+#         if 0 < len(temp_col_indices) < 3:
+#             # print('No. of columns found < 3. Forgetting them as they might be FPs')
+#             temp_col_indices = {}
+#             # print('After removing FPs from col indices:\n',temp_col_indices)
 
-        #Not all statements have headers on each page, so finds the headers based on first page header coordinates
-        if bool(temp_col_indices) == False:
-            # print('No column headers found. Entering find by coordinates.')
-            try:
-                temp_col_indices = find_idx_from_coords(result, firstpage_col_coords, table_no)
-                for key,value in temp_col_indices.items():
-                    temp_col_indices[key] = temp_df.columns[value]
-                # print('Indices found from coordinates:\n', temp_col_indices)
-            except:
-                # print('Could not find column headers from coordinates. Copying from first page.', temp_col_indices)
-                temp_col_indices = firstpage_col_indices.copy()
-        try:
-#             display(temp_df) #df with (possibly) changed col indices
-            # if table_no == 5:
-            #     return temp_df
-            # print(temp_col_indices)
-            temp_col_indices['particulars'] = check_particulars_col(temp_df)
-            raw_df = raw_df.append(temp_df, ignore_index=True)
-            temp_df = standardize_mini(temp_df, temp_col_indices)
-            # display(temp_df)
-            df = df.append(temp_df, ignore_index=True)
-        except Exception as e:
-            initial_dropped_df = initial_dropped_df.append(temp_df, ignore_index=True)
-            print(e)
-            traceback.print_exc()
-            pass
+#         #Not all statements have headers on each page, so finds the headers based on first page header coordinates
+#         if bool(temp_col_indices) == False:
+#             # print('No column headers found. Entering find by coordinates.')
+#             try:
+#                 temp_col_indices = find_idx_from_coords(result, firstpage_col_coords, table_no)
+#                 for key,value in temp_col_indices.items():
+#                     temp_col_indices[key] = temp_df.columns[value]
+#                 # print('Indices found from coordinates:\n', temp_col_indices)
+#             except:
+#                 # print('Could not find column headers from coordinates. Copying from first page.', temp_col_indices)
+#                 temp_col_indices = firstpage_col_indices.copy()
+#         try:
+# #             display(temp_df) #df with (possibly) changed col indices
+#             # if table_no == 5:
+#             #     return temp_df
+#             # print(temp_col_indices)
+#             temp_col_indices['particulars'] = check_particulars_col(temp_df)
+#             raw_df = raw_df.append(temp_df, ignore_index=True)
+#             temp_df = standardize_mini(temp_df, temp_col_indices)
+#             # display(temp_df)
+#             df = df.append(temp_df, ignore_index=True)
+#         except Exception as e:
+#             initial_dropped_df = initial_dropped_df.append(temp_df, ignore_index=True)
+#             print(e)
+#             traceback.print_exc()
+#             pass
 
-    if not firstpage_col_coords:
-        firstpage_col_coords = temp_col_coords
-    # print('firstpage_col_coords: ', firstpage_col_coords)
+#     if not firstpage_col_coords:
+#         firstpage_col_coords = temp_col_coords
+#     # print('firstpage_col_coords: ', firstpage_col_coords)
 
-    temp_df_read = pd.DataFrame(columns=firstpage_col_coords.keys())
-    # display(temp_df_read)
+#     temp_df_read = pd.DataFrame(columns=firstpage_col_coords.keys())
+#     # display(temp_df_read)
 
-    try:
-        # If any page has a single row and it is not recognized by OCR, then appending that row to the dataframe
-        for page in result['analyzeResult']['pages']:
-            lines = page['lines']
-            # print(len(lines))
+#     try:
+#         # If any page has a single row and it is not recognized by OCR, then appending that row to the dataframe
+#         for page in result['analyzeResult']['pages']:
+#             lines = page['lines']
+#             # print(len(lines))
 
-            if len(lines) in [6, 7]:
-                last_page_lines = result["analyzeResult"]["pages"][-1]["lines"]
+#             if len(lines) in [6, 7]:
+#                 last_page_lines = result["analyzeResult"]["pages"][-1]["lines"]
 
-                for line in last_page_lines:
-                    x_min_line = line['polygon'][0]
-                    # print('x_min_line: ', x_min_line)
-                    for key in list(firstpage_col_coords.keys()): 
-                        x_min = firstpage_col_coords[key]["xmin"]
-                        # print('key: ', key)
-                        # print('x_min: ', x_min)
-                        if abs(x_min - x_min_line) < 0.7:
-                            # print('diff: ', abs(x_min - x_min_line))
-                            temp_df_read.loc[0, key] = line['content']
-                            firstpage_col_coords.pop(key)
-                            break
+#                 for line in last_page_lines:
+#                     x_min_line = line['polygon'][0]
+#                     # print('x_min_line: ', x_min_line)
+#                     for key in list(firstpage_col_coords.keys()): 
+#                         x_min = firstpage_col_coords[key]["xmin"]
+#                         # print('key: ', key)
+#                         # print('x_min: ', x_min)
+#                         if abs(x_min - x_min_line) < 0.7:
+#                             # print('diff: ', abs(x_min - x_min_line))
+#                             temp_df_read.loc[0, key] = line['content']
+#                             firstpage_col_coords.pop(key)
+#                             break
 
-        # display(temp_df_read)
-        df = df.append(temp_df_read, ignore_index=True)
-    except Exception as e:
-        print("Error appending single row in a page", e)
-        pass
+#         # display(temp_df_read)
+#         df = df.append(temp_df_read, ignore_index=True)
+#     except Exception as e:
+#         print("Error appending single row in a page", e)
+#         pass
         
-    return df, raw_df, initial_dropped_df
+#     return df, raw_df, initial_dropped_df
 
-def find_col_indices_2(result):    
-    df = pd.DataFrame()
-    raw_df = pd.DataFrame()
-    initial_dropped_df = pd.DataFrame()
+def find_col_indices_2(result):
+    df_records = []
+    raw_df_records = []
+    initial_dropped_records = []
     firstpage_col_indices = {}
     firstpage_col_coords = {}
+
+    headers_lookup = {}
+    for key, value_list in config.headers.items():
+        for header_text in value_list:
+            headers_lookup[header_text] = key
+
+    headers_lookup_generalised = {}
+    for key, value_list in config.headers_generalised.items():
+        for header_text in value_list:
+            headers_lookup_generalised[header_text] = key
     
-    for table_no,table in enumerate(result['analyzeResult']['tables']): #looping over each table (statement carried to next page is read as new table)
-        # print('Table no.: ', table_no)
+    tables = result['analyzeResult']['tables']
+    for table_no, table in enumerate(tables):
         if table_no in [1, 2, 3] and len(temp_col_indices) > 3:
             firstpage_col_indices = temp_col_indices.copy()
             firstpage_col_coords = temp_col_coords.copy()
 
         temp_col_indices = {}
         temp_col_coords = {}
-        temp_df = pd.DataFrame()
-        
+        temp_data = {}
         for cell in table['cells']:
             row = cell['rowIndex']
             col = cell['columnIndex']
             txt = cell['content']
+            
+            if row not in temp_data:
+                temp_data[row] = {}
+            temp_data[row][col] = txt
 
-            temp_df.loc[row, col] = txt
             if row in [0, 1]: 
                 cell_content_lower = txt.lower().strip()
-                if cell_content_lower in config.headers_lookup:
-                    header_key = config.headers_lookup[cell_content_lower]
+                if cell_content_lower in headers_lookup:
+                    header_key = headers_lookup[cell_content_lower]
                     if header_key not in temp_col_indices:
                         temp_col_indices[header_key] = col
                         temp_col_coords[header_key] = {'xmin': cell['boundingRegions'][0]['polygon'][0], 'xmax': cell['boundingRegions'][0]['polygon'][2]}
                         continue
 
-                headers_generalised = {k:v for k, v in config.headers_lookup_generalised.items() if v not in temp_col_indices}
+                headers_generalised = {k:v for k, v in headers_lookup_generalised.items() if v not in temp_col_indices}
                 cell_content_clean = ''.join(txt.split()).lower()
                 matched_key = None
                 for word in headers_generalised:
@@ -389,88 +401,61 @@ def find_col_indices_2(result):
                 if matched_key and not check_for_conflicting_key(matched_key, temp_col_indices) and matched_key not in temp_col_indices:
                     temp_col_indices[matched_key] = col
                     temp_col_coords[matched_key] = {'xmin': cell['boundingRegions'][0]['polygon'][0], 'xmax': cell['boundingRegions'][0]['polygon'][2]}
-            
-        # print('Column indices found till now:\n',temp_col_indices)
-        # pd.set_option('display.max_columns', None)
-        # pd.set_option('display.max_rows', None)
-        # display(temp_df) #df with unchanged col indices
-
-        # hardcoding for COOP3 issue
-        if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:
-            temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 2, 'balance': 3}
-
-        # hardcoding for NatWest issue
-        # if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4} and temp_df.shape[1] == 5 and pd.isna(temp_df.loc[0, 3]):
-        #     print('entering here')
-        #     temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 3, 'credit': 2, 'balance': 4}
-
-        #Condition added to get rid of false positive catches of headers from rows because of matching keywords
-        if 0 < len(temp_col_indices) < 3:
-            # print('No. of columns found < 3. Forgetting them as they might be FPs')
-            temp_col_indices = {}
-            # print('After removing FPs from col indices:\n',temp_col_indices)
-
-        #Not all statements have headers on each page, so finds the headers based on first page header coordinates
-        if bool(temp_col_indices) == False:
-            # print('No column headers found. Entering find by coordinates.')
-            try:
-                temp_col_indices = find_idx_from_coords(result, firstpage_col_coords, table_no)
-                for key,value in temp_col_indices.items():
-                    temp_col_indices[key] = temp_df.columns[value]
-                # print('Indices found from coordinates:\n', temp_col_indices)
-            except:
-                # print('Could not find column headers from coordinates. Copying from first page.', temp_col_indices)
-                temp_col_indices = firstpage_col_indices.copy()
-        try:
-#             display(temp_df) #df with (possibly) changed col indices
-            # if table_no == 5:
-            #     return temp_df
-            # print(temp_col_indices)
-            temp_col_indices['particulars'] = check_particulars_col(temp_df)
-            raw_df = raw_df.append(temp_df, ignore_index=True)
-            temp_df = standardize_mini(temp_df, temp_col_indices)
+        
+        if temp_data:
+            temp_df = pd.DataFrame.from_dict(temp_data, orient='index')
+            temp_df = temp_df.sort_index(key=lambda x: x.astype(int))
             # display(temp_df)
-            df = df.append(temp_df, ignore_index=True)
-        except Exception as e:
-            initial_dropped_df = initial_dropped_df.append(temp_df, ignore_index=True)
-            print(e)
-            traceback.print_exc()
-            pass
+            
+            if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:
+                temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 2, 'balance': 3}
+
+            if 0 < len(temp_col_indices) < 3:
+                temp_col_indices = {}
+
+            if bool(temp_col_indices) == False:
+                try:
+                    temp_col_indices = find_idx_from_coords(result, firstpage_col_coords, table_no)
+                    for key,value in temp_col_indices.items():
+                        temp_col_indices[key] = temp_df.columns[value]
+                except:
+                    temp_col_indices = firstpage_col_indices.copy()
+            try:
+                temp_col_indices['particulars'] = check_particulars_col(temp_df)
+                raw_df_records.append(temp_df.to_dict('records'))
+                temp_df = standardize_mini(temp_df, temp_col_indices)
+                df_records.append(temp_df.to_dict('records'))
+            except Exception as e:
+                initial_dropped_records.append(temp_df.to_dict('records'))
+                pass
 
     if not firstpage_col_coords:
         firstpage_col_coords = temp_col_coords
-    # print('firstpage_col_coords: ', firstpage_col_coords)
-
-    temp_df_read = pd.DataFrame(columns=firstpage_col_coords.keys())
-    # display(temp_df_read)
 
     try:
-        # If any page has a single row and it is not recognized by OCR, then appending that row to the dataframe
-        for page in result['analyzeResult']['pages']:
+        temp_df_read_data = {}
+        for page in result['analyzeResult']['pages'][-2:]:
             lines = page['lines']
-            # print(len(lines))
-
             if len(lines) in [6, 7]:
                 last_page_lines = result["analyzeResult"]["pages"][-1]["lines"]
-
+                
                 for line in last_page_lines:
                     x_min_line = line['polygon'][0]
-                    # print('x_min_line: ', x_min_line)
                     for key in list(firstpage_col_coords.keys()): 
                         x_min = firstpage_col_coords[key]["xmin"]
-                        # print('key: ', key)
-                        # print('x_min: ', x_min)
                         if abs(x_min - x_min_line) < 0.7:
-                            # print('diff: ', abs(x_min - x_min_line))
-                            temp_df_read.loc[0, key] = line['content']
+                            temp_df_read_data[key] = line['content']
                             firstpage_col_coords.pop(key)
                             break
-
-        # display(temp_df_read)
-        df = df.append(temp_df_read, ignore_index=True)
+        
+        if temp_df_read_data:
+            df_records.append([temp_df_read_data])
     except Exception as e:
-        print("Error appending single row in a page", e)
         pass
+    
+    df = pd.DataFrame([record for sublist in df_records for record in sublist]) if df_records else pd.DataFrame()
+    raw_df = pd.DataFrame([record for sublist in raw_df_records for record in sublist]) if raw_df_records else pd.DataFrame()
+    initial_dropped_df = pd.DataFrame([record for sublist in initial_dropped_records for record in sublist]) if initial_dropped_records else pd.DataFrame()
         
     return df, raw_df, initial_dropped_df
 
