@@ -353,15 +353,15 @@ def find_col_indices_2(result):
     firstpage_col_indices = {}
     firstpage_col_coords = {}
 
-    headers_lookup = {}
-    for key, value_list in config.headers.items():
-        for header_text in value_list:
-            headers_lookup[header_text] = key
+    # headers_lookup = {}
+    # for key, value_list in config.headers.items():
+    #     for header_text in value_list:
+    #         headers_lookup[header_text] = key
 
-    headers_lookup_generalised = {}
-    for key, value_list in config.headers_generalised.items():
-        for header_text in value_list:
-            headers_lookup_generalised[header_text] = key
+    # headers_lookup_generalised = {}
+    # for key, value_list in config.headers_generalised.items():
+    #     for header_text in value_list:
+    #         headers_lookup_generalised[header_text] = key
     
     tables = result['analyzeResult']['tables']
     for table_no, table in enumerate(tables):
@@ -383,14 +383,14 @@ def find_col_indices_2(result):
 
             if row in [0, 1]: 
                 cell_content_lower = txt.lower().strip()
-                if cell_content_lower in headers_lookup:
-                    header_key = headers_lookup[cell_content_lower]
+                if cell_content_lower in config.headers_lookup:
+                    header_key = config.headers_lookup[cell_content_lower]
                     if header_key not in temp_col_indices:
                         temp_col_indices[header_key] = col
                         temp_col_coords[header_key] = {'xmin': cell['boundingRegions'][0]['polygon'][0], 'xmax': cell['boundingRegions'][0]['polygon'][2]}
                         continue
 
-                headers_generalised = {k:v for k, v in headers_lookup_generalised.items() if v not in temp_col_indices}
+                headers_generalised = {k:v for k, v in config.headers_lookup_generalised.items() if v not in temp_col_indices}
                 cell_content_clean = ''.join(txt.split()).lower()
                 matched_key = None
                 for word in headers_generalised:
@@ -404,7 +404,10 @@ def find_col_indices_2(result):
         
         if temp_data:
             temp_df = pd.DataFrame.from_dict(temp_data, orient='index')
-            temp_df = temp_df.sort_index(key=lambda x: x.astype(int))
+            # temp_df = temp_df.sort_index(key=lambda x: x.astype(int))
+            temp_df.index = temp_df.index.astype(int)
+            temp_df = temp_df.sort_index()
+
             # display(temp_df)
             
             if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:
