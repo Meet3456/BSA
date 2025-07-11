@@ -8,7 +8,8 @@ import math
 import numpy as np
 import pandas as pd
 import traceback
-
+from kafka import KafkaProducer
+import json
 # Local module imports
 import analyzer_v7
 import bse_openai
@@ -18,7 +19,11 @@ import metrics_account_summary
 import metrics_recurring_inflow_outflow_v2
 import metrics_rules_v2
 import bsa_json_app_graph
-
+producer = KafkaProducer(
+    bootstrap_servers='34.147.184.105:9092',
+    max_request_size= 10*1024*1024,
+    value_serializer=lambda v: json.dumps(v).encode('utf-8')
+)
 pd.set_option('display.max_columns', None)
 pd.set_option('display.max_rows', None)
 
@@ -445,7 +450,7 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
     return obj
 
 def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", start_date="", end_date=""):
-    # Main function that compiles all information from other functions into a single dictionary to convert and send as json
+   # Main function that compiles all information from other functions into a single dictionary to convert and send as json
 
     log = logger.bind(req_id=req_id)
     log.info('Entering Analyzer')
@@ -474,13 +479,26 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
     ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"], bsa_json["Basic Information"]["Statement End"])
     summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
     summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
-    bsa_json["AI Summary"] = summary_text
+    # bsa_json["AI Summary"] = summary_text
     log.success('AI summary generation complete')
-
     #Account Summary
-    bsa_json["Account Summary"] = account_summary_json(df, df_non_true_txns)    
+    account_summary = account_summary_json(df, df_non_true_txns)    
     log.success('Account Summary generation complete')
+    transactions = all_transactions_json_analysis(df)
+    for key,value in account_summary.items():
+        if type(value) == np.float64:
+            account_summary[key] = float(value)
+        elif type(value) == np.int64:
+            account_summary[key] = int(value)
+        else:
+            pass
+    payload1= {
+         "ai_summary": summary_text,
+         "account_summary": account_summary, 
+         "transactions": transactions
+    }
 
+    producer.send("test", payload1)
     #Transaction Summary
     bsa_json["Transaction Summary"] = transaction_summary_json(df)  
     log.success('Transaction Summary generation complete')
@@ -513,7 +531,7 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
     log.success('Fraud Analysis generation complete')
 
     #Transactions
-    bsa_json["Transactions"] = all_transactions_json_analysis(df)
+    # bsa_json["Transactions"] = all_transactions_json_analysis(df)
     log.success('All Transactions generation complete')
 
     #Graphs
@@ -527,9 +545,15 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
 
     #Sanitized JSON
     sanitized_bsa_json = sanitize_for_json(bsa_json)
+    payload_2 = {
+        "bsa_json": sanitized_bsa_json,
+        "message": "JSON generation completed"
+    }
+    producer.send("test", payload_2)
     log.success('Sanitized json generation complete')
 
     return {"sanitized_bsa_json": sanitized_bsa_json, "df": df, "source_pdf": source_pdf, "result_ocr": result_ocr}
+
 
 
 def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, result, basic_info, req_id=""):
