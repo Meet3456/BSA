@@ -32,11 +32,14 @@ class RequestModel(BaseModel):
     non_true_txn_keywords: Optional[List[str]] = []
     start_date: Optional[str] = ""
     end_date: Optional[str] = ""
+    app_id : str
+
 
 # DummyRequest class to mimic the expected input for Analyzer.process
 class DummyRequest:
-    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date, start_time):
+    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date, start_time, app_id):
         self.req_id = req_id
+        self.app_id = app_id
         self.doc_base64 = doc_base64  # Note: process() expects "doc_base64" (singular)
         self.doc_type = doc_type
         self.report_type = report_type
@@ -61,7 +64,7 @@ executor = ThreadPoolExecutor(max_workers=8)  # Optimized for performance
 
 callback_wh_url = "http://localhost:8080/api/v1/receive-excel"
 
-def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
+def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr, app_id):
     log = logger.bind(req_id=req_id)
     try:
         log.info("Running Excel generation for this request ID")
@@ -75,6 +78,7 @@ def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pd
         )
         message = {
             "req_id": req_id,
+            "app_id"
             "type": "excel",
             "base64": result_cumulative_excel 
             }
@@ -110,7 +114,7 @@ def decode_bytes_in_obj(obj):
     else:
         return obj
 
-def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date):
+def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date, app_id):
     """Process a single PDF synchronously."""
     log = logger.bind(req_id=request_id)
     log.info("Processing PDF for this request ID")
@@ -125,7 +129,8 @@ def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, 
             non_true_txn_keywords=non_true_txn_keywords,
             start_date=start_date,
             end_date=end_date,
-            start_time = start_time
+            start_time = start_time,
+            app_id = app_id
         )
         result = analyzer.process(dummy_request)  # Now gets the full report with success, error_message, etc.
         log.success("Processing completed for this request ID")
@@ -142,6 +147,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     config_logger.reset_test_timer()
     request_id = request_data.req_id
     log = logger.bind(req_id=request_id)
+    app_id = request_data.app_id
     log.info(f'Request received at {str(datetime.now())}')
     
     # Validate input
@@ -205,6 +211,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 request_data.non_true_txn_keywords,
                 request_data.start_date,
                 request_data.end_date,
+                request_data.app_id
             ))
         
         results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -250,7 +257,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 item_cumulative["result"] = {
                         "data": result_cumulative,
                         "success": True,
-                        "error_message": ""
+                        "error_message": "" 
                     }
                 
                 log.success("Cumulative report generated successfully")
@@ -263,10 +270,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     "error_message": "Error while generating cumulative report"
                 }
 
-            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
+            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0], request_data.app_id)
             final_results.append(item_cumulative)
         else:
-            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
+            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0], request_data.app_id)
 
         success_flags = [result_['result']['success'] for result_ in final_results]
         final_success_flag = all(success_flags)

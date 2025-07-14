@@ -450,7 +450,7 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
         return {key: sanitize_for_json(value) for key, value in obj.items()}
     return obj
 
-def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", start_date="", end_date=""):
+def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", start_date="", end_date="", app_id = ""):
    # Main function that compiles all information from other functions into a single dictionary to convert and send as json
 
     log = logger.bind(req_id=req_id)
@@ -480,12 +480,14 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
     ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"], bsa_json["Basic Information"]["Statement End"])
     summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
     summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
-    # bsa_json["AI Summary"] = summary_text
+    bsa_json["AI Summary"] = summary_text
     log.success('AI summary generation complete')
     #Account Summary
     account_summary = account_summary_json(df, df_non_true_txns)    
+    bsa_json["ACCOUNT SUMMARY"] = account_summary
     log.success('Account Summary generation complete')
     transactions = all_transactions_json_analysis(df)
+    bsa_json["Transactions"] = transactions
     for key,value in account_summary.items():
         if type(value) == np.float64:
             account_summary[key] = float(value)
@@ -493,7 +495,10 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
             account_summary[key] = int(value)
         else:
             pass
+
     payload1= {
+         "app_id": app_id,
+         "req_id": req_id,
          "ai_summary": summary_text,
          "account_summary": account_summary, 
          "transactions": transactions
@@ -506,7 +511,7 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
 
     #Balance Trends
     bsa_json["Balance Trends"] = balance_trends_json(df)    
-    log.success('Balance Trends generation complete')
+    log.success('Balance Trends generation complete')       
 
     #Daily Balances
     bsa_json["Daily balances"] = daily_balances_json(df) 
@@ -547,6 +552,8 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
     #Sanitized JSON
     sanitized_bsa_json = sanitize_for_json(bsa_json)
     payload_2 = {
+        "app_id": app_id, 
+        "req_id": req_id,
         "bsa_json": sanitized_bsa_json,
         "message": "JSON generation completed"
     }
