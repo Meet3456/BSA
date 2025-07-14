@@ -484,7 +484,7 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
     log.success('AI summary generation complete')
     #Account Summary
     account_summary = account_summary_json(df, df_non_true_txns)    
-    bsa_json["ACCOUNT SUMMARY"] = account_summary
+    bsa_json["Account Summary"] = account_summary
     log.success('Account Summary generation complete')
     transactions = all_transactions_json_analysis(df)
     bsa_json["Transactions"] = transactions
