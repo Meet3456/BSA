@@ -32,7 +32,7 @@ class RequestModel(BaseModel):
     non_true_txn_keywords: Optional[List[str]] = []
     start_date: Optional[str] = ""
     end_date: Optional[str] = ""
-    app_id : str
+    app_id : Optional[str] = ""
 
 
 # DummyRequest class to mimic the expected input for Analyzer.process
