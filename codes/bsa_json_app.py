@@ -482,12 +482,17 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
     summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
     bsa_json["AI Summary"] = summary_text
     log.success('AI summary generation complete')
+
     #Account Summary
     account_summary = account_summary_json(df, df_non_true_txns)    
     bsa_json["Account Summary"] = account_summary
     log.success('Account Summary generation complete')
+
+    # Transactions
     transactions = all_transactions_json_analysis(df)
     bsa_json["Transactions"] = transactions
+    log.success('All Transactions generation complete')
+
     for key,value in account_summary.items():
         if type(value) == np.float64:
             account_summary[key] = float(value)
@@ -496,15 +501,16 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
         else:
             pass
 
-    payload1= {
-         "app_id": app_id,
-         "req_id": req_id,
-         "ai_summary": summary_text,
-         "account_summary": account_summary, 
-         "transactions": transactions
-    }
+    if app_id:
+        payload1= {
+            "app_id": app_id,
+            "req_id": req_id,
+            "ai_summary": summary_text,
+            "account_summary": account_summary, 
+            "transactions": transactions
+        }
+        producer.send("test", payload1)
 
-    producer.send("test", payload1)
     #Transaction Summary
     bsa_json["Transaction Summary"] = transaction_summary_json(df)  
     log.success('Transaction Summary generation complete')
@@ -536,35 +542,34 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
     bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
     log.success('Fraud Analysis generation complete')
 
-    #Transactions
-    # bsa_json["Transactions"] = all_transactions_json_analysis(df)
-    log.success('All Transactions generation complete')
-
-    #Graphs
-    bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
-    log.success('Balance Forecast Graph generation complete')
-    bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
-    log.success('Balance Trends Graph generation complete')
-    bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
-    log.success('Transaction Summary Graph generation complete')
-    log.success('Graphs generation complete')
+    if app_id:
+        #Graphs
+        bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
+        log.success('Balance Forecast Graph generation complete')
+        bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
+        log.success('Balance Trends Graph generation complete')
+        bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
+        log.success('Transaction Summary Graph generation complete')
+        log.success('Graphs generation complete')
 
     #Sanitized JSON
     sanitized_bsa_json = sanitize_for_json(bsa_json)
-    payload_2 = {
-        "app_id": app_id, 
-        "req_id": req_id,
-        "bsa_json": sanitized_bsa_json,
-        "message": "JSON generation completed"
-    }
-    producer.send("test", payload_2)
-    log.success('Sanitized json generation complete')
+    log.success('Sanitized JSON generation complete')
+
+    if app_id:
+        payload_2 = {
+            "app_id": app_id, 
+            "req_id": req_id,
+            "bsa_json": sanitized_bsa_json,
+            "message": "JSON generation completed"
+        }
+        producer.send("test", payload_2)
 
     return {"sanitized_bsa_json": sanitized_bsa_json, "df": df, "source_pdf": source_pdf, "result_ocr": result_ocr}
 
 
 
-def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, result, basic_info, req_id=""):
+def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, result, basic_info, req_id="", app_id=""):
     # Function for generating cumulative report from all individual reports
 
     log = logger.bind(req_id=req_id)
@@ -605,10 +610,11 @@ def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, res
     bsa_json["Transactions"] = all_transactions_json_analysis(df)
     bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
 
-    # Graph info
-    bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
-    bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
-    bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
+    if app_id:
+        # Graph info
+        bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
+        bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
+        bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
 
     sanitized_bsa_json = sanitize_for_json(bsa_json)
     log.success('Cumulative Report generation complete')

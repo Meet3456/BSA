@@ -64,7 +64,7 @@ executor = ThreadPoolExecutor(max_workers=8)  # Optimized for performance
 
 callback_wh_url = "http://localhost:8080/api/v1/receive-excel"
 
-def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr, app_id):
+def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
     log = logger.bind(req_id=req_id)
     try:
         log.info("Running Excel generation for this request ID")
@@ -78,7 +78,6 @@ def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pd
         )
         message = {
             "req_id": req_id,
-            "app_id"
             "type": "excel",
             "base64": result_cumulative_excel 
             }
@@ -253,7 +252,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             log.info("Processing for cumulative report")
             item_cumulative = {"req_id": f"{request_id}_{i+1}"}
             try:
-                result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, result_ocr_list[0], final_results[0]["result"]["data"]["Basic Information"], request_id)
+                result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, result_ocr_list[0], final_results[0]["result"]["data"]["Basic Information"], request_id, app_id)
                 item_cumulative["result"] = {
                         "data": result_cumulative,
                         "success": True,
@@ -269,11 +268,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     "success": False,
                     "error_message": "Error while generating cumulative report"
                 }
-
-            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0], request_data.app_id)
             final_results.append(item_cumulative)
-        else:
-            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0], request_data.app_id)
+        
+        if app_id:
+            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
 
         success_flags = [result_['result']['success'] for result_ in final_results]
         final_success_flag = all(success_flags)
