@@ -19,8 +19,8 @@ def calc_summary_metrics(df):
     #Calculating other metrics
     results['closing_balance'] = df.balance.iloc[-1]
     results['avg_balance'] = round(df.balance.mean(), 2)
-    results['overall_debits'] = df.debit.sum()
-    results['overall_credits'] = df.credit.sum()
+    results['overall_debits'] = round(df.debit.sum(), 2)
+    results['overall_credits'] = round(df.credit.sum(), 2)
     results['debit_count'] = df.debit.count()
     results['credit_count'] = df.credit.count()
     
