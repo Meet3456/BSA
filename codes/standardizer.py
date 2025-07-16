@@ -1276,7 +1276,7 @@ def standardize(source, req_id="", get_dropped_df=False):
 
     log = logger.bind(req_id=req_id)
     result = azure_ocr_new_africa(source) # Commenting out for testing
-    # with open("result_600_pages.json", "r") as f:
+    # with open("result_ocr.json", "r") as f:
     #     result = json.load(f)
     log.success('New OCR read complete')
     

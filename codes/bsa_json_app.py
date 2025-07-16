@@ -148,34 +148,21 @@ def daily_balances_json(df):
             logger.warning("No data after grouping by date. Returning empty JSON.")
             return {}
 
-        # Determine the full range covering the start of the first month
-        # to the end of the last month present in the data.
-        min_overall_date = df['date'].min()
-        max_overall_date = df['date'].max()
-
-        start_of_first_month = min_overall_date.replace(day=1)
-        last_day_of_last_month = calendar.monthrange(max_overall_date.year, max_overall_date.month)[1]
-        end_of_last_month = max_overall_date.replace(day=last_day_of_last_month)
-
-        full_period_daterange = pd.date_range(start_of_first_month, end_of_last_month, freq="D")
-
-        # Reindex to include all dates in the full period, carrying forward balances
-        df_reindexed = daily_closing_df.reindex(full_period_daterange, method="ffill")
-        df_reindexed = df_reindexed.reset_index().rename(columns={"index": "date"})
+        daily_closing_df = daily_closing_df.reset_index()
 
         # Calculate open and close balances
-        df_reindexed["open"] = df_reindexed.balance.shift(1)
-        df_reindexed["close"] = df_reindexed.balance # Use the actual balance for the day as close
+        daily_closing_df["open"] = daily_closing_df.balance.shift(1)
+        daily_closing_df["close"] = daily_closing_df.balance # Use the actual balance for the day as close
 
         # Create helper column for grouping by month/year
-        df_reindexed["month_and_year"] = (df_reindexed.date.dt.month_name().str.slice(stop=3) + " " + df_reindexed.date.dt.year.astype(str))
+        daily_closing_df["month_and_year"] = (daily_closing_df.date.dt.month_name().str.slice(stop=3) + " " + daily_closing_df.date.dt.year.astype(str))
 
         daily_balance_json = {}
         # Group by month and generate the JSON structure
-        for month_year_str, month_data in df_reindexed.groupby("month_and_year", sort=False):
+        for month_year_str, month_data in daily_closing_df.groupby("month_and_year", sort=False):
             output_df = month_data[["date", "open", "close"]].copy()
             output_df["date"] = output_df["date"].dt.strftime("%d %b %Y")
-            output_df.fillna("", inplace=True)
+            # output_df.fillna("", inplace=True)
             daily_balance_json[month_year_str] = output_df.to_dict(orient='records')
 
         # logger.info("Daily balances JSON generated successfully")
