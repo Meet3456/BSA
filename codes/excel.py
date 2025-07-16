@@ -112,9 +112,9 @@ def get_non_true_transactions(df, non_true_txn_keywords):
     return df_filtered
 
 def account_summary_excel(
-    df, df_non_true_txns, result, source_pdf, req_id, sheet, recur_deb, recur_cred, content_type="application/pdf"
+    df, df_non_true_txns, result, sheet, recur_deb, recur_cred
 ):
-    personal_info = bse_openai.bse_extract_all(df, result, source_pdf, req_id, content_type)
+    personal_info = bse_openai.bse_extract_all(df, result)
     statement_start, statement_end = (
         personal_info["statement_period"].replace("From", "").split("to")
     )
@@ -2284,12 +2284,9 @@ def excel_parent_func(
         df,
         df_non_true_txns,
         result,
-        source_pdf,
-        req_id,
         sheet_account_summary,
         recurring_outflow[0]["total"],
         recurring_inflow[0]["total"],
-        content_type,
     )
 
     
@@ -2360,14 +2357,6 @@ def excel_parent_func(
     
     sheet_transactions = wb["Transactions"]  # full dataframe
     transactions(df, sheet_transactions)
-    # print(
-    #     daily_open_close(
-    #         df,
-    #         opening_balance=summary["opening_balance"],
-    #         fromDate=fromDate,
-    #         toDate=toDate,
-    #     )
-    # )
 
     sheet_non_true_transactions = wb["Non True Transactions"]
     non_true_transactions(df_non_true_txns, sheet_non_true_transactions)

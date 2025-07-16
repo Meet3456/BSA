@@ -164,7 +164,7 @@ def extract_information(text):
 
     return results
     
-def bse_extract_all(df, result, source_pdf_bytes, req_id, content_type="application/pdf"):
+def bse_extract_all(df, result):
     text = get_personal_details_from_openai(result)
     personal_details = extract_information(text)
 
