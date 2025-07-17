@@ -14,6 +14,7 @@ import standardizer_cols
 import re
 import time
 import json
+import bse_openai
 
 import warnings
 warnings.filterwarnings('ignore')
@@ -1212,13 +1213,13 @@ def generalised_postprocess(df, result=None):
 
     #Dropping those rows which have NaNs in date, particulars and balance
     nan_date_indices = df[df.date.isna()].index
-    nan_particulars_indices = df[df.particulars.isna()].index
-    nan_bal_indices = df[df.balance.isna()].index
     drop_dict['date is nan'] = df.loc[nan_date_indices].og_indices
-    drop_dict['particulars is nan'] = df.loc[nan_particulars_indices].og_indices
-    drop_dict['balance is nan'] = df.loc[nan_bal_indices].og_indices
     df = df.drop(nan_date_indices)
+    nan_particulars_indices = df[df.particulars.isna()].index
+    drop_dict['particulars is nan'] = df.loc[nan_particulars_indices].og_indices
     df = df.drop(nan_particulars_indices)
+    nan_bal_indices = df[df.balance.isna()].index
+    drop_dict['balance is nan'] = df.loc[nan_bal_indices].og_indices
     df = df.drop(nan_bal_indices)
     
     df = solve_ocr_amt_bal_inconsistency(df)
