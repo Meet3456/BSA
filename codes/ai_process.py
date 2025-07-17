@@ -121,7 +121,7 @@ class Analyzer:
                             "Simply Business Loans", "Simply Funded", "Skyecap", "Square Capital",
                             "Stripe Capital", "Swiftfund", "Swig Capital", "Swish Fund", "Tenley Capital",
                             "Tide Capital", "Time Finance", "Ultimate Finance", "Uncapped", "Wayflyer",
-                            "Wesleyan Bank", "White Oak", "Yes Growth", "You Lend"
+                            "Wesleyan Bank", "White Oak", "Yes Growth"
                         ])
                         # non_true_txn_keywords.extend(['REFUND'])
                         if return_type == 'pdf':
