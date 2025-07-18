@@ -4,6 +4,7 @@ import os
 import shutil
 import traceback
 import time
+import sys
 
 from datetime import datetime
 from fastapi import FastAPI, HTTPException, BackgroundTasks
@@ -19,6 +20,31 @@ import config_logger
 from loguru import logger
 from bsa_json_app import send_bsa_json_app_cumulative
 from excel import excel_main_func_cumulative
+from pymongo import MongoClient
+from pymongo.errors import ConnectionFailure
+
+def connect_mongo():
+    try:
+        uri = "mongodb://35.200.139.238:27017/"
+        client = MongoClient(
+            uri,
+            username= "arya",
+            password="admin@arya",
+            authSource="admin",
+            serverSelectionTimeoutMS=10000
+        )
+        client.admin.command('ping')
+        MONGO_CLIENT = client
+        return client
+    except ConnectionFailure as e:
+        logger.error(f"MongoDB connection error: {e}")
+        sys.exit(1)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        print(e)
+        logger.error("MongoDB ping error")
+        sys.exit(1)
 
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
@@ -33,6 +59,7 @@ class RequestModel(BaseModel):
     start_date: Optional[str] = ""
     end_date: Optional[str] = ""
     app_id : Optional[str] = ""
+    ref_id: Optional[str] = ""
 
 
 # DummyRequest class to mimic the expected input for Analyzer.process
@@ -147,6 +174,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     request_id = request_data.req_id
     log = logger.bind(req_id=request_id)
     app_id = request_data.app_id
+    ref_id = request_data.ref_id
     log.info(f'Request received at {str(datetime.now())}')
     
     # Validate input
@@ -277,6 +305,18 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         final_success_flag = all(success_flags)
         error_messages = [result_['result']['error_message'] for result_ in final_results]
         final_error_message = ''.join(error_messages)
+
+        if ref_id:
+            try:
+                client = connect_mongo()
+                bsa_uk_db = client["bsa_uk_db"]
+                collection = bsa_uk_db[ref_id]
+                collection.insert_one({"req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
+                log.success("Response stored in database successfully")
+            except Exception as e:
+                log.error("Error in storing response in database")
+                traceback.print_exc()
+
 
         return JSONResponse(content={"req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
     
