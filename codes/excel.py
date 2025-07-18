@@ -335,37 +335,53 @@ def transactions(df, sheet):
     add_df_to_excel(sheet, df_sheet, 2)
 
 def normalize_text(text):
-    text = text.lower().strip()
-    text = re.sub(r'[^\w\s]', '', text)
-    return text
+    return re.sub(r'[^\w\s]', '', text.lower().strip()) if text else ""
 
-def find_similar_particulars(particular, company_names, threshold=65):
-    normalized_particular = normalize_text(particular)
-    normalized_companies = [normalize_text(name) for name in company_names]
+# Prepare company names DataFrame with normalized versions
+def prepare_normalized_companies(company_names):
+    return pd.DataFrame({
+        "original": company_names,
+        "normalized": [normalize_text(name) for name in company_names]
+    })
 
-    best_match = None
-    best_score = 0
-    
-    for company in normalized_companies:
-        token_score = fuzz.token_set_ratio(normalized_particular, company)
-        partial_score = fuzz.partial_ratio(normalized_particular, company)
-        ratio_score = fuzz.ratio(normalized_particular, company)
-        
-        score = (token_score * 0.3) + (partial_score * 0.3) + (ratio_score * 0.4)
-        
-        if score > best_score:
-            best_score = score
-            best_match = company
+# Find the best match for a single transaction's 'particulars'
+def find_similar_particulars(particular, normalized_companies_df, threshold=65):
+    norm_particular = normalize_text(particular)
+    if not norm_particular:
+        return (None, None)
 
-    if best_match:
-        common_words = set(normalized_particular.split()) & set(best_match.split())
-        if len(common_words) < 1:
-            best_score = best_score * 0.5
-    
+    def compute_score(row):
+        token_score = fuzz.token_set_ratio(norm_particular, row['normalized'])
+        partial_score = fuzz.partial_ratio(norm_particular, row['normalized'])
+        ratio_score = fuzz.ratio(norm_particular, row['normalized'])
+        return (token_score * 0.3) + (partial_score * 0.3) + (ratio_score * 0.4)
+
+    scores = normalized_companies_df['normalized'].apply(lambda norm: compute_score({'normalized': norm}))
+    best_idx = scores.idxmax()
+    best_score = scores[best_idx]
+    best_match = normalized_companies_df.at[best_idx, 'original']
+
+    # Penalize if no common words
+    common_words = set(norm_particular.split()) & set(normalize_text(best_match).split())
+    if len(common_words) < 1:
+        best_score *= 0.5
+
     return (best_match, round(best_score, 2)) if best_score >= threshold else (None, None)
 
-def non_true_transactions(df_non_true_txns, sheet):
-    add_df_to_excel(sheet, df_non_true_txns, 2)
+# Main function to detect non-true transactions
+def get_non_true_transactions(df, non_true_txn_keywords):
+    df_sheet = df[["date", "particulars", "debit", "credit", "balance"]].copy()
+    normalized_companies_df = prepare_normalized_companies(non_true_txn_keywords)
+
+    def matcher(particular):
+        return find_similar_particulars(particular, normalized_companies_df)
+
+    matches = df_sheet["particulars"].apply(lambda x: pd.Series(matcher(x)))
+    matches.columns = ["matched_company", "similarity_score"]
+
+    df_sheet = pd.concat([df_sheet, matches], axis=1)
+    df_filtered = df_sheet[df_sheet["matched_company"].notna() & df_sheet["credit"].notna()]
+    return df_filtered
 
 def monthly_keyword_count_sum(df, keyword, deb_or_cred):
     # Helper function for monthly_analysis. Groups by count and sum, and returns debit and credit values from that group
