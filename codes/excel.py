@@ -103,13 +103,13 @@ def get_statement_duration(statement_start: str, statement_end: str) -> str:
 
     return statement_duration
     
-def get_non_true_transactions(df, non_true_txn_keywords):
-    df_sheet = df.copy()
-    df_sheet = df_sheet[["date", "particulars", "debit", "credit", "balance"]]
-    df_sheet[["matched_company", "similarity_score"]] = df_sheet["particulars"].apply(lambda x: pd.Series(find_similar_particulars(x, non_true_txn_keywords)))
-    df_filtered = df_sheet[df_sheet["matched_company"].notna()]
-    df_filtered = df_filtered[df_filtered['credit'].notna()]   
-    return df_filtered
+# def get_non_true_transactions(df, non_true_txn_keywords):
+#     df_sheet = df.copy()
+#     df_sheet = df_sheet[["date", "particulars", "debit", "credit", "balance"]]
+#     df_sheet[["matched_company", "similarity_score"]] = df_sheet["particulars"].apply(lambda x: pd.Series(find_similar_particulars(x, non_true_txn_keywords)))
+#     df_filtered = df_sheet[df_sheet["matched_company"].notna()]
+#     df_filtered = df_filtered[df_filtered['credit'].notna()]   
+#     return df_filtered
 
 def account_summary_excel(
     df, df_non_true_txns, result, sheet, recur_deb, recur_cred
@@ -2375,7 +2375,7 @@ def excel_parent_func(
     transactions(df, sheet_transactions)
 
     sheet_non_true_transactions = wb["Non True Transactions"]
-    non_true_transactions(df_non_true_txns, sheet_non_true_transactions)
+    get_non_true_transactions(df_non_true_txns, sheet_non_true_transactions)
 
     sheet_all_time_top = wb["All Time Top Transactions"]
     all_time_top_transactions(df, sheet_all_time_top)
