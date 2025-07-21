@@ -15,7 +15,13 @@ payload = json.dumps({
   "docs_base64": [pdf_base64],
   "doc_type": "pdf",
   "report_type": "json_app",
-  "non_true_txn_keywords": ["ANKITPAL SINGH", "J&K CONVENIENCE STORE LIMITED"]
+  "non_true_txn_keywords": [
+    "BOXGROVE VILLAGE STORES & CAFE LTD",
+    "THE FAB FOOD BAKERY CO LTD",
+    "ROGATE VILLAGE STORES LTD",
+    "WARNHAM VILLAGE STORES LTD",
+    "KIRDFORD VILLAGE"
+  ]
 })
 headers = {
   'Content-Type': 'application/json'

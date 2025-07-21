@@ -1,5 +1,5 @@
 import openai
-import config
+import utils.config as config
 
 openai.api_key = config.openapi_key
 openai.api_base = "https://arya-openai.openai.azure.com/"

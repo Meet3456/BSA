@@ -10,18 +10,19 @@ from pikepdf import Pdf
 import time
 import uuid
 
-import analyzer_v7
-import bse_openai
-import common_functions
-import forecast
-import config
-import graphing
-import metrics_account_summary
-import metrics_balance
-import metrics_inflow_outflow
-import metrics_overview
-import metrics_pie
-import metrics_recurring_inflow_outflow
+import data_standardization.analyzer_v7 as analyzer_v7
+import metrics.bse_openai as bse_openai
+import utils.common_functions as common_functions
+import metrics.forecast as forecast
+import utils.config as config
+import utils.graphing as graphing
+import metrics.metrics_account_summary as metrics_account_summary
+import metrics.metrics_balance as metrics_balance
+import metrics.metrics_inflow_outflow as metrics_inflow_outflow
+import metrics.metrics_overview as metrics_overview
+import metrics.metrics_pie as metrics_pie
+import metrics.metrics_recurring_inflow_outflow as metrics_recurring_inflow_outflow
+from utils.paths import ARYA_LOGO_IMAGE
 
 
 def get_inflow_outflow_html_table(inflow, outflow):
@@ -310,7 +311,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
                                 <p class="mb-0">Created On: {todays_date_html}</p>
                             </div>
                             <div class="col-6" style="text-align: right">
-                                <img src="logo.png" class="img-fluid mt-1 logo_img">
+                                <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                                 <br>
                                 <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                             </div>
@@ -455,7 +456,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
                 <div class="my-border">
 
                     <div class="col-12" style="text-align: right">
-                        <img src="logo.png" class="img-fluid mt-1 logo_img">
+                        <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                         <br>
                         <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                     </div>
@@ -622,7 +623,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
                 <div class="my-border">
 
                     <div class="col-12" style="text-align: right">
-                        <img src="logo.png" class="img-fluid mt-1 logo_img">
+                        <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                         <br>
                         <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                     </div>
@@ -672,7 +673,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
                 <div class="my-border">
 
                     <div class="col-12" style="text-align: right">
-                        <img src="logo.png" class="img-fluid mt-1 logo_img">
+                        <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                         <br>
                         <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                     </div>
@@ -700,7 +701,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
                 <div class="my-border">
                     
                     <div class="col-12" style="text-align: right">
-                        <img src="logo.png" class="img-fluid mt-1 logo_img">
+                        <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                         <br>
                         <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                     </div>
@@ -721,7 +722,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
                 <div class="my-border">
                     
                     <div class="col-12" style="text-align: right">
-                        <img src="logo.png" class="img-fluid mt-1 logo_img">
+                        <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                         <br>
                         <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                     </div>
@@ -917,7 +918,7 @@ def create_pdf_report_cumulative(df_list, source_pdf, result, content_type='appl
                                 <p class="mb-0">Created On: {todays_date_html}</p>
                             </div>
                             <div class="col-6" style="text-align: right">
-                                <img src="logo.png" class="img-fluid mt-1 logo_img">
+                                <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                                 <br>
                                 <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                             </div>
@@ -1062,7 +1063,7 @@ def create_pdf_report_cumulative(df_list, source_pdf, result, content_type='appl
                 <div class="my-border">
 
                     <div class="col-12" style="text-align: right">
-                        <img src="logo.png" class="img-fluid mt-1 logo_img">
+                        <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                         <br>
                         <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                     </div>
@@ -1229,7 +1230,7 @@ def create_pdf_report_cumulative(df_list, source_pdf, result, content_type='appl
                 <div class="my-border">
 
                     <div class="col-12" style="text-align: right">
-                        <img src="logo.png" class="img-fluid mt-1 logo_img">
+                        <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                         <br>
                         <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                     </div>
@@ -1279,7 +1280,7 @@ def create_pdf_report_cumulative(df_list, source_pdf, result, content_type='appl
                 <div class="my-border">
 
                     <div class="col-12" style="text-align: right">
-                        <img src="logo.png" class="img-fluid mt-1 logo_img">
+                        <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                         <br>
                         <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                     </div>
@@ -1307,7 +1308,7 @@ def create_pdf_report_cumulative(df_list, source_pdf, result, content_type='appl
                 <div class="my-border">
                     
                     <div class="col-12" style="text-align: right">
-                        <img src="logo.png" class="img-fluid mt-1 logo_img">
+                        <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                         <br>
                         <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                     </div>
@@ -1328,7 +1329,7 @@ def create_pdf_report_cumulative(df_list, source_pdf, result, content_type='appl
                 <div class="my-border">
                     
                     <div class="col-12" style="text-align: right">
-                        <img src="logo.png" class="img-fluid mt-1 logo_img">
+                        <img src="{ARYA_LOGO_IMAGE}" class="img-fluid mt-1 logo_img">
                         <br>
                         <a href="https://api.arya.ai" class="link_right" style="margin-right:6px">https://api.arya.ai</a>
                     </div>

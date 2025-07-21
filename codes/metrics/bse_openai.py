@@ -5,8 +5,8 @@ from dateparser import parse
 from datetime import datetime
 from loguru import logger
 
-import config
-import standardizer
+import utils.config as config
+import data_standardization.date_handler as date_handler
 
 def check_if_year_in_start_date(start_date):
     # Function to check if the year is present in the start date
@@ -73,8 +73,8 @@ def extract_statement_period(result, table_no):
         # print("start_date", start_date)
         # print("end_date", end_date)
 
-        start_date = standardizer.parse_dates(start_date)
-        end_date = standardizer.parse_dates(end_date)
+        start_date = date_handler.parse_dates(start_date)
+        end_date = date_handler.parse_dates(end_date)
 
         if start_date == 'Could not parse' or end_date == 'Could not parse':
             pass

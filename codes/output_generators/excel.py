@@ -12,7 +12,7 @@ import seaborn as sns
 import time
 from datetime import datetime
 from dateutil import relativedelta
-from forecast import forecast_main
+from metrics.forecast import forecast_main
 from openpyxl.chart import BarChart, Series, Reference
 from openpyxl.drawing.image import Image
 from openpyxl.utils import column_index_from_string, get_column_letter
@@ -22,14 +22,15 @@ from rapidfuzz import fuzz
 import re
 import shutil
 from scipy.stats import gaussian_kde
-import ai_summary
-import analyzer_v7
-import bse_openai
-import metrics_account_summary
-import metrics_inflow_outflow
-import metrics_overview
-import metrics_recurring_inflow_outflow
-import metrics_rules
+import metrics.ai_summary as ai_summary
+import data_standardization.analyzer_v7 as analyzer_v7
+import metrics.bse_openai as bse_openai
+import metrics.metrics_account_summary as metrics_account_summary
+import metrics.metrics_inflow_outflow as metrics_inflow_outflow
+import metrics.metrics_overview as metrics_overview
+import metrics.metrics_recurring_inflow_outflow as metrics_recurring_inflow_outflow
+import metrics.metrics_rules as metrics_rules
+from utils.paths import EXCEL_TEMPLATE_PATH
 
 
 def insert_images_to_forecast_sheet(
