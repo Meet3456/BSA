@@ -22,8 +22,8 @@ import metrics.metrics_rules_v2 as metrics_rules_v2
 import utils.bsa_json_app_graph as bsa_json_app_graph
 
 producer = KafkaProducer(
-    # bootstrap_servers='localhost:9092',
-    bootstrap_servers='34.147.184.105:9092',
+    bootstrap_servers='localhost:9092',
+    # bootstrap_servers='34.147.184.105:9092',
     max_request_size= 10*1024*1024,
     value_serializer=lambda v: json.dumps(v).encode('utf-8')
 )
