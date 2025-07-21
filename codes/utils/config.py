@@ -1,10 +1,13 @@
 #Arguments for Azure OCR
 # # Endpoint URL
 endpoint = r"https://arya-bsa-generic.cognitiveservices.azure.com/"
-apim_key = "f5528ef2a6054fef88cc67e9dfa80237"
-post_url = endpoint + "formrecognizer/documentModels/prebuilt-layout:analyze?api-version=2023-07-31&stringIndexType=textElements"
+# apim_key = "f5528ef2a6054fef88cc67e9dfa80237"
+# post_url = endpoint + "formrecognizer/documentModels/prebuilt-layout:analyze?api-version=2023-07-31&stringIndexType=textElements"
 port = 9025
 no_of_workers = 2
+
+post_url = "https://arya-bsa-uk-1.cognitiveservices.azure.com/formrecognizer/documentModels/prebuilt-layout:analyze?api-version=2023-07-31&stringIndexType=textElements"
+apim_key = "6dyEmHWhqL9mkK3tpvWVkl9egj30xVeutGADzMIV9pPGRvxx3nPWJQQJ99BFACmepeSXJ3w3AAALACOGNoTP"
 
 
 #Arguments for OpenAI API
@@ -55,25 +58,11 @@ bank_names = ['absa',
               'capitec'
               ]
 
-headers_lookup = {'tran date': 'date',
- 'transaction date': 'date',
- 'date': 'date',
- 'txn date': 'date',
- '# transaction': 'date_merged',
- '# transaction date': 'date_merged',
- 'date mode**': 'date_merged',
- 'particulars': 'particulars',
- 'transaction particulars': 'particulars',
- 'description': 'particulars',
- 'narration': 'particulars',
- 'transaction details': 'particulars',
- 'remarks': 'particulars',
- 'transaction remarks': 'particulars',
- 'details': 'particulars',
- 'transaction description': 'particulars',
- 'transactions': 'particulars',
- 'payment type and details': 'particulars',
- 'transaction': 'particulars',
+headers_lookup = {'tran date': 'date', 'transaction date': 'date', 'date': 'date', 'txn date': 'date',
+                  '# transaction': 'date_merged', '# transaction date': 'date_merged', 'date mode**': 'date_merged',
+                  'particulars': 'particulars', 'transaction particulars': 'particulars', 'description': 'particulars', 'narration': 'particulars', 
+                  'transaction details': 'particulars', 'remarks': 'particulars', 'transaction remarks': 'particulars', 'details': 'particulars',
+                  'transaction description': 'particulars', 'transactions': 'particulars', 'payment type and details': 'particulars', 'transaction': 'particulars',
  'particulars chq.no.': 'particulars_merged',
  'narration chq/ref no': 'particulars_merged',
  'debit': 'debit',
