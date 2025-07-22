@@ -317,7 +317,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 traceback.print_exc()
 
 
-        return JSONResponse(content={"req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
+        return JSONResponse(content={"ref_id": ref_id, "req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
     
     except Exception as e:
         error_details = traceback.format_exc()
