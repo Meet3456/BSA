@@ -13,6 +13,7 @@ import json
 
 # Local module imports
 import data_standardization.analyzer_v7 as analyzer_v7
+import data_standardization.json_to_df as json_to_df
 import metrics.bse_openai as bse_openai
 from output_generators.excel import get_non_true_transactions
 import metrics.ai_summary as ai_summary
@@ -444,9 +445,13 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
 
     log = logger.bind(req_id=req_id)
     log.info('Entering Analyzer')
-    df, result_ocr = analyzer_v7.analyze(
-        source_pdf, start_date=start_date, end_date=end_date, req_id=req_id, for_jupyter=False
-    )
+
+    if isinstance(source_pdf, dict):
+        df, result_ocr = json_to_df.convert_df_to_json(source_pdf)
+    else:
+        df, result_ocr = analyzer_v7.analyze(
+            source_pdf, start_date=start_date, end_date=end_date, req_id=req_id, for_jupyter=False
+        )
     log.success('Analyzer Completed')
 
     df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
@@ -456,7 +461,16 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
     bsa_json = {}
 
     #Basic Information
-    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result_ocr)
+    if isinstance(source_pdf, dict):
+        extracted_fields = {}
+        extracted_fields["Account Holder's Name"] = source_pdf['report']['items'][0]['accounts'][0]['name']
+        extracted_fields["Account Number"] = source_pdf['report']['items'][0]['accounts'][0]['mask']
+        extracted_fields["Bank Name"] = source_pdf['report']['items'][0]['institution_name']
+        extracted_fields["Statement Start"] = df.date.min().date().strftime(format="%d %b %Y")
+        extracted_fields["Statement End"] = df.date.max().date().strftime(format="%d %b %Y")
+        bsa_json["Basic Information"] = extracted_fields
+    else:
+        bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result_ocr)
     log.success('Basic Information extraction using openai complete')
 
     #Non True Transactions Generation
@@ -554,11 +568,11 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
         }
         producer.send("test", payload_2)
 
-    return {"sanitized_bsa_json": sanitized_bsa_json, "df": df, "source_pdf": source_pdf, "result_ocr": result_ocr}
+    return {"sanitized_bsa_json": sanitized_bsa_json, "df": df, "result_ocr": result_ocr}
 
 
 
-def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, result, basic_info, req_id="", app_id=""):
+def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, basic_info, req_id="", app_id=""):
     # Function for generating cumulative report from all individual reports
 
     log = logger.bind(req_id=req_id)
@@ -576,7 +590,7 @@ def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, res
     # print("df_non_true_txns: ", df_non_true_txns)
     
     # Table info
-    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(df, result, basic_info)
+    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(df, basic_info)
 
     ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"], bsa_json["Basic Information"]["Statement End"])
     summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)

@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from api.ai_process import Analyzer 
 from fastapi.middleware.cors import CORSMiddleware
 from PyPDF2 import  PdfReader
-from typing import List, Optional
+from typing import List, Optional, Union
 from concurrent.futures import ThreadPoolExecutor
 import requests
 import utils.config_logger as config_logger
@@ -51,8 +51,8 @@ app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
 # Define the request model
 class RequestModel(BaseModel):
     req_id: str
-    docs_base64: List[str]  # Accept multiple PDFs
-    doc_type: str
+    docs_base64: List[Union[str, dict]]  # Accept multiple PDFs
+    doc_type: Optional[str] = ""
     report_type: str
     non_true_txn_keywords: Optional[List[str]] = []
     start_date: Optional[str] = ""
@@ -90,13 +90,12 @@ executor = ThreadPoolExecutor(max_workers=8)  # Optimized for performance
 
 callback_wh_url = "http://localhost:8080/api/v1/receive-excel"
 
-def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, source_pdf, non_true_txn_keywords, result_ocr):
+def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, non_true_txn_keywords, result_ocr):
     log = logger.bind(req_id=req_id)
     try:
         log.info("Running Excel generation for this request ID")
         result_cumulative_excel = excel_main_func_cumulative(
             df_list=df_list,
-            source_pdf=source_pdf,
             non_true_txn_keywords=non_true_txn_keywords,
             result=result_ocr,
             start_time = start_time,
@@ -194,6 +193,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         # Process each PDF from input
         for i, pdf_base64 in enumerate(request_data.docs_base64):
             try:
+                if isinstance(pdf_base64, dict):
+                    log.info("Detected json bank statement")
+                    all_pdfs_base64.append(pdf_base64)
+                    continue
                 pdf_bytes = base64.b64decode(pdf_base64)
                 if len(pdf_bytes) > MAX_FILE_SIZE_MB * 1024 * 1024:
                     raise HTTPException(status_code=413, detail=f"PDF {i+1} exceeds max size of {MAX_FILE_SIZE_MB}MB")
@@ -244,7 +247,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         
         # Build final response in the specified format
         df_list = []
-        source_pdf_list = []
         result_ocr_list = []
         final_results = []
         for idx, result in enumerate(results):
@@ -258,7 +260,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     "error_message": r.get("error_message", "")
                 }
                 df = r.get("df", "")
-                source_pdf = r.get("source_pdf", "")
                 result_ocr = r.get("result_ocr", "")
                 
             elif isinstance(result, bytes):
@@ -269,17 +270,16 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             else:
                 item["result"] = {"data": "", "success": False, "error_message": "Unknown result type"}
             df_list.append(df)
-            source_pdf_list.append(source_pdf)
             result_ocr_list.append(result_ocr)
             final_results.append(item)
         
         log.success('All PDFs processed successfully')
 
-        if len(all_pdfs_base64) > 1 and len(pdf_paths) > 1:
+        if len(all_pdfs_base64) > 1:
             log.info("Processing for cumulative report")
             item_cumulative = {"req_id": f"{request_id}_{i+1}"}
             try:
-                result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, result_ocr_list[0], final_results[0]["result"]["data"]["Basic Information"], request_id, app_id)
+                result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, final_results[0]["result"]["data"]["Basic Information"], request_id, app_id)
                 item_cumulative["result"] = {
                         "data": result_cumulative,
                         "success": True,
@@ -298,7 +298,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             final_results.append(item_cumulative)
         
         if app_id:
-            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, source_pdf_list[0], request_data.non_true_txn_keywords, result_ocr_list[0])
+            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, request_data.non_true_txn_keywords, result_ocr_list[0])
 
         success_flags = [result_['result']['success'] for result_ in final_results]
         final_success_flag = all(success_flags)

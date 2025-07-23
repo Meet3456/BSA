@@ -115,7 +115,18 @@ def get_statement_duration(statement_start: str, statement_end: str) -> str:
 def account_summary_excel(
     df, df_non_true_txns, result, sheet, recur_deb, recur_cred
 ):
-    personal_info = bse_openai.bse_extract_all(df, result)
+    if not result.get('analyzeResult', ''):
+        bse_extracted_fields = {}
+        bse_extracted_fields["accountholder_name"] = result['report']['items'][0]['accounts'][0]['name']
+        bse_extracted_fields["account_number"] = result['report']['items'][0]['accounts'][0]['mask']
+        bse_extracted_fields["bank_name"] = result['report']['items'][0]['institution_name']
+        bse_extracted_fields["customer_address"] = result['report']['items'][0]['institution_name']
+        start_date = df.date.min().date().strftime(format="%d %b %Y")
+        end_date = df.date.max().date().strftime(format="%d %b %Y")
+        bse_extracted_fields["statement_period"] = f"From {start_date} to {end_date}"
+        personal_info = bse_extracted_fields
+    else:
+        personal_info = bse_openai.bse_extract_all(df, result)
     statement_start, statement_end = (
         personal_info["statement_period"].replace("From", "").split("to")
     )
@@ -2272,13 +2283,13 @@ def previous_balance_before_salary(df, sheet):
 
 
 def excel_parent_func(
-    df, result, start_time, source_pdf, non_true_txn_keywords, content_type="application/pdf", req_id=""
+    df, result, start_time, non_true_txn_keywords, req_id=""
 ):
     df["excel_amt"] = df.apply(
         lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1
     )
 
-    wb = openpyxl.load_workbook("bsa_excel_template.xlsx")
+    wb = openpyxl.load_workbook(EXCEL_TEMPLATE_PATH)
     configure_cell_styles(wb)
 
     # Call the main function from forecast.py to generate the PNG files
@@ -2376,7 +2387,7 @@ def excel_parent_func(
     transactions(df, sheet_transactions)
 
     sheet_non_true_transactions = wb["Non True Transactions"]
-    get_non_true_transactions(df_non_true_txns, sheet_non_true_transactions)
+    # get_non_true_transactions(df_non_true_txns, sheet_non_true_transactions)
 
     sheet_all_time_top = wb["All Time Top Transactions"]
     all_time_top_transactions(df, sheet_all_time_top)
@@ -2584,12 +2595,8 @@ def excel_parent_func(
     return wb
 
 
-def save_excel_file(source_pdf, wb, req_id=""):
-    if type(source_pdf) == str:
-        filename_suffix = source_pdf.split("/")[-1].split(".")[0]
-        excel_filename = "bsa_" + filename_suffix + ".xlsx"
-    else:
-        excel_filename = "bsa_excel_" + req_id + "_" + str(int(time.time())) + ".xlsx"
+def save_excel_file(wb, req_id=""):
+    excel_filename = "bsa_excel_" + req_id + "_" + str(int(time.time())) + ".xlsx"
     wb.save(excel_filename)
 
     with open(excel_filename, "rb") as f:
@@ -2631,8 +2638,8 @@ def excel_main_func(
 
 def excel_main_func_cumulative(
     # Function for generating cumulative report from all individual reports
-
-    df_list, source_pdf, non_true_txn_keywords, result, start_time, content_type="application/pdf", req_id=""
+    
+    df_list, non_true_txn_keywords, result, start_time, req_id=""
 ):
     df = pd.concat(df_list, ignore_index=True)
 
@@ -2643,10 +2650,10 @@ def excel_main_func_cumulative(
     # print("printing shape \n", df.shape)
 
     wb = excel_parent_func(
-        df, result, start_time, source_pdf, non_true_txn_keywords, content_type=content_type, req_id=req_id
+        df, result, start_time, non_true_txn_keywords, req_id=req_id
     )
 
-    excel_b64 = save_excel_file(source_pdf, wb, req_id)
+    excel_b64 = save_excel_file(wb, req_id)
 
     # Delete all .png images from the graph_images folder
     delete_images_from_folder(f"graph_images_{req_id}/")

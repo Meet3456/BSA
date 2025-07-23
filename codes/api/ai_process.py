@@ -26,6 +26,11 @@ class Analyzer:
         pass
 
     def get_input_data_bytes(self,input_data):
+        if isinstance(input_data, dict):
+            docImg_bytes = input_data
+            file_type = 'json'
+            return docImg_bytes, file_type
+        
         docImg_bytes = base64.b64decode(input_data)
         input_type = imghdr.what('',h=docImg_bytes)
         #print("TYPE1: ",input_type)
@@ -139,7 +144,6 @@ class Analyzer:
                             result_app = send_bsa_json_app(doc_bytes, start_time, non_true_txn_keywords, req_id, start_date, end_date, app_id)
                             result['data'] = result_app['sanitized_bsa_json']
                             result['df'] = result_app['df']
-                            result['source_pdf'] = result_app['source_pdf']
                             result['result_ocr'] = result_app['result_ocr']
                         else:
                             FLAG = False
