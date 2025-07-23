@@ -51,7 +51,7 @@ app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
 # Define the request model
 class RequestModel(BaseModel):
     req_id: str
-    docs_base64: List[Union[str, dict]]  # Accept multiple PDFs
+    docs: List[Union[str, dict]]  # Accept multiple PDFs
     doc_type: Optional[str] = ""
     report_type: str
     non_true_txn_keywords: Optional[List[str]] = []
@@ -176,13 +176,13 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     log.info(f'Request received at {str(datetime.now())}')
     
     # Validate input
-    if not request_data.docs_base64:
+    if not request_data.docs:
         raise HTTPException(status_code=400, detail="No PDFs provided")
     
-    if len(request_data.docs_base64) > MAX_PDF_COUNT:
+    if len(request_data.docs) > MAX_PDF_COUNT:
         raise HTTPException(status_code=400, detail=f"Maximum {MAX_PDF_COUNT} PDFs allowed")
     
-    num_pdfs = len(request_data.docs_base64)
+    num_pdfs = len(request_data.docs)
     print(f"Total PDFs received: {num_pdfs}")
     
     pdf_paths = []         # To track valid PDF file paths
@@ -191,7 +191,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
 
     try:
         # Process each PDF from input
-        for i, pdf_base64 in enumerate(request_data.docs_base64):
+        for i, pdf_base64 in enumerate(request_data.docs):
             try:
                 if isinstance(pdf_base64, dict):
                     log.info("Detected json bank statement")

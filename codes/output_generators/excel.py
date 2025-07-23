@@ -380,6 +380,8 @@ def find_similar_particulars(particular, normalized_companies_df, threshold=65):
 
     return (best_match, round(best_score, 2)) if best_score >= threshold else (None, None)
 
+def non_true_transactions(df_non_true_txns, sheet):
+    add_df_to_excel(sheet, df_non_true_txns, 2)
 # Main function to detect non-true transactions
 def get_non_true_transactions(df, non_true_txn_keywords):
     df_sheet = df[["date", "particulars", "debit", "credit", "balance"]].copy()
@@ -2387,7 +2389,7 @@ def excel_parent_func(
     transactions(df, sheet_transactions)
 
     sheet_non_true_transactions = wb["Non True Transactions"]
-    # get_non_true_transactions(df_non_true_txns, sheet_non_true_transactions)
+    non_true_transactions(df_non_true_txns, sheet_non_true_transactions)
 
     sheet_all_time_top = wb["All Time Top Transactions"]
     all_time_top_transactions(df, sheet_all_time_top)
