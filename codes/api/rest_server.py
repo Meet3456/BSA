@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import os
+import pandas as pd
 import shutil
 import traceback
 import time
@@ -51,7 +52,7 @@ app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
 # Define the request model
 class RequestModel(BaseModel):
     req_id: str
-    docs: List[Union[str, dict]]  # Accept multiple PDFs
+    docs_base64: List[Union[str, dict]]  # Accept multiple PDFs
     doc_type: Optional[str] = ""
     report_type: str
     non_true_txn_keywords: Optional[List[str]] = []
@@ -176,46 +177,46 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     log.info(f'Request received at {str(datetime.now())}')
     
     # Validate input
-    if not request_data.docs:
+    if not request_data.docs_base64:
         raise HTTPException(status_code=400, detail="No PDFs provided")
     
-    if len(request_data.docs) > MAX_PDF_COUNT:
+    if len(request_data.docs_base64) > MAX_PDF_COUNT:
         raise HTTPException(status_code=400, detail=f"Maximum {MAX_PDF_COUNT} PDFs allowed")
     
-    num_pdfs = len(request_data.docs)
+    num_pdfs = len(request_data.docs_base64)
     print(f"Total PDFs received: {num_pdfs}")
     
-    pdf_paths = []         # To track valid PDF file paths
+    # pdf_paths = []         # To track valid PDF file paths
     all_pdfs_base64 = []   # To track valid base64 strings
     internal_ids = []      # To track the internal request IDs for each PDF
 
     try:
         # Process each PDF from input
-        for i, pdf_base64 in enumerate(request_data.docs):
+        for i, pdf_base64 in enumerate(request_data.docs_base64):
             try:
                 if isinstance(pdf_base64, dict):
                     log.info("Detected json bank statement")
                     all_pdfs_base64.append(pdf_base64)
                     continue
-                pdf_bytes = base64.b64decode(pdf_base64)
-                if len(pdf_bytes) > MAX_FILE_SIZE_MB * 1024 * 1024:
-                    raise HTTPException(status_code=413, detail=f"PDF {i+1} exceeds max size of {MAX_FILE_SIZE_MB}MB")
+                # pdf_bytes = base64.b64decode(pdf_base64)
+                # if len(pdf_bytes) > MAX_FILE_SIZE_MB * 1024 * 1024:
+                #     raise HTTPException(status_code=413, detail=f"PDF {i+1} exceeds max size of {MAX_FILE_SIZE_MB}MB")
                 
-                os.makedirs(f"tmp_{request_id}", exist_ok=True)
-                pdf_path = f"tmp_{request_id}/pdf_{i}.pdf"
-                with open(pdf_path, "wb") as pdf_file:
-                    pdf_file.write(pdf_bytes)
+                # os.makedirs(f"tmp_{request_id}", exist_ok=True)
+                # pdf_path = f"tmp_{request_id}/pdf_{i}.pdf"
+                # with open(pdf_path, "wb") as pdf_file:
+                #     pdf_file.write(pdf_bytes)
                 
-                # Validate PDF integrity only after writing the file
-                PdfReader(pdf_path)
+                # # Validate PDF integrity only after writing the file
+                # PdfReader(pdf_path)
                 
-                # Add to lists only after successful validation
-                pdf_paths.append(pdf_path)
+                # # Add to lists only after successful validation
+                # pdf_paths.append(pdf_path)
                 all_pdfs_base64.append(pdf_base64)
                 log.info(f"PDF {i+1} saved and validated")
-            except base64.binascii.Error:
-                print(f"Invalid base64 encoding for PDF {i+1}")
-                raise HTTPException(status_code=400, detail=f"Invalid base64 encoding for PDF {i+1}")
+            # except base64.binascii.Error:
+            #     print(f"Invalid base64 encoding for PDF {i+1}")
+            #     raise HTTPException(status_code=400, detail=f"Invalid base64 encoding for PDF {i+1}")
             except Exception as pdf_error:
                 print(f"Skipping invalid PDF {i+1}: {str(pdf_error)}")
                 continue
@@ -249,18 +250,20 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         df_list = []
         result_ocr_list = []
         final_results = []
+        basic_info_list = []
         for idx, result in enumerate(results):
             item = {"req_id": internal_ids[idx]}
             if isinstance(result, dict):
                 # Assume analyzer.process returns a dict with keys "data", "success", and "error_message"
                 r = result.get("result", {})
                 item["result"] = {
-                    "data": r.get("data", ""),
+                    "data": r.get("data", {}),
                     "success": r.get("success", True),
                     "error_message": r.get("error_message", "")
                 }
-                df = r.get("df", "")
+                df = r.get("df", pd.DataFrame())
                 result_ocr = r.get("result_ocr", "")
+                basic_info = item["result"]["data"].get("Basic Information", "")
                 
             elif isinstance(result, bytes):
                 item["result"] = {"data": "", "success": False, "error_message": result.decode("utf-8", errors="ignore")}
@@ -270,7 +273,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             else:
                 item["result"] = {"data": "", "success": False, "error_message": "Unknown result type"}
             df_list.append(df)
-            result_ocr_list.append(result_ocr)
+            if result_ocr:
+                result_ocr_list.append(result_ocr)
+            if basic_info:
+                basic_info_list.append(basic_info)
             final_results.append(item)
         
         log.success('All PDFs processed successfully')
@@ -279,7 +285,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             log.info("Processing for cumulative report")
             item_cumulative = {"req_id": f"{request_id}_{i+1}"}
             try:
-                result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, final_results[0]["result"]["data"]["Basic Information"], request_id, app_id)
+                result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, basic_info_list[0], request_id, app_id)
                 item_cumulative["result"] = {
                         "data": result_cumulative,
                         "success": True,
@@ -298,7 +304,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             final_results.append(item_cumulative)
         
         if app_id:
-            background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, request_data.non_true_txn_keywords, result_ocr_list[0])
+            try:
+                background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, request_data.non_true_txn_keywords, result_ocr_list[0])
+            except Exception as e:
+                log.error(f"Error while sending for excel report")
 
         success_flags = [result_['result']['success'] for result_ in final_results]
         final_success_flag = all(success_flags)
@@ -323,11 +332,3 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         error_details = traceback.format_exc()
         print(f"Unexpected error: {error_details}")
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
-    
-    finally:
-        # Cleanup temporary PDF files
-        try:
-            shutil.rmtree(f"tmp_{request_id}")
-            log.info(f"Deleted temporary folder: tmp_{request_id}")
-        except Exception as cleanup_error:
-            print(f"Failed to delete folder tmp_{request_id}: {cleanup_error}")

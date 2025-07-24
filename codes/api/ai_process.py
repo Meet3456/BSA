@@ -25,31 +25,22 @@ class Analyzer:
     def __init__(self):
         pass
 
-    def get_input_data_bytes(self,input_data):
+    def get_input_data_bytes(self, input_data):
         if isinstance(input_data, dict):
-            docImg_bytes = input_data
             file_type = 'json'
+            return input_data, file_type
+
+        try:
+            docImg_bytes = base64.b64decode(input_data)
+        except Exception as e:
+            raise ValueError("Input is not valid base64.") from e
+
+        # Check if it is a PDF
+        if docImg_bytes[:4] == b'%PDF':
+            file_type = 'application/pdf'
             return docImg_bytes, file_type
-        
-        docImg_bytes = base64.b64decode(input_data)
-        input_type = imghdr.what('',h=docImg_bytes)
-        #print("TYPE1: ",input_type)
-
-        if input_type == 'jpeg' or input_type == 'bmp':
-            file_type = 'image/jpeg'
-
-        elif input_type == 'png':
-            file_type = 'image/png'
-
-        elif input_type == 'tiff':
-            file_type = 'image/tiff'
-
-        elif input_type == None:
-            if(docImg_bytes[:4] == b'%PDF'):
-                file_type = 'application/pdf'
-            else:
-                file_type = None
-        return docImg_bytes, file_type
+        else:
+            raise ValueError("Only PDF format is supported. Received a non-PDF file.")
 
     def convert_to_img_bytes(self, tnc_bytes, file_type, _id, name='tnc'):
         filename = 'tnc_temp'+str(_id)+'.png'
@@ -77,7 +68,7 @@ class Analyzer:
         log.info('Inside AI Process')
         try:
             result = {}
-            result["data"] = ""
+            result["data"] = {}
 #                 result["doc_type"] = "NA"
 
             FLAG = True
@@ -105,7 +96,7 @@ class Analyzer:
                     traceback.print_exc()
                     print(f"Exception occured while processing input data", e, flush=True)
                     FLAG = False
-                    error_message = "Invalid Input data. The API currently only supports pdf, png, jpeg, jpg, and tiff inputs"
+                    error_message = "Invalid Input data. The API currently only supports pdf and json inputs"
 
                 try:
                     if FLAG:
