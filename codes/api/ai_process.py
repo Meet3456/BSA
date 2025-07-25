@@ -152,7 +152,7 @@ class Analyzer:
                     print(f"Exception occured while processing Bank Statement", e)
                     traceback.print_exc()
                     FLAG = False
-                    error_message = "Error in processing the bank statement format"
+                    error_message = "Non-bank statement detected. Please upload a valid bank statement."
 
             else:
                 print(f"Input data cannot be empty")
