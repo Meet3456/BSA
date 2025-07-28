@@ -180,6 +180,13 @@ def drop_three_col_nans(df, drop_dict):
     df = df[~three_col_nan_mask]
     return df, drop_dict
 
+def drop_four_col_nans(df, drop_dict):
+    #Dropping all those rows where debit, credit, and balance are all NaNs
+    three_col_nan_mask = (df['debit'].isna() & df['credit'].isna() & df['date'].isna() & df['balance'].isna())
+    drop_dict['all debit, credit, and balance nan'] = df.loc[three_col_nan_mask, 'og_indices'].tolist()
+    df = df[~three_col_nan_mask]
+    return df, drop_dict
+
 
 def mark_debit_in_bal(df):
     #Useful when balance goes into negative but doesn't carry a negative sign in the statement.
@@ -278,24 +285,22 @@ def create_debit_credit_cols(df):
 
 
 def compute_balance(df):
-    #Computes balance column from debit and credit columns if balance is nan
+    # Computes balance column from debit and credit columns if balance is nan
+    nan_bal_indices = df[df.balance.isna()].index
+    # print("nan_bal_indices: ", nan_bal_indices)
     
-    nan_mask = df['balance'].isna()
-    if not nan_mask.any():
-        return df
-    
-    #Skips the first row if balance is NaN
-    first_row_idx = df.index[0]
-    if nan_mask.loc[first_row_idx]:
-        nan_mask.loc[first_row_idx] = False
-    
-    prev_balances = df['balance'].ffill()
-
-    debit_adjustments = df['debit'].fillna(0)
-    credit_adjustments = df['credit'].fillna(0)
-
-    new_balances = prev_balances - debit_adjustments + credit_adjustments
-    df['balance'] = np.where(nan_mask, new_balances, df['balance'])
+    for idx in nan_bal_indices:
+        try:
+            if idx == 0:  # Skip the first row if balance is NaN
+                continue
+            
+            prev_idx = df[(df.index < idx) & df.balance.notna()].index[-1]
+            if pd.notna(df.loc[idx, "debit"]):
+                df.at[idx, "balance"] = df.loc[prev_idx, "balance"] - df.loc[idx, "debit"]
+            elif pd.notna(df.loc[idx, "credit"]):
+                df.at[idx, "balance"] = df.loc[prev_idx, "balance"] + df.loc[idx, "credit"]
+        except Exception as e:
+            print(f"Error at index {idx}: {e}")
 
     return df
 
@@ -426,21 +431,23 @@ def create_asc_desc_col(df):
     #Compares date in each row with next row to check if the order is ascending or descending or same, and
     #adds a column in df with those labels
     
-    dates = df['date']
+    asc_desc_marker_list = []
+    comparison_date = pd.to_datetime("1970-01-01")
+    
+    for idx,x in enumerate(df.date):
+    
+        if x == comparison_date:
+            asc_desc_marker_list.append('same as above')
 
-    #Calculate differences between consecutive dates
-    diffs = dates.diff()
+        if x > comparison_date:
+            comparison_date = x
+            asc_desc_marker_list.append('asc')
     
-    #Determine the markers using vectorized operations
-    markers = pd.Series('same as above', index=df.index)
-    markers.loc[diffs > pd.Timedelta(0)] = 'asc'
-    markers.loc[diffs < pd.Timedelta(0)] = 'desc'
-    
-    #Handle first row (diff will be NaN)
-    if len(markers) > 0:
-        markers.iloc[0] = 'asc' if len(markers) == 1 else markers.iloc[1]
-    
-    df['asc_desc_marker'] = markers
+        if x < comparison_date:
+            comparison_date = x     # added by pratik
+            asc_desc_marker_list.append('desc')
+
+    df['asc_desc_marker'] = asc_desc_marker_list
     return df
     
     
@@ -451,30 +458,29 @@ def sort_df(df):
     df = create_asc_desc_col(df)
     
     #If the dataframe does not have subsets of asecnding and descending rows, it gets returned without any changes
-    markers = df['asc_desc_marker']
-    has_both_directions = markers.isin(['asc', 'desc']).nunique() > 1
-    if not has_both_directions:
+    if not (('asc' in df.asc_desc_marker.tolist()) and ('desc' in df.asc_desc_marker.tolist())):
         return df
     
-    filled_markers = markers.replace('same as above', method='ffill')
-    transitions = (filled_markers != filled_markers.shift()).sum()
+    marker_series = df['asc_desc_marker'].replace('same as above', method='ffill').dropna()
+    transitions = (marker_series != marker_series.shift()).sum()
     if transitions > 2:
-        return df.sort_values(by=['date'])
+        df = df.sort_values(by=['date'])
+        return df
     
     df = df.reset_index(drop=True)
     first_desc_idx = df[df['asc_desc_marker'] == 'desc'].index[0] #find idx of first occurence of 'desc'
-
-    #Search for the start of descending section
-    asc_mask = (markers == 'asc') & (df.index <= first_desc_idx)
-    start_of_desc_idx = df[asc_mask].index[-1] if any(asc_mask) else 0
+    start_of_desc_idx = None
     
-    #Split and recombine
-    asc_df = df.loc[:start_of_desc_idx]
+    for x in range(first_desc_idx, 0, -1):
+        if df.loc[x].asc_desc_marker == 'asc':
+            start_of_desc_idx = x
+            break
+    
+    asc_df = df.loc[:start_of_desc_idx-1]
     desc_df = df.loc[start_of_desc_idx:]
-    
-    #Reconstruct with descending portion reversed
-    sorted_df = pd.concat([asc_df,desc_df.iloc[::-1]]).reset_index(drop=True)
-    return sorted_df
+    df = asc_df.append(desc_df[-1:0:-1]) #ascending df + reversed descending df
+    df = df.reset_index(drop=True)
+    return df
 
 
 def same_values_debit_credit(df):
@@ -592,9 +598,11 @@ def generalised_postprocess_main(df, result=None):
     #Creates 'debit' and 'credit' columns using 'amt' column 
     if 'amt' in df.columns:
         df = amt_col_postprocess(df)
+
     
     #Dropping all those rows where debit, credit, and balance are all NaNs
     df, drop_dict = drop_three_col_nans(df, drop_dict)
+
 
     #Reverses dataframe if start date > end date
     if df.date.iloc[0] > df.date.iloc[-1]:
@@ -616,7 +624,8 @@ def generalised_postprocess_main(df, result=None):
         df.debit = abs(df.debit)
         df.credit = abs(df.credit)
     
-    df, drop_dict = drop_three_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
+    df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
+
     df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
@@ -644,8 +653,6 @@ def generalised_postprocess_main(df, result=None):
     df = solve_ocr_amt_bal_inconsistency(df)
     
     #Re-ordering dataframe
-    if 'reference' in df.columns:
-        df['particulars'] = df['particulars'].fillna('') + ' Ref: ' + df['reference'].fillna('')
     df = df[['date', 'particulars', 'debit', 'credit', 'balance', 'og_indices']]
 
     #Adding columns to dataframe that helps in computing metrics and creating graphs
