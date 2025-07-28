@@ -17,6 +17,13 @@ openapi_key = "b8a35357dd9548f1b189810f4048dd1e"
 # openai.api_version = "2022-12-01"
 # deployment_name = "model_001"
 
+LOCAL = True
+
+if LOCAL:
+    KAFKA_BOOTSTRAP_SERVER = '34.147.184.105:9092'
+else:
+    KAFKA_BOOTSTRAP_SERVER = 'localhost:9092'
+
 
 headers_date = ['tran date', 'transaction date', 'date', 'txn date']
 headers_date_merged = ['# transaction', '# transaction date', 'date mode**']
