@@ -6,6 +6,7 @@ codes/*.json
 codes/extracted_images/
 codes/*.ipynb
 codes/config.py
+codes/utils/config.py
 codes/*.log
 # Byte-compiled / optimized / DLL files
 __pycache__/
