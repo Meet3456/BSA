@@ -19,7 +19,7 @@ def drop_headers_in_rows(df, drop_dict = {}):
 
 def remove_extreme_date_values(df, drop_dict):
 
-    future_mask = df['date'] > pd.Timestamp("2060-01-01")
+    future_mask = df['date'] > pd.Timestamp("2045-01-01")
     past_mask = df['date'] < pd.Timestamp("1990-01-01")
     drop_dict['large date values'] = df.loc[future_mask, 'og_indices'].tolist()
     drop_dict['small date values'] = df.loc[past_mask, 'og_indices'].tolist()
