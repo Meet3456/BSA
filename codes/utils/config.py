@@ -17,7 +17,6 @@ openapi_key = "b8a35357dd9548f1b189810f4048dd1e"
 # openai.api_version = "2022-12-01"
 # deployment_name = "model_001"
 
-pratik = True
 LOCAL = False
 
 if LOCAL:
