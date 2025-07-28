@@ -318,8 +318,9 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             try:
                 client = connect_mongo()
                 bsa_uk_db = client["bsa_uk_db"]
-                collection = bsa_uk_db[ref_id]
-                collection.insert_one({"req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
+                # collection = bsa_uk_db[ref_id]
+                collection = bsa_uk_db['clients']
+                collection.insert_one({"req_id": request_id, "ref_id": ref_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
                 log.success("Response stored in database successfully")
             except Exception as e:
                 log.error("Error in storing response in database")
