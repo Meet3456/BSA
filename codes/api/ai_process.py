@@ -36,7 +36,7 @@ class Analyzer:
             raise ValueError("Input is not valid base64.") from e
 
         # Check if it is a PDF
-        if b"PDF" in docImg_bytes[:10]:
+        if b"PDF" in docImg_bytes:
             file_type = 'application/pdf'
             return docImg_bytes, file_type
         else:
