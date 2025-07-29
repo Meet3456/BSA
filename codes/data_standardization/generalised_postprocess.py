@@ -208,7 +208,8 @@ def extract_no_from_str(series):
    result = (series.astype(str)
              .str.replace('DR', '-', regex=False)  
              .str.replace('Dr', '-', regex=False)
-             .str.replace(r'(\d+)-$', r'-\1', regex=True)  # moves minus from RHS to LHS
+             .str.replace('D', '-', regex=False)
+             .str.replace(r'^(.+)-$', r'-\1', regex=True)  # moves minus from RHS to LHS
              .str.replace(r'(?<!^)-', '', regex=True) #removes minus signs from string except LHS
              .str.replace(r'^-+', '-', regex=True)  #replaces multiple LHS leading minuses with just one
              .str.replace(r"[^-\d]", "", regex=True) #extracting minus sign and numbers
@@ -630,7 +631,7 @@ def generalised_postprocess_main(df, result=None):
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
 
-    if abs(df['date'].nunique() - df['balance'].nunique()) < 3:
+    if abs(df['date'].nunique() - df['balance'].nunique()) < 4:
         df = compute_balance(df)
 
     df = swap_debit_credit(df) #in case of amt-bal inconsistency, tries swapping dr and cr
