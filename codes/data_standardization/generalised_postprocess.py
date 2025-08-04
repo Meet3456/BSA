@@ -288,21 +288,66 @@ def create_debit_credit_cols(df):
 def compute_balance(df):
     # Computes balance column from debit and credit columns if balance is nan
     nan_bal_indices = df[df.balance.isna()].index
-    # print("nan_bal_indices: ", nan_bal_indices)
     
-    for idx in nan_bal_indices:
+    if len(nan_bal_indices) == 0:
+        return df
+    
+    # Find the first valid balance index
+    first_valid_balance_idx = None
+    for idx in df.index:
+        if not pd.isna(df.loc[idx, "balance"]):
+            first_valid_balance_idx = idx
+            break
+    
+    # If no valid balance found, we can't compute anything
+    if first_valid_balance_idx is None:
+        print("No valid balance found in the dataframe")
+        return df
+    
+    # Split NaN indices into two groups: before and after first valid balance
+    initial_nan_indices = [idx for idx in nan_bal_indices if idx < first_valid_balance_idx]
+    subsequent_nan_indices = [idx for idx in nan_bal_indices if idx >= first_valid_balance_idx]
+    
+    # Handle initial NaN balances (compute in reverse direction)
+    if initial_nan_indices:
+        # Start from the first valid balance and work backwards
+        current_balance = df.loc[first_valid_balance_idx, "balance"]
+        
+        # Sort initial NaN indices in descending order (work backwards)
+        initial_nan_indices.sort(reverse=True)
+        
+        for idx in initial_nan_indices:
+            try:
+                # Get the next row's transaction values (the row that came after this one)
+                next_idx = df[df.index > idx].index[0]  # Get the immediate next index
+                
+                credit_val = df.loc[next_idx, "credit"] if not pd.isna(df.loc[next_idx, "credit"]) else 0
+                debit_val = df.loc[next_idx, "debit"] if not pd.isna(df.loc[next_idx, "debit"]) else 0
+                
+                # Reverse calculation: previous_balance = current_balance - next_credit + next_debit
+                current_balance = current_balance - credit_val + debit_val
+                df.at[idx, "balance"] = current_balance
+                
+            except Exception as e:
+                print(f"Error at index {idx}: {e}")
+    
+    # Handle subsequent NaN balances (compute in forward direction)
+    for idx in subsequent_nan_indices:
         try:
             if idx == 0:  # Skip the first row if balance is NaN
                 continue
             
-            prev_idx = df[(df.index < idx) & df.balance.notna()].index[-1]
-            if pd.notna(df.loc[idx, "debit"]):
-                df.at[idx, "balance"] = df.loc[prev_idx, "balance"] - df.loc[idx, "debit"]
-            elif pd.notna(df.loc[idx, "credit"]):
-                df.at[idx, "balance"] = df.loc[prev_idx, "balance"] + df.loc[idx, "credit"]
+            prev_idx = df[df.index < idx].index[-1]
+            
+            if not pd.isna(df.loc[prev_idx, "balance"]):
+                credit_val = df.loc[idx, "credit"] if not pd.isna(df.loc[idx, "credit"]) else 0
+                debit_val = df.loc[idx, "debit"] if not pd.isna(df.loc[idx, "debit"]) else 0
+                
+                df.at[idx, "balance"] = df.loc[prev_idx, "balance"] + credit_val - debit_val
+                
         except Exception as e:
             print(f"Error at index {idx}: {e}")
-
+    
     return df
 
 
@@ -606,7 +651,8 @@ def generalised_postprocess_main(df, result=None):
 
 
     #Reverses dataframe if start date > end date
-    if df.date.iloc[0] > df.date.iloc[-1]:
+    last_valid_idx = df.date.last_valid_index()
+    if last_valid_idx is not None and df.date.iloc[0] > df.date.loc[last_valid_idx]:
         df = df.iloc[::-1].copy()
 
     #Adds 'Dr' marker where it is missing in Balance column
@@ -631,7 +677,7 @@ def generalised_postprocess_main(df, result=None):
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
 
-    if abs(df['date'].nunique() - df['balance'].nunique()) < 4:
+    if abs(df['date'].nunique() - df['balance'].nunique()) < 9:
         df = compute_balance(df)
 
     df = swap_debit_credit(df) #in case of amt-bal inconsistency, tries swapping dr and cr

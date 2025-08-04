@@ -88,6 +88,26 @@ def extract_statement_period(result, table_no):
         start_date, end_date = extract_statement_period(result, table_no + 1)
     return start_date, end_date
 
+
+def find_start_date_manually(series):
+    try:
+        test_series = series.copy()
+        converted_dates = pd.to_datetime(test_series, errors='coerce')
+        valid_mask = converted_dates.notna()
+        valid_indices = series.index[valid_mask]
+        first_valid_idx = valid_indices[0]
+        last_valid_idx = valid_indices[-1]
+
+        start_date = series.loc[first_valid_idx]
+        end_date = series.loc[last_valid_idx]
+        start_date = date_handler.parse_dates(start_date)
+        end_date = date_handler.parse_dates(end_date)
+
+        return start_date if start_date < end_date else end_date
+    except:
+        return None
+
+
 def get_year_month_days(df, result):
     try:
         start_date, end_date = extract_statement_period(result, 0)

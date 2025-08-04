@@ -183,6 +183,9 @@ def date_handler_main(df, result):
         start_date = bse_openai.extract_statement_period(result, 0)[0] - relativedelta(days=1) #necessary for statements without year in date
     except:
         start_date = None
+    if start_date is None:
+        start_date = bse_openai.find_start_date_manually(df.date)
+
     year_in_date_flag = check_if_year_in_date(df.date)
 
     is_day_first = find_date_format(df, start_date, year_in_date_flag)
