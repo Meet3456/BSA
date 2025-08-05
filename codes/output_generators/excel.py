@@ -397,6 +397,20 @@ def get_non_true_transactions(df, non_true_txn_keywords):
     df_filtered = df_sheet[df_sheet["matched_company"].notna() & df_sheet["credit"].notna()]
     return df_filtered
 
+def get_mca_transactions(df,MCA_LIST):
+    df_sheet = df[["date", "particulars", "debit", "credit", "balance"]].copy()
+    normalized_mca_companies_df = prepare_normalized_companies(MCA_LIST)
+
+    def matcher(particular):
+        return find_similar_particulars(particular, normalized_mca_companies_df)
+
+    matches = df_sheet["particulars"].apply(lambda x: pd.Series(matcher(x)))
+    matches.columns = ["matched_company", "similarity_score"]
+
+    df_sheet = pd.concat([df_sheet, matches], axis=1)
+    df_filtered = df_sheet[df_sheet["matched_company"].notna()]
+    return df_filtered
+
 def monthly_keyword_count_sum(df, keyword, deb_or_cred):
     # Helper function for monthly_analysis. Groups by count and sum, and returns debit and credit values from that group
 

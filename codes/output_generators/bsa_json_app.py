@@ -16,6 +16,7 @@ import data_standardization.analyzer_v7 as analyzer_v7
 import data_standardization.json_to_df as json_to_df
 import metrics.bse_openai as bse_openai
 from output_generators.excel import get_non_true_transactions
+from output_generators.excel import get_mca_transactions
 import metrics.ai_summary as ai_summary
 import metrics.metrics_account_summary as metrics_account_summary
 import metrics.metrics_recurring_inflow_outflow_v2 as metrics_recurring_inflow_outflow_v2
@@ -32,6 +33,8 @@ producer = KafkaProducer(
 )
 pd.set_option('display.max_columns', None)
 pd.set_option('display.max_rows', None)
+
+MCA_LIST = ["You Lend", "Square Capital", "Shopify", "Rajender singh lotto Transfers / Other"]
 
 def account_summary_json(df, df_non_true_txns):
     """
@@ -394,6 +397,33 @@ def non_true_transactions_json_analysis(df_non_true_txns):
         logger.error(f"Error generating Non True Transactions JSON analysis: {str(e)}")
         return {}
 
+def monthly_mca_balances_json(df_mca_txns):
+    try:
+        df_mca_txns["month_and_year"] = (df_mca_txns.date.dt.month_name().str.slice(stop=3) + " " + df_mca_txns.date.dt.year.astype(str))
+        monthly_mca_json = {}
+        for month_year, month_data in df_mca_txns.groupby("month_and_year", sort=False):
+            output_df = month_data[["date", "particulars", "credit", "debit","balance"]].copy()
+            output_df["date"] = output_df["date"].dt.strftime("%d %b %Y")
+            monthly_records = output_df.to_dict(orient='records')
+            total_transactions = len(month_data)
+            total_credit = month_data["credit"].sum(skipna=True)
+            total_debit = month_data["debit"].sum(skipna=True)
+            monthly_mca_json[month_year] = {
+                "transactions": monthly_records,
+                "total_transactions": total_transactions,
+                "total_credit": total_credit,
+                "total_debit": total_debit
+            }
+        return monthly_mca_json
+    except Exception as e:
+        logger.error(f"Error generating monthly MCA balances JSON: {str(e)}")
+        return {}
+
+def extract_matched_mca_companies(df_mca_txns):
+
+   """Return list of unique matched MCA companies from df."""
+   return df_mca_txns["matched_company"].dropna().unique().tolist()
+
 def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any], Dict[str, Any]]:
     """
     Sanitize a Python object for JSON serialization.
@@ -480,7 +510,15 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
     log.success('Non True Transactions DF generation complete')
     bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
     log.success('Non True Transactions JSON conversion complete')
-    
+
+    #MCA Transactions
+    df_mca_txns = get_mca_transactions(df, MCA_LIST)
+    bsa_json["MCA Transactions"] = {
+        "companies_list": extract_matched_mca_companies(df_mca_txns),
+        "monthly_summary": monthly_mca_balances_json(df_mca_txns)
+    }
+    log.success('MCA Transactions JSON conversion complete')
+
     #AI Summary
     ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"], bsa_json["Basic Information"]["Statement End"])
     summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
@@ -614,6 +652,11 @@ def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, bas
     bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
     bsa_json["Transactions"] = all_transactions_json_analysis(df)
     bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
+    df_mca_txns = get_mca_transactions(df, MCA_LIST)
+    bsa_json["MCA Transactions"] = {
+        "companies_list": extract_matched_mca_companies(df_mca_txns),
+        "monthly_summary": monthly_mca_balances_json(df_mca_txns)
+    }
 
     if app_id:
         # Graph info
