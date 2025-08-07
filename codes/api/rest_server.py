@@ -345,7 +345,9 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
 
                 if document_cumulative:
                     log.info(f"Cumulative report found for ref_id: {ref_id}")
+                    print(f"document_cumulative: {document_cumulative}")
                     cumulative_prev_json = document_cumulative.get("result")
+                    print(f"cumulative_prev_json: {cumulative_prev_json}")
                     cumulative_latest_json = final_results[-1] 
                     cumulative_final_json = send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest_json,start_time,app_id,request_id)
 
@@ -362,6 +364,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
 
             except Exception as e:
                 print(f"Error fetching from MongoDB: {e}")
+                traceback.print_exc()
 
         return JSONResponse(content={"ref_id": ref_id, "req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
     
