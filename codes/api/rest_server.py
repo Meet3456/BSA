@@ -332,10 +332,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 collection = db["applications"]
 
                 # Step 1: Check if any records with ref_id = 123 exist
-                ref_records = list(collection.find({"ref_id": 12345}))
+                ref_records = list(collection.find({"ref_id": "app_admin_7953622"}))
 
                 if not ref_records:
-                    print("No records with ref_id = 12345")
+                    print("No records with ref_id = app_admin_7953622")
                 else:
                     # Step 2: Check if any of those records has req_id = "cumulative"
                     found = any(record.get("req_id") == "cumulative" for record in ref_records)
@@ -343,7 +343,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     if found:
                         print("Found record with req_id = cumulative")
                     else:
-                        print("No record with req_id = cumulative among ref_id = 12345")
+                        print("No record with req_id = cumulative among ref_id = app_admin_7953622")
             except Exception as e:
                 print(f"Error checking records: {e}")
                 traceback.print_exc()
