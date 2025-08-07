@@ -386,16 +386,29 @@ def non_true_transactions(df_non_true_txns, sheet):
 def get_non_true_transactions(df, non_true_txn_keywords):
     df_sheet = df[["date", "particulars", "debit", "credit", "balance"]].copy()
     normalized_companies_df = prepare_normalized_companies(non_true_txn_keywords)
-
+    
     def matcher(particular):
         return find_similar_particulars(particular, normalized_companies_df)
-
-    matches = df_sheet["particulars"].apply(lambda x: pd.Series(matcher(x)))
-    matches.columns = ["matched_company", "similarity_score"]
-
-    df_sheet = pd.concat([df_sheet, matches], axis=1)
-    df_filtered = df_sheet[df_sheet["matched_company"].notna() & df_sheet["credit"].notna()]
-    return df_filtered
+    
+    # Create empty columns for all rows
+    df_sheet["matched_company"] = None
+    df_sheet["similarity_score"] = None
+    df_sheet["is_matched"] = False
+    
+    # Get mask for rows where credit is not null
+    credit_not_null_mask = df_sheet["credit"].notna()
+    
+    # Apply matcher only to rows where credit is not null
+    if credit_not_null_mask.any():  # Only proceed if there are rows with credit not null
+        matches = df_sheet.loc[credit_not_null_mask, "particulars"].apply(
+            lambda x: pd.Series(matcher(x))
+        )
+        matches.columns = ["matched_company", "similarity_score"]
+        
+        # Fill the matched results only for rows where credit is not null
+        df_sheet.loc[credit_not_null_mask, ["matched_company", "similarity_score"]] = matches.values
+        df_sheet.loc[credit_not_null_mask, "is_matched"] = matches["matched_company"].notna()
+    return df_sheet
 
 def get_mca_transactions(df,MCA_LIST):
     df_sheet = df[["date", "particulars", "debit", "credit", "balance"]].copy()
