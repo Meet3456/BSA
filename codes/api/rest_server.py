@@ -330,6 +330,8 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 client = MongoClient("mongodb://localhost:27017/")
                 db = client["bankStatement"]
                 collection = db["applications"]
+                first_record = collection.find_one()
+                print("first_record:", first_record)
 
                 # Step 1: Check if any records with ref_id = 123 exist
                 ref_records = list(collection.find({"ref_id": "app_admin_7953622"}))
