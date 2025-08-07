@@ -331,10 +331,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 db = client["bankStatement"]
                 collection = db["applications"]
                 first_record = collection.find_one()
-                print("first_record:", first_record)
+                # print("first_record:", first_record)
 
                 # Step 1: Check if any records with ref_id = 123 exist
-                ref_records = list(collection.find({"file_json.ref_id": "testREF"}))
+                ref_records = list(collection.find({"ref_id": "app_admin_2049117"}))
 
                 if not ref_records:
                     print("No records with ref_id = app_admin_7953622")
