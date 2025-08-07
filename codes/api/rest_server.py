@@ -326,6 +326,27 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 log.error("Error in storing response in database")
                 traceback.print_exc()
 
+            try:
+                client = MongoClient("mongodb://localhost:27017/")
+                db = client["bankStatement"]
+                collection = db["applications"]
+
+                # Step 1: Check if any records with ref_id = 123 exist
+                ref_records = list(collection.find({"ref_id": 12345}))
+
+                if not ref_records:
+                    print("No records with ref_id = 12345")
+                else:
+                    # Step 2: Check if any of those records has req_id = "cumulative"
+                    found = any(record.get("req_id") == "cumulative" for record in ref_records)
+
+                    if found:
+                        print("Found record with req_id = cumulative")
+                    else:
+                        print("No record with req_id = cumulative among ref_id = 12345")
+            except Exception as e:
+                print(f"Error checking records: {e}")
+                traceback.print_exc()
 
         return JSONResponse(content={"ref_id": ref_id, "req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
     
