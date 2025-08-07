@@ -19,6 +19,7 @@ import requests
 import utils.config_logger as config_logger
 from loguru import logger
 from output_generators.bsa_json_app import send_bsa_json_app_cumulative
+from output_generators.bsa_json_app import send_bsa_json_app_cumulative_combined
 from output_generators.excel import excel_main_func_cumulative
 from pymongo import MongoClient
 from pymongo.errors import ConnectionFailure
@@ -326,40 +327,36 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 log.error("Error in storing response in database")
                 traceback.print_exc()
 
-            # try:
-            #     client = MongoClient("mongodb://localhost:27017/")
-            #     db = client["bankStatement"]
-            #     collection = db["applications"]
+            try:
+                client = MongoClient("mongodb://localhost:27017/")
+                db = client["bankStatement"]
+                collection = db["applications"]
 
-            #     # Print first record just for context (optional)
-            #     first_record = collection.find_one()
-            #     # print("first_record:", first_record)
+                # fetching the document with the given ref_id
+                document = collection.find_one({"ref_id": ref_id})
 
-            #     # Step 1: Find all records with ref_id = "app_admin_2049117"
-            #     ref_records = list(collection.find({"ref_id": "app_admin_2049117"}))
+                if not document:
+                    log.error(f"No document found with ref_id: {ref_id}")
+                    raise HTTPException(status_code=404, detail=f"No document found with ref_id: {ref_id}")
 
-            #     if not ref_records:
-            #         print("No records with ref_id = app_admin_2049117")
-            #     else:
-            #         print("Records with ref_id = app_admin_2049117:")
-            #         for rec in ref_records:
-            #             print(rec)  # Print each matching record
+                # further fetch doccument based in ref_id and req_id having cumulative in req_id eg req_id="cumulative_12345"
+                document_cumulative = collection.find_one({"ref_id": ref_id, "req_id": "CUMULATIVE"})
 
-            #         # Step 2: Check if any record has req_id = "cumulative"
-            #         found = False
-            #         for record in ref_records:
-            #             if record.get("req_id") == "cumulative":
-            #                 print("Found record with req_id = cumulative:")
-            #                 print(record)
-            #                 found = True
-            #                 break  # Remove if you want to print *all* matches
+                if document_cumulative:
+                    cumulative_prev_json = document_cumulative.get("result")
+                    cumulative_latest_json = final_results[-1] 
+                    cumulative_final_json = send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest_json,start_time,app_id,request_id)
 
-            #         if not found:
-            #             print("No record with req_id = cumulative among ref_id = app_admin_2049117")
+                    # code to update the document with the cumulative_final_json
+                    collection.update_one({"ref_id": ref_id, "req_id": "CUMULATIVE"}, {"$set": {"result": cumulative_final_json}})
 
-            # except Exception as e:
-            #     print(f"Error checking records: {e}")
-            #     traceback.print_exc()
+                else:
+                    # if no cumulative report exists, create a new document
+                    cumulative_final_json = final_results[-1]
+                    collection.insert_one({"ref_id": ref_id, "req_id": "CUMULATIVE", "result": cumulative_final_json})
+
+            except Exception as e:
+                print(f"Error fetching from MongoDB: {e}")
 
         return JSONResponse(content={"ref_id": ref_id, "req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
     
