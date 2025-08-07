@@ -670,8 +670,8 @@ def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, bas
 
 def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest_json,start_time,app_id,req_id=""):
     log = logger.bind(req_id=req_id)
-    transaction_prev = cumulative_prev_json.get("Transactions", [])
-    transaction_latest = cumulative_latest_json.get("Transactions", [])
+    transaction_prev = cumulative_prev_json['result']['data'].get("Transactions", [])
+    transaction_latest = cumulative_latest_json['result']['data'].get("Transactions", [])
 
     # now convert transaction_prev and tranaction_latest to individual dataframes
     df_prev = pd.DataFrame(transaction_prev)
@@ -679,6 +679,7 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest
     df_list = [df_prev, df_latest]
     # log = logger.bind(req_id=req_id)
     df = pd.concat(df_list, ignore_index=True)
+    print("df:", df.head(10))
 
     df = df.sort_values(by='date', kind='stable').reset_index(drop=True)
     df = df.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
@@ -688,12 +689,14 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest
 
     bsa_json = {}
 
-    non_true_transaction_prev = cumulative_prev_json.get("Non True Transactions", [])
-    non_true_transaction_latest = cumulative_latest_json.get("Non True Transactions", [])
+    non_true_transaction_prev = cumulative_prev_json['result']['data'].get("Non True Transactions", [])
+    non_true_transaction_latest = cumulative_latest_json['result']['data'].get("Non True Transactions", [])
     # now convert non_true_transaction_prev and non_true_transaction_latest to individual dataframes
     df_non_true_prev = pd.DataFrame(non_true_transaction_prev)
     df_non_true_latest = pd.DataFrame(non_true_transaction_latest)
     df_non_true_txns = pd.concat([df_non_true_prev, df_non_true_latest], ignore_index=True)
+
+    print("df_non_true_txns: ", df_non_true_txns.head(10))
 
     # df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
     # print("df_non_true_txns: ", df_non_true_txns)
