@@ -330,22 +330,33 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 client = MongoClient("mongodb://localhost:27017/")
                 db = client["bankStatement"]
                 collection = db["applications"]
+
+                # Print first record just for context (optional)
                 first_record = collection.find_one()
                 # print("first_record:", first_record)
 
-                # Step 1: Check if any records with ref_id = 123 exist
+                # Step 1: Find all records with ref_id = "app_admin_2049117"
                 ref_records = list(collection.find({"ref_id": "app_admin_2049117"}))
 
                 if not ref_records:
-                    print("No records with ref_id = app_admin_7953622")
+                    print("No records with ref_id = app_admin_2049117")
                 else:
-                    # Step 2: Check if any of those records has req_id = "cumulative"
-                    found = any(record.get("req_id") == "cumulative" for record in ref_records)
+                    print("Records with ref_id = app_admin_2049117:")
+                    for rec in ref_records:
+                        print(rec)  # Print each matching record
 
-                    if found:
-                        print("Found record with req_id = cumulative")
-                    else:
-                        print("No record with req_id = cumulative among ref_id = app_admin_7953622")
+                    # Step 2: Check if any record has req_id = "cumulative"
+                    found = False
+                    for record in ref_records:
+                        if record.get("req_id") == "cumulative":
+                            print("Found record with req_id = cumulative:")
+                            print(record)
+                            found = True
+                            break  # Remove if you want to print *all* matches
+
+                    if not found:
+                        print("No record with req_id = cumulative among ref_id = app_admin_2049117")
+
             except Exception as e:
                 print(f"Error checking records: {e}")
                 traceback.print_exc()
