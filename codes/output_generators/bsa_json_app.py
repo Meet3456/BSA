@@ -680,9 +680,12 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest
         df_list = [df_prev, df_latest]
         # log = logger.bind(req_id=req_id)
         df = pd.concat(df_list, ignore_index=True)
+        #convert date column to datetime
+        
 
         # rename Date column to date
         df = df.rename(columns={'Date': 'date', 'Particulars': 'particulars', 'Debit': 'debit', 'Credit': 'credit', 'Balance': 'balance'})
+        df['date'] = pd.to_datetime(df['date'], errors='coerce')
         print("df:", df.head(10))
 
         df = df.sort_values(by='date', kind='stable').reset_index(drop=True)
@@ -701,6 +704,7 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest
         df_non_true_txns = pd.concat([df_non_true_prev, df_non_true_latest], ignore_index=True)
 
         df_non_true_txns = df_non_true_txns.rename(columns={'Date': 'date', 'Particulars': 'particulars', 'Debit': 'debit', 'Credit': 'credit', 'Balance': 'balance'})
+        df_non_true_txns['date'] = pd.to_datetime(df_non_true_txns['date'], errors='coerce')
         print("df_non_true_txns: ", df_non_true_txns.head(10))
 
         df_non_true_txns = df_non_true_txns.sort_values(by='date', kind='stable').reset_index(drop=True)
