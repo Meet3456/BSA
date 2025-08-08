@@ -354,9 +354,9 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     log.info(f"Cumulative report found for ref_id: {ref_id}")
                     # print(f"document_cumulative: {document_cumulative}")
                     cumulative_prev_json = document_cumulative.get("file_json")
-                    print(f"cumulative_prev_json: {cumulative_prev_json}")
+                    # print(f"cumulative_prev_json: {cumulative_prev_json}")
                     cumulative_prev_json = cumulative_prev_json['results'][-1]
-                    print(f"cumulative_prev_json: {cumulative_prev_json}")
+                    # print(f"cumulative_prev_json: {cumulative_prev_json}")
                     cumulative_latest_json = final_results[-1] 
                     cumulative_mongo_dict = {"req_id":request_id}
                     try:
