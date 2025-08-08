@@ -153,7 +153,7 @@ def metrics_recurring(df, transaction_type, start_time, for_excel=False, min_thr
         cluster_summary["no_flow_summary"] = f"There is no {transaction_type} summary for this bank statement"
         return (cluster_results, cluster_transactions, cluster_summary)
 
-def metrics_inflow_outflow_recurring_parent_func(df, start_time, for_excel=False):
+def metrics_inflow_outflow_recurring_parent_func(df, start_time="", for_excel=False):
     metric_inflow_recurring = metrics_recurring(df, "credit", start_time, for_excel)
     metric_outflow_recurring = metrics_recurring(df, "debit", start_time, for_excel)
     return metric_inflow_recurring, metric_outflow_recurring
