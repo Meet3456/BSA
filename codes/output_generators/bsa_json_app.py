@@ -760,4 +760,5 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest
     except Exception as e:
         log.error(f"Error in send_bsa_json_app_cumulative_combined: {str(e)}")
         traceback.print_exc()
+        return {}
  
