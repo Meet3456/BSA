@@ -358,8 +358,25 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     cumulative_prev_json = cumulative_prev_json['results'][-1]
                     print(f"cumulative_prev_json: {cumulative_prev_json}")
                     cumulative_latest_json = final_results[-1] 
-                    cumulative_final_json = send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest_json,start_time,app_id,request_id)
-                    file_json_dict = {"ref_id": ref_id, "req_id": "cumulative", "results":[cumulative_final_json]}
+                    cumulative_mongo_dict = {"req_id":request_id}
+                    try:
+                        cumulative_final_json = send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest_json,start_time,app_id,request_id)
+                        cumulative_mongo_dict["result"] = {
+                        "data": cumulative_final_json,
+                        "success": True,
+                        "error_message": "" 
+                    }
+                    except Exception as e:
+                        print(f"Error in cumulative processing: {e}")
+                        traceback.print_exc()
+                        cumulative_mongo_dict["result"] = {
+                            "data": {},
+                            "success": False,
+                            "error_message": "Error while generating cumulative report"
+                        }
+
+
+                    file_json_dict = {"ref_id": ref_id, "req_id": "cumulative", "results":[cumulative_mongo_dict]}
 
                     # code to update the document with the cumulative_final_json
                     collection.update_one({"ref_id": ref_id, "reqIds": "CUMULATIVE"}, {"$set": {"file_json": file_json_dict}})
