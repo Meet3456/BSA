@@ -364,7 +364,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     # if no cumulative report exists, create a new document
                     log.info(f"No cumulative report found for ref_id: {ref_id}, creating a new one")
                     cumulative_final_json = final_results[-1]
-                    file_json_dict = {"ref_id": ref_id, "req_id": "cumulative", results:[cumulative_final_json]}
+                    file_json_dict = {"ref_id": ref_id, "req_id": "cumulative", "results":[cumulative_final_json]}
                 
                     collection.insert_one({
                                 "ref_id": ref_id,
