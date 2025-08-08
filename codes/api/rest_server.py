@@ -357,9 +357,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     print(f"cumulative_prev_json: {cumulative_prev_json}")
                     cumulative_latest_json = final_results[-1] 
                     cumulative_final_json = send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest_json,start_time,app_id,request_id)
+                    file_json_dict = {"ref_id": ref_id, "req_id": "cumulative", "results":[cumulative_final_json]}
 
                     # code to update the document with the cumulative_final_json
-                    collection.update_one({"ref_id": ref_id, "reqIds": "CUMULATIVE"}, {"$set": {"file_json": cumulative_final_json}})
+                    collection.update_one({"ref_id": ref_id, "reqIds": "CUMULATIVE"}, {"$set": {"file_json": file_json_dict}})
                     log.success("Cumulative report updated successfully")
 
                 else:
