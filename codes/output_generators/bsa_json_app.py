@@ -14,6 +14,7 @@ import json
 # Local module imports
 import data_standardization.analyzer_v7 as analyzer_v7
 import data_standardization.json_to_df as json_to_df
+import data_standardization.standardizer_cols as standardizer_cols
 import metrics.bse_openai as bse_openai
 from output_generators.excel import get_non_true_transactions
 from output_generators.excel import get_mca_transactions
@@ -669,73 +670,95 @@ def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, bas
     return sanitized_bsa_json
 
 def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest_json,start_time,app_id,req_id=""):
-    log = logger.bind(req_id=req_id)
-    transaction_prev = cumulative_prev_json.get("Transactions", [])
-    transaction_latest = cumulative_latest_json.get("Transactions", [])
+    try:
+        log = logger.bind(req_id=req_id)
+        transaction_prev = cumulative_prev_json['result']['data'].get("Transactions", [])
+        transaction_latest = cumulative_latest_json['result']['data'].get("Transactions", [])
 
-    # now convert transaction_prev and tranaction_latest to individual dataframes
-    df_prev = pd.DataFrame(transaction_prev)
-    df_latest = pd.DataFrame(transaction_latest)
-    df_list = [df_prev, df_latest]
-    # log = logger.bind(req_id=req_id)
-    df = pd.concat(df_list, ignore_index=True)
+        # now convert transaction_prev and tranaction_latest to individual dataframes
+        df_prev = pd.DataFrame(transaction_prev)
+        df_latest = pd.DataFrame(transaction_latest)
+        df_list = [df_prev, df_latest]
+        # log = logger.bind(req_id=req_id)
+        df = pd.concat(df_list, ignore_index=True)
+        #convert date column to datetime
+        
 
-    df = df.sort_values(by='date', kind='stable').reset_index(drop=True)
-    df = df.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
-    # print("printing head \n", df.head(10))
-    # print("printing tail \n", df.tail(10))
-    # print("printing shape \n", df.shape)
+        # rename Date column to date
+        df = df.rename(columns={'Date': 'date', 'Particulars': 'particulars', 'Debit': 'debit', 'Credit': 'credit', 'Balance': 'balance'})
+        df['date'] = pd.to_datetime(df['date'], errors='coerce')
+        print("df:", df.head(10))
 
-    bsa_json = {}
+        df = df.sort_values(by='date', kind='stable').reset_index(drop=True)
+        df = df.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
 
-    non_true_transaction_prev = cumulative_prev_json.get("Non True Transactions", [])
-    non_true_transaction_latest = cumulative_latest_json.get("Non True Transactions", [])
-    # now convert non_true_transaction_prev and non_true_transaction_latest to individual dataframes
-    df_non_true_prev = pd.DataFrame(non_true_transaction_prev)
-    df_non_true_latest = pd.DataFrame(non_true_transaction_latest)
-    df_non_true_txns = pd.concat([df_non_true_prev, df_non_true_latest], ignore_index=True)
+        df = standardizer_cols.standardizer_cols_main(df)
+        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
+        # print("printing head \n", df.head(10))
+        # print("printing tail \n", df.tail(10))
+        # print("printing shape \n", df.shape)
 
-    # df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
-    # print("df_non_true_txns: ", df_non_true_txns)
+        bsa_json = {}
 
-    basic_info = cumulative_latest_json.get("Basic Information", {})
+        non_true_transaction_prev = cumulative_prev_json['result']['data'].get("Non True Transactions", [])
+        non_true_transaction_latest = cumulative_latest_json['result']['data'].get("Non True Transactions", [])
+        # now convert non_true_transaction_prev and non_true_transaction_latest to individual dataframes
+        df_non_true_prev = pd.DataFrame(non_true_transaction_prev)
+        df_non_true_latest = pd.DataFrame(non_true_transaction_latest)
+        df_non_true_txns = pd.concat([df_non_true_prev, df_non_true_latest], ignore_index=True)
 
-    # Table info
-    bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(df, basic_info)
+        df_non_true_txns = df_non_true_txns.rename(columns={'Date': 'date', 'Particulars': 'particulars', 'Debit': 'debit', 'Credit': 'credit', 'Balance': 'balance'})
+        df_non_true_txns['date'] = pd.to_datetime(df_non_true_txns['date'], errors='coerce')
+        print("df_non_true_txns: ", df_non_true_txns.head(10))
 
-    ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"], bsa_json["Basic Information"]["Statement End"])
-    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
-    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
-    bsa_json["AI Summary"] = summary_text
+        df_non_true_txns = df_non_true_txns.sort_values(by='date', kind='stable').reset_index(drop=True)
+        df_non_true_txns = df_non_true_txns.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
 
-    bsa_json["Account Summary"] = account_summary_json(df, df_non_true_txns)
-    bsa_json["Transaction Summary"] = transaction_summary_json(df)  
-    bsa_json["Balance Trends"] = balance_trends_json(df)    
-    bsa_json["Daily balances"] = daily_balances_json(df) 
-    bsa_json['Monthly Top5 Transactions'] = monthly_top5_json(df)   
+        # df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
+        # print("df_non_true_txns: ", df_non_true_txns)
 
-    (recurring_inflow, recurring_outflow) = metrics_recurring_inflow_outflow_v2.metrics_inflow_outflow_recurring_parent_func(df, start_time)
+        basic_info = cumulative_latest_json.get("Basic Information", {})
 
-    bsa_json["Inflow Transactions"] = inflow_json_analysis(recurring_inflow)
-    bsa_json["Outflow Transactions"] = outflow_json_analysis(recurring_outflow)
-    bsa_json["Recurring Credits"] = recurring_credits_json(recurring_inflow)
-    bsa_json["Recurring Debits"] = recurring_debits_json(recurring_outflow)
-    bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
-    bsa_json["Transactions"] = all_transactions_json_analysis(df)
-    bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
-    df_mca_txns = get_mca_transactions(df, MCA_LIST)
-    bsa_json["MCA Transactions"] = {
-        "companies_list": extract_matched_mca_companies(df_mca_txns),
-        "monthly_summary": monthly_mca_balances_json(df_mca_txns)
-    }
+        # Table info
+        bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(df, basic_info)
 
-    if app_id:
-        # Graph info
-        bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
-        bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
-        bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
+        ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"], bsa_json["Basic Information"]["Statement End"])
+        summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
+        summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
+        bsa_json["AI Summary"] = summary_text
 
-    sanitized_bsa_json = sanitize_for_json(bsa_json)
-    log.success('Cumulative Report generation complete')
-    return sanitized_bsa_json
+        bsa_json["Account Summary"] = account_summary_json(df, df_non_true_txns)
+        bsa_json["Transaction Summary"] = transaction_summary_json(df)  
+        bsa_json["Balance Trends"] = balance_trends_json(df)    
+        bsa_json["Daily balances"] = daily_balances_json(df) 
+        bsa_json['Monthly Top5 Transactions'] = monthly_top5_json(df)   
+
+        (recurring_inflow, recurring_outflow) = metrics_recurring_inflow_outflow_v2.metrics_inflow_outflow_recurring_parent_func(df, start_time)
+
+        bsa_json["Inflow Transactions"] = inflow_json_analysis(recurring_inflow)
+        bsa_json["Outflow Transactions"] = outflow_json_analysis(recurring_outflow)
+        bsa_json["Recurring Credits"] = recurring_credits_json(recurring_inflow)
+        bsa_json["Recurring Debits"] = recurring_debits_json(recurring_outflow)
+        bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
+        bsa_json["Transactions"] = all_transactions_json_analysis(df)
+        bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
+        df_mca_txns = get_mca_transactions(df, MCA_LIST)
+        bsa_json["MCA Transactions"] = {
+            "companies_list": extract_matched_mca_companies(df_mca_txns),
+            "monthly_summary": monthly_mca_balances_json(df_mca_txns)
+        }
+
+        if app_id:
+            # Graph info
+            bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
+            bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
+            bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
+
+        sanitized_bsa_json = sanitize_for_json(bsa_json)
+        log.success('Cumulative Report generation complete')
+        return sanitized_bsa_json
+    except Exception as e:
+        log.error(f"Error in send_bsa_json_app_cumulative_combined: {str(e)}")
+        traceback.print_exc()
+        return {}
  
