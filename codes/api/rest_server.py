@@ -341,8 +341,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 
                 # extract session_id and username from the found document
                 username = document.get("username")
-                account_number = document.get("accountNumber")
-                account_holder = document.get("accountHolderName")
+                # account_number = document.get("accountNumber")
+                # account_holder = document.get("accountHolderName")
+                account_number = basic_info_list[0].get("Account Number", "")
+                account_holder = basic_info_list[0].get("Account Holder's Name", "")
 
                 # further fetch doccument based in ref_id and req_id having cumulative in req_id eg req_id="cumulative_12345"
                 log.info(f"Fetching cumulative report for ref_id: {ref_id} and reqIds: CUMULATIVE")
@@ -373,7 +375,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                                 "ref_id": ref_id,
                                 "reqIds": "CUMULATIVE",
                                 "file_json": file_json_dict,
-                                "session_id": f"{ref_id}_cumulative",
+                                "sesId": f"{ref_id}_cumulative",
                                 "username": username,
                                 "accountNumber": account_number,
                                 "accountHolderName": account_holder,
