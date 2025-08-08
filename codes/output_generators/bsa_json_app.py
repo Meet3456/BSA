@@ -14,6 +14,7 @@ import json
 # Local module imports
 import data_standardization.analyzer_v7 as analyzer_v7
 import data_standardization.json_to_df as json_to_df
+import data_standardization.standardizer_cols as standardizer_cols
 import metrics.bse_openai as bse_openai
 from output_generators.excel import get_non_true_transactions
 from output_generators.excel import get_mca_transactions
@@ -690,6 +691,9 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest
 
         df = df.sort_values(by='date', kind='stable').reset_index(drop=True)
         df = df.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
+
+        df = standardizer_cols.standardizer_cols_main(df)
+        df["excel_amt"] = df.apply(lambda x: -x.debit if pd.notnull(x["debit"]) else x.credit, axis=1)
         # print("printing head \n", df.head(10))
         # print("printing tail \n", df.tail(10))
         # print("printing shape \n", df.shape)

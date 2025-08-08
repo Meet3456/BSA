@@ -338,10 +338,15 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 if not document:
                     log.error(f"No document found with ref_id: {ref_id}")
                     raise HTTPException(status_code=404, detail=f"No document found with ref_id: {ref_id}")
+                
+                # extract session_id and username from the found document
+                username = document.get("username")
+                account_number = document.get("accountNumber")
+                account_holder = document.get("accountHolderName")
 
                 # further fetch doccument based in ref_id and req_id having cumulative in req_id eg req_id="cumulative_12345"
-                log.info(f"Fetching cumulative report for ref_id: {ref_id} and req_id: CUMULATIVE")
-                document_cumulative = collection.find_one({"ref_id": ref_id, "req_id": "CUMULATIVE"})
+                log.info(f"Fetching cumulative report for ref_id: {ref_id} and reqIds: CUMULATIVE")
+                document_cumulative = collection.find_one({"ref_id": ref_id, "reqIds": "CUMULATIVE"})
 
                 if document_cumulative:
                     log.info(f"Cumulative report found for ref_id: {ref_id}")
@@ -352,14 +357,22 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     cumulative_final_json = send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest_json,start_time,app_id,request_id)
 
                     # code to update the document with the cumulative_final_json
-                    collection.update_one({"ref_id": ref_id, "req_id": "CUMULATIVE"}, {"$set": {"result": cumulative_final_json}})
+                    collection.update_one({"ref_id": ref_id, "reqIds": "CUMULATIVE"}, {"$set": {"file_json": cumulative_final_json}})
                     log.success("Cumulative report updated successfully")
 
                 else:
                     # if no cumulative report exists, create a new document
                     log.info(f"No cumulative report found for ref_id: {ref_id}, creating a new one")
                     cumulative_final_json = final_results[-1]
-                    collection.insert_one({"ref_id": ref_id, "req_id": "CUMULATIVE", "result": cumulative_final_json})
+                    collection.insert_one({
+                                "ref_id": ref_id,
+                                "reqIds": "CUMULATIVE",
+                                "file_json": cumulative_final_json,
+                                "session_id": f"{ref_id}_cumulative",
+                                "username": username,
+                                "accountNumber": account_number,
+                                "accountHolderName": account_holder,
+                            })
                     log.success("Cumulative report inserted successfully")
 
             except Exception as e:
