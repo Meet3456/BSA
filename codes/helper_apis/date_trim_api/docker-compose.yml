@@ -1,0 +1,17 @@
+version: '3.3'
+services:
+
+         bsa_date_trim:
+                image: forms_image_v23_bank:latest
+                container_name: bsa_date_trim
+                command: ["bash", "/scripts/run.sh"]
+                volumes:
+                         - /home/arya/bsa_uk/codes/helper_apis/date_trim_api:/home/ubuntu/bsa_uk/codes/helper_apis/date_trim_api
+                         - ./run.sh:/scripts/run.sh
+                         #- logs/bank_analyzer:/home/logs
+                network_mode: host
+                logging:
+                  driver: "json-file"
+                  options:
+                    max-size: "1g"
+                    max-file: "2"
