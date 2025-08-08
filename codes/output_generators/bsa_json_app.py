@@ -678,6 +678,10 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest
         # now convert transaction_prev and tranaction_latest to individual dataframes
         df_prev = pd.DataFrame(transaction_prev)
         df_latest = pd.DataFrame(transaction_latest)
+
+        print("df_prev:", df_prev.head(10))
+        print("="*100)
+        print("df_latest:", df_latest.head(10))
         df_list = [df_prev, df_latest]
         # log = logger.bind(req_id=req_id)
         df = pd.concat(df_list, ignore_index=True)
@@ -687,7 +691,7 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest
         # rename Date column to date
         df = df.rename(columns={'Date': 'date', 'Particulars': 'particulars', 'Debit': 'debit', 'Credit': 'credit', 'Balance': 'balance'})
         df['date'] = pd.to_datetime(df['date'], errors='coerce')
-        print("df:", df.head(10))
+        # print("df:", df.head(10))
 
         df = df.sort_values(by='date', kind='stable').reset_index(drop=True)
         df = df.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
@@ -709,7 +713,7 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest
 
         df_non_true_txns = df_non_true_txns.rename(columns={'Date': 'date', 'Particulars': 'particulars', 'Debit': 'debit', 'Credit': 'credit', 'Balance': 'balance'})
         df_non_true_txns['date'] = pd.to_datetime(df_non_true_txns['date'], errors='coerce')
-        print("df_non_true_txns: ", df_non_true_txns.head(10))
+        # print("df_non_true_txns: ", df_non_true_txns.head(10))
 
         df_non_true_txns = df_non_true_txns.sort_values(by='date', kind='stable').reset_index(drop=True)
         df_non_true_txns = df_non_true_txns.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
@@ -717,7 +721,7 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest
         # df_non_true_txns = get_non_true_transactions(df, non_true_txn_keywords)
         # print("df_non_true_txns: ", df_non_true_txns)
 
-        basic_info = cumulative_latest_json.get("Basic Information", {})
+        basic_info = cumulative_latest_json['result']['data'].get("Basic Information", {})
 
         # Table info
         bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(df, basic_info)
