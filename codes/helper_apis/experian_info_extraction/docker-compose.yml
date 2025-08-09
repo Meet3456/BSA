@@ -1,0 +1,10 @@
+version: '3.3'
+services:
+        generic:
+                image: generic:latest
+                container_name: generic
+                command: ["bash","run.sh"]
+                volumes:
+                       - <local_path>:<docker_container_path>
+                network_mode: host
+
