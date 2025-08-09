@@ -1,9 +1,14 @@
+\
 import helper_apis.experian_info_extraction.config as config
 import requests
 import json
 import time
+import utils.setup_openai as setup_openai
 import io
 from PyPDF2 import PdfReader, PdfWriter
+from config import SYSTEM_PROMPT, openapi_key
+import openai
+
 
 def process_read_layout(image_data, language='en'):
     headers = {'Ocp-Apim-Subscription-Key': config.apim_key, 'Content-Type': 'application/octet-stream'}
@@ -72,6 +77,20 @@ def get_text_from_azure(source):
     print("Text extracted from Azure")
     return text
 
+
+def get_keywords_from_openai(text:str):
+    response = openai.Completion.create(
+    engine="model_002",
+    prompt=SYSTEM_PROMPT + text,
+    max_tokens= 1000,
+    temperature=0,
+    n=1,
+    top_p=1,
+    )
+    extracted_info = response.choices[0].text
+    return extracted_info
+
+
 def extract_keywords(pdf_bytes_list, req_id):
     text_total = ""
     for index, source in enumerate(pdf_bytes_list):
@@ -81,7 +100,9 @@ def extract_keywords(pdf_bytes_list, req_id):
         text = get_text_from_azure(first_page_bytes)
         print(f'Text extracted from pdf {index}')
         text_total += text + "\n"
-        # print(f'text_total: {text_total}')
+    keywords = get_keywords_from_openai(text_total)
+    
+    return keywords
 
 
-    return ["keyword1", "keyword2", "keyword3"]
+    

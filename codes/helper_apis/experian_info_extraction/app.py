@@ -28,6 +28,10 @@ async def post(request: RequestSchema):
         if response["error_message"] is None:
             return JSONResponse(content=response, status_code=200)
         else:
+            import traceback
+            traceback.print_exc()
             return JSONResponse(content=response, status_code=400)
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail="Bad Request!")
