@@ -34,6 +34,7 @@ class RequestSchema(BaseModel):
 
 class ResponseSchema(BaseModel):
     req_id: str
+    ref_id: str
     success: bool
     data: dict
     error_message: str
@@ -71,6 +72,7 @@ async def post(request: RequestSchema):
 
     response = ResponseSchema(
             req_id = request.req_id,
+            ref_id = request.ref_id,
             success = success,
             data = data,
             error_message = error_message
