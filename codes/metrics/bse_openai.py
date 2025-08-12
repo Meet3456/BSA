@@ -141,6 +141,7 @@ def extract_information(text):
 #         "Period",
         "Account Name",
         "Account Address",
+        "Overdraft Limit"
     ]
 
     # Add each attribute to the prompt with clear instructions
@@ -155,7 +156,9 @@ def extract_information(text):
             prompt += f"- {attribute}: Extract the Account Name or Customer name of staff A/C, but avoid names from transaction details, but do not include periods from transaction details. If a specific piece of information is not present, leave that attribute blank: \n"
         elif attribute == "Account Address":
             prompt += f"- {attribute}: Extract the account's associated address, but do not include any return addresses, but do not include periods from transaction details. If a specific piece of information is not present, leave that attribute blank:\n"
-    
+        elif attribute == "Overdraft Limit":
+                prompt += f"- {attribute}: Extract the overdraft limit amount only if the statement explicitly mentions 'Overdraft Limit', 'OD Limit', or 'O/D Limit'. Do not infer from similar terms like 'Credit Limit' or 'Cash Limit'. Output only the numeric value without symbols or commas, and output 0 if not present:\n"
+
     # Add the text to be analyzed to the prompt
     prompt += f"\n{text}"
 
@@ -206,11 +209,16 @@ def bse_extract_all(df, result):
             bse_extracted_fields["customer_address"] = personal_details['account_address']
         except:
             bse_extracted_fields["customer_address"] = None
+        try:
+            bse_extracted_fields["overdraft_limit"] = personal_details['overdraft_limit']
+        except:
+            bse_extracted_fields["overdraft_limit"] = None
     except:
         bse_extracted_fields["accountholder_name"] = None #accountholders name
         bse_extracted_fields["account_number"] = None
         bse_extracted_fields["bank_name"] = None
         bse_extracted_fields["customer_address"] = None
+        bse_extracted_fields["overdraft_limit"] = None
     bse_extracted_fields["statement_period"] = get_year_month_days(df, result)
     return bse_extracted_fields
 
@@ -239,14 +247,21 @@ def bse_app_extract_all_json(df, result):
             bse_extracted_fields["Bank Name"] = personal_details['bank_name']
         except:
             bse_extracted_fields["Bank Name"] = None
+        try:
+            bse_extracted_fields["Overdraft Limit"] = personal_details['overdraft_limit']
+        except:
+            bse_extracted_fields["Overdraft Limit"] = None
     except:
         bse_extracted_fields["Account Holder's Name"] = None #accountholders name
         bse_extracted_fields["Account Number"] = None
         bse_extracted_fields["Bank Name"] = None
+        bse_extracted_fields["Overdraft Limit"] = None
         
     bse_extracted_fields["Statement Start"] = start_date.strftime(format="%d %b %Y")
     bse_extracted_fields["Statement End"] = end_date.strftime(format="%d %b %Y")
 
+    if bse_extracted_fields["Overdraft Limit"]:
+        bse_extracted_fields["Overdraft Limit"] = float(re.sub(r"[^\d.]", "",bse_extracted_fields["Overdraft Limit"]))
     # logger.info("Basic bank details extracted successfully")
     return bse_extracted_fields
 
@@ -270,6 +285,10 @@ def bse_app_extract_all_json_cumulative(df, basic_info):
         bse_extracted_fields["Bank Name"] = basic_info["Bank Name"]
     except:
         bse_extracted_fields["Bank Name"] = None
+    try:
+        bse_extracted_fields["Overdraft Limit"] = basic_info["Overdraft Limit"]
+    except:
+        bse_extracted_fields["Overdraft Limit"] = None
 
     bse_extracted_fields["Statement Start"] = start_date
     bse_extracted_fields["Statement End"] = end_date
