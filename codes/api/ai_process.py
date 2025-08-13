@@ -100,26 +100,26 @@ class Analyzer:
 
                 try:
                     if FLAG:
-                        non_true_txn_keywords.extend([
-                            "365 Business Finance", "Access Commercial Finance", "Amazon Lending", "Amigo",
-                            "Amplifi Capital", "Asto", "Bizcap UK", "Bizlend", "Boost Capital", "Capify",
-                            "Capital on Tap", "Catalyst", "Clear Funder", "Credit 4", "Credit 4 Business",
-                            "Crowd2Fund", "Cube Funder", "DSL Business Finance", "Excel a Rate",
-                            "Fair Business Loans/Fair Finance", "Federal Capital", "Ferratum", "Fibr",
-                            "Fleximize", "Funding 2 Day", "Funding Circle", "Funding Knight",
-                            "Go Business Loans", "Got Capital", "Grofast", "In Fund", "Iwoca", "JPM Capital",
-                            "Just Cash Flow", "Kriya", "Lending Crowd", "LDF", "Liberis", "Lightspeed",
-                            "Liquid Finance", "Little Business Loans", "Love Finance", "MCL Finance",
-                            "Merchant Money", "Mycashline.co.uk", "Nationwide Finance", "New Wave Capital",
-                            "Newable", "Nucleus Cash Flow", "Out Fund", "Paypal Funding", "Performance Finance",
-                            "Portman Commercial Finance", "Quick Capital", "Santander Working Capital",
-                            "SAPI Group", "Sellers Funding", "Shopify Capital", "Sigma Lending",
-                            "Simply Business Loans", "Simply Funded", "Skyecap", "Square Capital",
-                            "Stripe Capital", "Swiftfund", "Swig Capital", "Swish Fund", "Tenley Capital",
-                            "Tide Capital", "Time Finance", "Ultimate Finance", "Uncapped", "Wayflyer",
-                            "Wesleyan Bank", "White Oak", "Yes Growth"
-                        ])
-                        # non_true_txn_keywords.extend(['REFUND'])
+                        # non_true_txn_keywords.extend([
+                        #     "365 Business Finance", "Access Commercial Finance", "Amazon Lending", "Amigo",
+                        #     "Amplifi Capital", "Asto", "Bizcap UK", "Bizlend", "Boost Capital", "Capify",
+                        #     "Capital on Tap", "Catalyst", "Clear Funder", "Credit 4", "Credit 4 Business",
+                        #     "Crowd2Fund", "Cube Funder", "DSL Business Finance", "Excel a Rate",
+                        #     "Fair Business Loans/Fair Finance", "Federal Capital", "Ferratum", "Fibr",
+                        #     "Fleximize", "Funding 2 Day", "Funding Circle", "Funding Knight",
+                        #     "Go Business Loans", "Got Capital", "Grofast", "In Fund", "Iwoca", "JPM Capital",
+                        #     "Just Cash Flow", "Kriya", "Lending Crowd", "LDF", "Liberis", "Lightspeed",
+                        #     "Liquid Finance", "Little Business Loans", "Love Finance", "MCL Finance",
+                        #     "Merchant Money", "Mycashline.co.uk", "Nationwide Finance", "New Wave Capital",
+                        #     "Newable", "Nucleus Cash Flow", "Out Fund", "Paypal Funding", "Performance Finance",
+                        #     "Portman Commercial Finance", "Quick Capital", "Santander Working Capital",
+                        #     "SAPI Group", "Sellers Funding", "Shopify Capital", "Sigma Lending",
+                        #     "Simply Business Loans", "Simply Funded", "Skyecap", "Square Capital",
+                        #     "Stripe Capital", "Swiftfund", "Swig Capital", "Swish Fund", "Tenley Capital",
+                        #     "Tide Capital", "Time Finance", "Ultimate Finance", "Uncapped", "Wayflyer",
+                        #     "Wesleyan Bank", "White Oak", "Yes Growth"
+                        # ])
+                        # # non_true_txn_keywords.extend(['REFUND'])
                         if return_type == 'pdf':
                             log.info("'pdf' return type detected. Entering create_pdf_report( )")
                             result['data'] = create_pdf_report(doc_bytes,content_type,req_id,start_date, end_date)

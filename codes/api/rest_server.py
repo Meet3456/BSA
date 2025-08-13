@@ -176,6 +176,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     app_id = request_data.app_id
     ref_id = request_data.ref_id
     log.info(f'Request received at {str(datetime.now())} with request_id: {request_id}, app_id: {app_id}, ref_id: {ref_id}')
+    log.info(f"Non true transaction keywords received: {request_data.non_true_txn_keywords[:5]}")
     
     # Validate input
     if not request_data.docs_base64:
