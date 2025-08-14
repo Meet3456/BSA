@@ -35,7 +35,7 @@ producer = KafkaProducer(
 pd.set_option('display.max_columns', None)
 pd.set_option('display.max_rows', None)
 
-MCA_LIST = ["You Lend", "Square Capital", "Shopify", "SINEM FEVZI"]
+MCA_LIST = ["You Lend", "Square Capital", "Shopify"]
 
 def account_summary_json(df, df_non_true_txns):
     """
