@@ -357,7 +357,7 @@ def prepare_normalized_companies(company_names):
     })
 
 # Find the best match for a single transaction's 'particulars'
-def find_similar_particulars(particular, normalized_companies_df, threshold=65):
+def find_similar_particulars(particular, normalized_companies_df, threshold=50):
     norm_particular = normalize_text(particular)
     if not norm_particular:
         return (None, None)
