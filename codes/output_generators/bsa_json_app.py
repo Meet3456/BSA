@@ -152,12 +152,15 @@ def daily_balances_json(df):
         # Get the last balance for each day with transactions
         daily_closing_df = df.groupby("date").last()
         daily_closing_df = daily_closing_df[["balance"]] # Keep only the balance
+        min_max_daterange = pd.date_range(daily_closing_df.index[0], daily_closing_df.index[-1], freq="D")
+        daily_closing_df = daily_closing_df.reindex(min_max_daterange, method="ffill")
+        daily_closing_df = daily_closing_df.reset_index().rename(columns={"index": "date"})
 
         if daily_closing_df.empty:
             logger.warning("No data after grouping by date. Returning empty JSON.")
             return {}
 
-        daily_closing_df = daily_closing_df.reset_index()
+        # daily_closing_df = daily_closing_df.reset_index()
 
         # Calculate open and close balances
         daily_closing_df["open"] = daily_closing_df.balance.shift(1)
