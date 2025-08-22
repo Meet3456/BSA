@@ -382,18 +382,22 @@ def find_similar_particulars(particular, normalized_companies_df, threshold=50):
 
 def non_true_transactions(df_non_true_txns, sheet):
     add_df_to_excel(sheet, df_non_true_txns, 2)
+
 # Main function to detect non-true transactions
 def get_non_true_transactions(df, non_true_txn_keywords):
     df_sheet = df[["date", "particulars", "debit", "credit", "balance"]].copy()
-    normalized_companies_df = prepare_normalized_companies(non_true_txn_keywords)
-    
-    def matcher(particular):
-        return find_similar_particulars(particular, normalized_companies_df)
-    
+
     # Create empty columns for all rows
     df_sheet["matched_company"] = None
     df_sheet["similarity_score"] = None
     df_sheet["is_matched"] = False
+    if not non_true_txn_keywords:
+        return df_sheet
+
+    normalized_companies_df = prepare_normalized_companies(non_true_txn_keywords)
+    
+    def matcher(particular):
+        return find_similar_particulars(particular, normalized_companies_df)
     
     # Get mask for rows where credit is not null
     credit_not_null_mask = df_sheet["credit"].notna()
