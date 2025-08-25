@@ -129,7 +129,6 @@ def balance_trends_json(df):
         temp_df = temp_df.reset_index(drop=True)
 
         temp_df.columns = temp_df.columns.strftime("%b %Y")
-        temp_df["Total"] = temp_df.iloc[:, :].sum(axis=1)
         temp_df.loc[5] = ((temp_df.loc[1] - temp_df.loc[0]) / temp_df.loc[0]) * 100
 
         temp_df.index = ['Opening Balance', 'Closing Balance', 'Highest Balance', 'Lowest Balance', 'Average Balance',
