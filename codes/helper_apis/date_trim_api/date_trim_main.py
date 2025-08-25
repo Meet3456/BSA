@@ -32,6 +32,8 @@ from output_generators.bsa_json_app import outflow_json_analysis
 from output_generators.bsa_json_app import recurring_credits_json
 from output_generators.bsa_json_app import recurring_debits_json
 from output_generators.bsa_json_app import fraud_json_analysis
+from output_generators.bsa_json_app import get_returned_transactions
+from output_generators.bsa_json_app import get_transfer_transactions
 from output_generators.bsa_json_app import sanitize_for_json
 
 from helper_apis.date_trim_api import helper_functions
@@ -130,6 +132,12 @@ def create_trimmed_json(request):
 
     #Fraud Analysis
     trimmed_json["Fraud Analysis"] = fraud_json_analysis(df)
+
+    #Returned Transactions
+    trimmed_json["Returned Transactions"] = get_returned_transactions(df)
+
+    #Transfers Transactions
+    trimmed_json["Transfers Transactions"] = get_transfer_transactions(df)
 
     if app_id:
         #Graphs
