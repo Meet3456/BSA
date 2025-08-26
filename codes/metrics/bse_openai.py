@@ -36,16 +36,18 @@ def extract_statement_period(result, table_no):
         if break_value == 2:
             break
 
+    # check0 is for this and other similar formats - 3 February 2024 to 2 March 2024
     # check1 is for this and other similar formats - 29-01-2015 To : 29-01-2015
     # check2 is for this and other similar formats - 1 Jan 2021 to 8 Sep 2021
     # check3 is for this and other similar fomrats - December 21, 2020 - December 21, 2021
 
+    check0 = re.compile(r"\b\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\s+(?:to|and|–|-|:)\s+\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\b", re.I)
     check1 = re.compile(r"\d+(\.| |-|/|,)\d+(\.| |-|/|,)\d+ (to|and|-|:| )+ \d+(\.| |-|/|,)\d+(\.| |-|/|,)\d+", re.I,)
     check2 = re.compile(r"\d+(\.| |-|/|,)[a-z]+(\.| |-|/|,)\d+ (to|and|-|:| |\| to date :) \d+(\.| |-|/|,)[a-z]+(\.| |-|/|,)\d+", re.I,)
     check3 = re.compile(r"[a-z]+(\.| |-|/|,)\d+(\.| |-|/|,| )+\d+ (to|and|-|:| ) [a-z]+(\.| |-|/|,)\d+(\.| |-|/|,| )+\d+", re.I,)
     check4 = re.compile(r"\d{1,2} [a-zA-Z]{3,9} ?- ?\d{1,2} [a-zA-Z]{3,9} \d{4}", re.I)
 
-    all_checks = [check1, check2, check3, check4]
+    all_checks = [check0, check1, check2, check3, check4]
     for check in all_checks:
         found = check.search(result_before_table)
         if found is None:

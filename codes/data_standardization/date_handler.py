@@ -1,3 +1,4 @@
+import re
 import datetime
 import numpy as np
 import pandas as pd
@@ -8,7 +9,11 @@ from dateutil.relativedelta import relativedelta
 
 import metrics.bse_openai as bse_openai
 
-
+def has_year(date_str:str) -> bool:
+    # Checks if a date string contains a year (4-digit or 2-digit)
+    if re.search(r'\b\d{4}\b', date_str) or re.search(r'\b\d{2}\b', date_str) and len(date_str.strip().split()) >= 3:
+        return True
+    return False
 
 def check_if_year_in_date(date_series):
     #Uses first 5 valid dates to check if they consist of year. And makes the assumption that all other dates in df
@@ -37,6 +42,13 @@ def check_if_year_in_date(date_series):
             year_in_date_flag = False
         else:
             pass #flag stays True
+
+    #Double checks using has_year function
+    if year_in_date_flag:
+        for x in first_five_dates:
+            if not has_year(x):
+                year_in_date_flag = False
+                break
             
     return year_in_date_flag
 
