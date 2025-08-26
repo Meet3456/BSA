@@ -677,8 +677,8 @@ def generalised_postprocess_main(df, result=None):
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
 
-    if abs(df['date'].nunique() - df['balance'].nunique()) < 9:
-        df = compute_balance(df)
+    # if abs(df['date'].nunique() - df['balance'].nunique()) < 9:     # removed after generalizing compute_balance function
+    df = compute_balance(df)
 
     df = swap_debit_credit(df) #in case of amt-bal inconsistency, tries swapping dr and cr
     
