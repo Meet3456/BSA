@@ -4,6 +4,7 @@ import json
 import math
 import numpy as np
 from typing import Dict, List, Any, Union
+import holidays
 
 def process_transaction_dict(opening_balance,transactions):
   
@@ -63,7 +64,13 @@ def daily_balances_json(df, opening_balance,total_non_true_credits,no_non_true_c
             return {}
 
         # daily_closing_df = daily_closing_df.reset_index()
+        min_year = daily_closing_df['date'].min().year
+        max_year = daily_closing_df['date'].max().year
+        uk_holidays = holidays.UK(years=range(min_year, max_year + 1))
 
+        # Filter out weekends and UK holidays
+        daily_closing_df = daily_closing_df[daily_closing_df['date'].dt.dayofweek < 5]
+        daily_closing_df = daily_closing_df[~daily_closing_df['date'].dt.date.isin(uk_holidays.keys())] 
       
         daily_closing_df["open"] = daily_closing_df.balance.shift(1)
         daily_closing_df["close"] = daily_closing_df.balance # Use the actual balance for the day as close
