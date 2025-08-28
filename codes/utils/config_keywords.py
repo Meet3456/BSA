@@ -23,19 +23,21 @@ type_keywords = {
     "Returned Transaction": [
         "bounced payment",
         "direct debit reversal",
-        "insufficient funds",
-        "represented cheque",
-        "return",
+        "internet banking transfer from",
         "returned dd",
         "returned loan",
-        "returned payment",
-        "reversal"
-    ],
-    "Transfer Transaction": [
-        "unp",
+        "reversal",
         "unpaid",
         "unpaid dd",
         "unpaid direct debit"
+    ],
+    "Transfer Transaction": [
+        "company transfer",
+        "funds transfer",
+        "internet transfer",
+        "optional ft",
+        "transfer from",
+        "transfer from pot"
     ]
 }
 
