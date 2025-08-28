@@ -10,6 +10,7 @@ import pandas as pd
 import traceback
 from kafka import KafkaProducer
 import json
+import holidays
 
 # Local module imports
 import data_standardization.analyzer_v7 as analyzer_v7
@@ -169,6 +170,14 @@ def daily_balances_json(df):
             return {}
 
         # daily_closing_df = daily_closing_df.reset_index()
+        # Create UK holidays calendar with years from the data range
+        min_year = daily_closing_df['date'].min().year
+        max_year = daily_closing_df['date'].max().year
+        uk_holidays = holidays.UK(years=range(min_year, max_year + 1))
+
+        # Filter out weekends and UK holidays
+        daily_closing_df = daily_closing_df[daily_closing_df['date'].dt.dayofweek < 5]
+        daily_closing_df = daily_closing_df[~daily_closing_df['date'].dt.date.isin(uk_holidays.keys())] 
 
         # Calculate open and close balances
         daily_closing_df["open"] = daily_closing_df.balance.shift(1)
