@@ -24,7 +24,7 @@ def process_transaction_dict(opening_balance,transactions):
         balance = round(balance + credit - debit,2)
         calculated_balances.append(balance)
 
-    df["Balance"] = calculated_balances
+    df["balance"] = calculated_balances
 
     df.replace([np.inf, -np.inf], np.nan, inplace=True)
     df = df.where(pd.notnull(df), None)
