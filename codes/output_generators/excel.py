@@ -357,7 +357,7 @@ def prepare_normalized_companies(company_names):
     })
 
 # Find the best match for a single transaction's 'particulars'
-def find_similar_particulars(particular, normalized_companies_df, threshold=50):
+def find_similar_particulars(particular, normalized_companies_df, threshold=35):
     norm_particular = normalize_text(particular)
     if not norm_particular:
         return (None, None)
@@ -366,17 +366,30 @@ def find_similar_particulars(particular, normalized_companies_df, threshold=50):
         token_score = fuzz.token_set_ratio(norm_particular, row['normalized'])
         partial_score = fuzz.partial_ratio(norm_particular, row['normalized'])
         ratio_score = fuzz.ratio(norm_particular, row['normalized'])
-        return (token_score * 0.3) + (partial_score * 0.3) + (ratio_score * 0.4)
+        base_score = (token_score * 0.3) + (partial_score * 0.3) + (ratio_score * 0.4)
+        
+        # Apply common words penalty
+        common_words = set(norm_particular.split()) & set(row['normalized'].split())
+        if len(common_words) < 1:
+            base_score *= 0.5
+            
+        return base_score
+    
+    # Print scores for each keyword against this particular
+    # print(f"\nMatching '{particular}' against keywords:")
+    # for idx, row in normalized_companies_df.iterrows():
+    #     score = compute_score(row)
+    #     print(f"  '{row['original']}' -> Score: {score:.2f}")
 
     scores = normalized_companies_df['normalized'].apply(lambda norm: compute_score({'normalized': norm}))
     best_idx = scores.idxmax()
     best_score = scores[best_idx]
     best_match = normalized_companies_df.at[best_idx, 'original']
 
-    # Penalize if no common words
-    common_words = set(norm_particular.split()) & set(normalize_text(best_match).split())
-    if len(common_words) < 1:
-        best_score *= 0.5
+    # # Penalize if no common words
+    # common_words = set(norm_particular.split()) & set(normalize_text(best_match).split())
+    # if len(common_words) < 1:
+    #     best_score *= 0.5
 
     return (best_match, round(best_score, 2)) if best_score >= threshold else (None, None)
 
