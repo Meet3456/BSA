@@ -367,10 +367,17 @@ def find_similar_particulars(particular, normalized_companies_df, threshold=35):
         partial_score = fuzz.partial_ratio(norm_particular, row['normalized'])
         ratio_score = fuzz.ratio(norm_particular, row['normalized'])
         base_score = (token_score * 0.3) + (partial_score * 0.3) + (ratio_score * 0.4)
+
+        # Define stop words to ignore
+        stop_words = {'a', 'an', 'the', 'of', 'in', 'at', 'to', 'for', 'and', 'or', 'but', 'is', 'are', 'was', 'were'}
         
+        # Get meaningful common words (excluding stop words)
+        particular_words = set(norm_particular.split()) - stop_words
+        company_words = set(row['normalized'].split()) - stop_words
+        meaningful_common_words = particular_words & company_words
+
         # Apply common words penalty
-        common_words = set(norm_particular.split()) & set(row['normalized'].split())
-        if len(common_words) < 1:
+        if len(meaningful_common_words) < 1:
             base_score *= 0.5
             
         return base_score
