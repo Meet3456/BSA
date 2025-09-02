@@ -112,13 +112,14 @@ def find_start_date_manually(series):
 
 def get_year_month_days(df, result):
     try:
-        start_date, end_date = extract_statement_period(result, 0)
+        # Commented out finding statement period by regex because it was not working for page ranges in requests
+        # start_date, end_date = extract_statement_period(result, 0)
 
         #Conditions for when multiple statements are merged, so period from first page cannot capture true period
-        if df.date.min() < start_date:
-            start_date = df.date.min().date()
-        if df.date.max() > end_date:
-            end_date = df.date.max().date()
+        # if df.date.min() < start_date:
+        start_date = df.date.min().date()
+        # if df.date.max() > end_date:
+        end_date = df.date.max().date()
 
         start_date = pd.to_datetime(start_date)
         end_date = pd.to_datetime(end_date)  # + pd.Timedelta('1 day')

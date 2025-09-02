@@ -7,6 +7,7 @@ from loguru import logger
 import utils.config as config
 import time
 import json
+from data_standardization import pdf_trimmer
 
 from data_standardization import generalised_postprocess
 
@@ -348,6 +349,7 @@ def find_col_indices_2(result):
     initial_dropped_records = []
     firstpage_col_indices = {}
     firstpage_col_coords = {}
+    temp_col_indices = {}
 
     # headers_lookup = {}
     # for key, value_list in config.headers.items():
@@ -361,6 +363,9 @@ def find_col_indices_2(result):
     
     tables = result['analyzeResult']['tables']
     for table_no, table in enumerate(tables):
+        if table['boundingRegions'][0]['pageNumber'] == 1:
+            #Strictly skipping page 1 because it is either appended twice or appended for calculating basic information only
+            continue
         if table_no in [1, 2, 3] and len(temp_col_indices) > 3:
             firstpage_col_indices = temp_col_indices.copy()
             firstpage_col_coords = temp_col_coords.copy()
@@ -509,11 +514,18 @@ def get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict):
     return drop_df
 
 
-def standardize(source, req_id="", get_dropped_df=False):
+def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_df=False):
 
 
     log = logger.bind(req_id=req_id)
-    result = azure_ocr_new_africa(source) # Commenting out for testing
+
+    #Trimming PDF to required pages
+    source = pdf_trimmer.trim_pdf_bytes(source, start_page, end_page)
+    # with open(f'output_{req_id}.pdf', 'wb') as f:
+    #     f.write(source)
+    log.success('PDF trimmed to required pages')
+
+    result = azure_ocr_new_africa(source)
     # with open("result_ocr.json", "r") as f:
     #     result = json.load(f)
     log.success('New OCR read complete')

@@ -57,6 +57,8 @@ class RequestModel(BaseModel):
     doc_type: Optional[str] = ""
     report_type: str
     non_true_txn_keywords: Optional[List[str]] = []
+    start_page: Optional[int] = None
+    end_page: Optional[int] = None
     start_date: Optional[str] = ""
     end_date: Optional[str] = ""
     app_id : Optional[str] = ""
@@ -65,13 +67,15 @@ class RequestModel(BaseModel):
 
 # DummyRequest class to mimic the expected input for Analyzer.process
 class DummyRequest:
-    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date, start_time, app_id):
+    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, start_time, app_id):
         self.req_id = req_id
         self.app_id = app_id
         self.doc_base64 = doc_base64  # Note: process() expects "doc_base64" (singular)
         self.doc_type = doc_type
         self.report_type = report_type
         self.non_true_txn_keywords = non_true_txn_keywords
+        self.start_page = start_page
+        self.end_page = end_page
         self.start_date = start_date
         self.end_date = end_date
         self.start_time = start_time
@@ -140,7 +144,7 @@ def decode_bytes_in_obj(obj):
     else:
         return obj
 
-def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_date, end_date, app_id):
+def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, app_id):
     """Process a single PDF synchronously."""
     log = logger.bind(req_id=request_id)
     log.info("Processing PDF for this request ID")
@@ -153,6 +157,8 @@ def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, 
             doc_type=doc_type,
             report_type=report_type,
             non_true_txn_keywords=non_true_txn_keywords,
+            start_page=start_page,
+            end_page=end_page,
             start_date=start_date,
             end_date=end_date,
             start_time = start_time,
@@ -241,6 +247,8 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 request_data.doc_type,
                 request_data.report_type,
                 request_data.non_true_txn_keywords,
+                request_data.start_page,
+                request_data.end_page,
                 request_data.start_date,
                 request_data.end_date,
                 request_data.app_id

@@ -573,7 +573,7 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
     return obj
 
 
-def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", start_date="", end_date="", app_id=""):
+def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, start_page=None, end_page=None, req_id="", start_date="", end_date="", app_id=""):
     # Main function that compiles all information from other functions into a single dictionary to convert and send as json
 
     log = logger.bind(req_id=req_id)
@@ -583,7 +583,7 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, req_id="", 
         df, result_ocr = json_to_df.convert_df_to_json(source_pdf)
     else:
         df, result_ocr = analyzer_v7.analyze(
-            source_pdf, start_date=start_date, end_date=end_date, req_id=req_id, for_jupyter=False
+            source_pdf, start_page, end_page, start_date=start_date, end_date=end_date, req_id=req_id, for_jupyter=False
         )
     log.success('Analyzer Completed')
 

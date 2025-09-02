@@ -187,6 +187,13 @@ def drop_four_col_nans(df, drop_dict):
     df = df[~three_col_nan_mask]
     return df, drop_dict
 
+def drop_two_col_nans(df, drop_dict):
+    #Dropping all those rows where debit and credit are both NaNs  
+    two_col_nan_mask = (df['debit'].isna() & df['credit'].isna())
+    drop_dict['both debit and credit nan'] = df.loc[two_col_nan_mask, 'og_indices'].tolist()
+    df = df[~two_col_nan_mask]
+    return df, drop_dict
+
 
 def mark_debit_in_bal(df):
     #Useful when balance goes into negative but doesn't carry a negative sign in the statement.
@@ -683,6 +690,8 @@ def generalised_postprocess_main(df, result=None):
     df = swap_debit_credit(df) #in case of amt-bal inconsistency, tries swapping dr and cr
     
     df, drop_dict = merge_multiline_main(df, drop_dict) #tries to merge and solve ocr read inconsistencies
+
+    df, drop_dict = drop_two_col_nans(df, drop_dict) #drops rows with both dr and cr as nans
     
     df, drop_dict = drop_total_rows(df, drop_dict) #drops rows that show totals
     

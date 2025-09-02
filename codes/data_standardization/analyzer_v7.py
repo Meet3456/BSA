@@ -32,12 +32,12 @@ def trim_df_with_dates(df, start_date='', end_date=''):
     return df
 
 
-def analyze(source, start_date='', end_date='', for_jupyter=True, req_id=''):
+def analyze(source, start_page=None, end_page=None, start_date='', end_date='', for_jupyter=True, req_id=''):
     #Main function that calls all the other functions
 
     log = logger.bind(req_id=req_id)
     log.info('Entering Standardizer')
-    df, result = standardizer.standardize(source, req_id=req_id)
+    df, result = standardizer.standardize(source, start_page, end_page, req_id=req_id)
     log.success('Standardizer Completed')
     df = trim_df_with_dates(df, start_date=start_date, end_date=end_date)
 

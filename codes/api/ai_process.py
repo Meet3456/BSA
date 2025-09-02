@@ -78,6 +78,8 @@ class Analyzer:
             return_type = request_data.report_type
             non_true_txn_keywords = request_data.non_true_txn_keywords
             input_data = request_data.doc_base64
+            start_page = request_data.start_page
+            end_page = request_data.end_page
             start_date = request_data.start_date
             end_date = request_data.end_date
             start_time = request_data.start_time
@@ -132,7 +134,7 @@ class Analyzer:
                         elif return_type == 'json_app':
                             # Adding dataframe, pdf bytes, ocr response to the result for generating cumulative report
                             log.info("'json_app' return type detected. Entering send_bsa_json_app( )")
-                            result_app = send_bsa_json_app(doc_bytes, start_time, non_true_txn_keywords, req_id, start_date, end_date, app_id)
+                            result_app = send_bsa_json_app(doc_bytes, start_time, non_true_txn_keywords, start_page, end_page, req_id, start_date, end_date, app_id)
                             result['data'] = result_app['sanitized_bsa_json']
                             result['df'] = result_app['df']
                             result['result_ocr'] = result_app['result_ocr']
@@ -143,6 +145,10 @@ class Analyzer:
                 except PasswordError:
                     FLAG = False
                     error_message = 'The PDF is password protected. Please upload a non-password protected PDF.'
+
+                except ValueError as e:
+                    FLAG = False
+                    error_message = str(e)
 
                 except HttpResponseError: #imported from azure
                     FLAG = False
