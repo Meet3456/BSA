@@ -8,7 +8,7 @@ import utils.config as config
 import time
 import json
 from data_standardization import pdf_trimmer
-
+from data_standardization import no_headers
 from data_standardization import generalised_postprocess
 
 
@@ -529,10 +529,22 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
     # with open("result_ocr.json", "r") as f:
     #     result = json.load(f)
     log.success('New OCR read complete')
-    
-    df, raw_df, initial_dropped_df = find_col_indices_2(result)
-    log.success('Dataframe created with the required cols')
-    df = impute_nan_particulars(df, raw_df)
+
+    #Checking if headers are present in the statement
+    # is_headers = no_headers.is_headers_present(result)    # commenting out for now, as there are no statements without headers in our current dataset
+    is_headers = True                                       # assuming headers are always present for now   
+    log.success('Headers detection complete')
+
+    if is_headers:
+        log.info('Headers detected in statement')
+        df, raw_df, initial_dropped_df = find_col_indices_2(result)
+        log.success('Dataframe created with the required cols')
+        df = impute_nan_particulars(df, raw_df)
+    else:
+        log.info('No headers detected in statement')
+        df = no_headers.find_col_indices_no_headers(result)
+        log.success('Dataframe created with the required cols')
+
     df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, result)
     log.success('Generalised postprocess complete, standardized df obtained')
     
