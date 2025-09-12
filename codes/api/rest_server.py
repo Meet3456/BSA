@@ -24,29 +24,6 @@ from output_generators.excel import excel_main_func_cumulative
 from pymongo import MongoClient
 from pymongo.errors import ConnectionFailure
 
-def connect_mongo():
-    try:
-        uri = "mongodb://35.200.139.238:27017/"
-        client = MongoClient(
-            uri,
-            username= "arya",
-            password="admin@arya",
-            authSource="admin",
-            serverSelectionTimeoutMS=10000
-        )
-        client.admin.command('ping')
-        MONGO_CLIENT = client
-        return client
-    except ConnectionFailure as e:
-        logger.error(f"MongoDB connection error: {e}")
-        sys.exit(1)
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        print(e)
-        logger.error("MongoDB ping error")
-        sys.exit(1)
-
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
 
@@ -93,40 +70,6 @@ app.add_middleware(
 MAX_FILE_SIZE_MB = 200  # Limit per PDF to 50MB
 MAX_PDF_COUNT = 30      # Maximum number of PDFs user can upload
 executor = ThreadPoolExecutor(max_workers=8)  # Optimized for performance
-
-callback_wh_url = "http://localhost:8080/api/v1/receive-excel"
-
-def run_excel_and_notify(start_time, callback_wh_url, req_id, df_list, non_true_txn_keywords, result_ocr):
-    log = logger.bind(req_id=req_id)
-    try:
-        log.info("Running Excel generation for this request ID")
-        result_cumulative_excel = excel_main_func_cumulative(
-            df_list=df_list,
-            non_true_txn_keywords=non_true_txn_keywords,
-            result=result_ocr,
-            start_time = start_time,
-            req_id=f"{req_id}_excel"
-        )
-        message = {
-            "req_id": req_id,
-            "type": "excel",
-            "base64": result_cumulative_excel 
-            }
-        log.success("Excel generation completed for this request ID")
-    except Exception as e:
-        message = {
-            "req_id": req_id,
-            "type": "excel",
-            "base64": ""
-        }
-
-    try:
-        # Plain synchronous HTTP call in background thread
-        requests.post(callback_wh_url, json=message)
-        log.success(f"Webhook sent for request ID: {req_id}")
-    except Exception as e:
-        traceback.print_exc()
-        print(f"Failed to send Excel result to {callback_wh_url}: {e}")
 
 def decode_bytes_in_obj(obj):
     """
@@ -206,25 +149,9 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     log.info("Detected json bank statement")
                     all_pdfs_base64.append(pdf_base64)
                     continue
-                # pdf_bytes = base64.b64decode(pdf_base64)
-                # if len(pdf_bytes) > MAX_FILE_SIZE_MB * 1024 * 1024:
-                #     raise HTTPException(status_code=413, detail=f"PDF {i+1} exceeds max size of {MAX_FILE_SIZE_MB}MB")
-                
-                # os.makedirs(f"tmp_{request_id}", exist_ok=True)
-                # pdf_path = f"tmp_{request_id}/pdf_{i}.pdf"
-                # with open(pdf_path, "wb") as pdf_file:
-                #     pdf_file.write(pdf_bytes)
-                
-                # # Validate PDF integrity only after writing the file
-                # PdfReader(pdf_path)
-                
-                # # Add to lists only after successful validation
-                # pdf_paths.append(pdf_path)
+
                 all_pdfs_base64.append(pdf_base64)
                 log.info(f"PDF {i+1} saved and validated")
-            # except base64.binascii.Error:
-            #     print(f"Invalid base64 encoding for PDF {i+1}")
-            #     raise HTTPException(status_code=400, detail=f"Invalid base64 encoding for PDF {i+1}")
             except Exception as pdf_error:
                 print(f"Skipping invalid PDF {i+1}: {str(pdf_error)}")
                 continue
@@ -258,7 +185,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         
         # Build final response in the specified format
         df_list = []
-        result_ocr_list = []
+        # result_ocr_list = []
         final_results = []
         basic_info_list = []
         for idx, result in enumerate(results):
@@ -272,7 +199,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     "error_message": r.get("error_message", "")
                 }
                 df = r.get("df", pd.DataFrame())
-                result_ocr = r.get("result_ocr", "")
+                # result_ocr = r.get("result_ocr", "")
                 basic_info = item["result"]["data"].get("Basic Information", "")
                 
             elif isinstance(result, bytes):
@@ -283,41 +210,35 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             else:
                 item["result"] = {"data": "", "success": False, "error_message": "Unknown result type"}
             df_list.append(df)
-            if result_ocr:
-                result_ocr_list.append(result_ocr)
+            # if result_ocr:
+            #     result_ocr_list.append(result_ocr)
             if basic_info:
                 basic_info_list.append(basic_info)
             final_results.append(item)
         
         log.success('All PDFs processed successfully')
 
-        if len(all_pdfs_base64) > 1:
-            log.info("Processing for cumulative report")
-            item_cumulative = {"req_id": f"{request_id}_{i+1}"}
-            try:
-                result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, basic_info_list[0], request_id, app_id)
-                item_cumulative["result"] = {
-                        "data": result_cumulative,
-                        "success": True,
-                        "error_message": "" 
-                    }
-                
-                log.success("Cumulative report generated successfully")
-            except Exception as e:
-                print(f"Error in cumulative processing: {e}")
-                traceback.print_exc()
-                item_cumulative["result"] = {
-                    "data": "",
-                    "success": False,
-                    "error_message": "Error while generating cumulative report"
+        # if len(all_pdfs_base64) > 1:
+        log.info("Processing for cumulative report")
+        item_cumulative = {"req_id": f"{request_id}_{i+1}"}
+        try:
+            result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, basic_info_list[0], request_id, app_id)
+            item_cumulative["result"] = {
+                    "data": result_cumulative,
+                    "success": True,
+                    "error_message": "" 
                 }
-            final_results.append(item_cumulative)
-        
-        if app_id:
-            try:
-                background_tasks.add_task(run_excel_and_notify, start_time, callback_wh_url, request_id, df_list, request_data.non_true_txn_keywords, result_ocr_list[0])
-            except Exception as e:
-                log.error(f"Error while sending for excel report")
+            
+            log.success("Cumulative report generated successfully")
+        except Exception as e:
+            print(f"Error in cumulative processing: {e}")
+            traceback.print_exc()
+            item_cumulative["result"] = {
+                "data": "",
+                "success": False,
+                "error_message": "Error while generating cumulative report"
+            }
+        final_results.append(item_cumulative)
 
         success_flags = [result_['result']['success'] for result_ in final_results]
         final_success_flag = all(success_flags)
@@ -325,17 +246,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         final_error_message = ''.join(error_messages)
 
         if ref_id:
-            try:
-                client = connect_mongo()
-                bsa_uk_db = client["bsa_uk_db"]
-                # collection = bsa_uk_db[ref_id]
-                collection = bsa_uk_db['clients']
-                collection.insert_one({"req_id": request_id, "ref_id": ref_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
-                log.success("Response stored in database successfully")
-            except Exception as e:
-                log.error("Error in storing response in database")
-                traceback.print_exc()
-
             try:
                 client = MongoClient("mongodb://localhost:27017/")
                 db = client["bankStatement"]

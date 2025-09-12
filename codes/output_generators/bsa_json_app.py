@@ -608,117 +608,117 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, start_page=
         bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result_ocr)
     log.success('Basic Information extraction using openai complete')
 
-    # Non True Transactions Generation
-    df_non_true_txns = nontrue1.get_non_true_transactions(df, non_true_txn_keywords)
-    log.success('Non True Transactions DF generation complete')
-    bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
-    log.success('Non True Transactions JSON conversion complete')
+    # # Non True Transactions Generation
+    # df_non_true_txns = nontrue1.get_non_true_transactions(df, non_true_txn_keywords)
+    # log.success('Non True Transactions DF generation complete')
+    # bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
+    # log.success('Non True Transactions JSON conversion complete')
 
-    # MCA Transactions
-    df_mca_txns = mca.get_mca_transactions(df, MCA_LIST)
-    bsa_json["MCA Transactions"] = {
-        "companies_list": extract_matched_mca_companies(df_mca_txns),
-        "monthly_summary": monthly_mca_balances_json(df_mca_txns)
-    }
-    log.success('MCA Transactions JSON conversion complete')
+    # # MCA Transactions
+    # df_mca_txns = mca.get_mca_transactions(df, MCA_LIST)
+    # bsa_json["MCA Transactions"] = {
+    #     "companies_list": extract_matched_mca_companies(df_mca_txns),
+    #     "monthly_summary": monthly_mca_balances_json(df_mca_txns)
+    # }
+    # log.success('MCA Transactions JSON conversion complete')
 
     # AI Summary
-    ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"],
-                                                    bsa_json["Basic Information"]["Statement End"])
-    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
-    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
-    bsa_json["AI Summary"] = summary_text
-    log.success('AI summary generation complete')
+    # ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"],
+    #                                                 bsa_json["Basic Information"]["Statement End"])
+    # summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
+    # summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
+    # bsa_json["AI Summary"] = summary_text
+    # log.success('AI summary generation complete')
 
-    # Account Summary
-    account_summary = account_summary_json(df, df_non_true_txns)
-    bsa_json["Account Summary"] = account_summary
-    log.success('Account Summary generation complete')
+    # # Account Summary
+    # account_summary = account_summary_json(df, df_non_true_txns)
+    # bsa_json["Account Summary"] = account_summary
+    # log.success('Account Summary generation complete')
 
-    # Transactions
-    transactions = all_transactions_json_analysis(df)
-    bsa_json["Transactions"] = transactions
-    log.success('All Transactions generation complete')
+    # # Transactions
+    # transactions = all_transactions_json_analysis(df)
+    # bsa_json["Transactions"] = transactions
+    # log.success('All Transactions generation complete')
 
-    for key, value in account_summary.items():
-        if type(value) == np.float64:
-            account_summary[key] = float(value)
-        elif type(value) == np.int64:
-            account_summary[key] = int(value)
-        else:
-            pass
+    # for key, value in account_summary.items():
+    #     if type(value) == np.float64:
+    #         account_summary[key] = float(value)
+    #     elif type(value) == np.int64:
+    #         account_summary[key] = int(value)
+    #     else:
+    #         pass
 
-    if app_id:
-        payload1 = {
-            "app_id": app_id,
-            "req_id": req_id,
-            "ai_summary": summary_text,
-            "account_summary": account_summary,
-            "transactions": transactions
-        }
-        producer.send("test", payload1)
+    # if app_id:
+    #     payload1 = {
+    #         "app_id": app_id,
+    #         "req_id": req_id,
+    #         "ai_summary": summary_text,
+    #         "account_summary": account_summary,
+    #         "transactions": transactions
+    #     }
+    #     producer.send("test", payload1)
 
     # Transaction Summary
-    bsa_json["Transaction Summary"] = transaction_summary_json(df)
-    log.success('Transaction Summary generation complete')
+    # bsa_json["Transaction Summary"] = transaction_summary_json(df)
+    # log.success('Transaction Summary generation complete')
 
-    # Balance Trends
-    bsa_json["Balance Trends"] = balance_trends_json(df)
-    log.success('Balance Trends generation complete')
+    # # Balance Trends
+    # bsa_json["Balance Trends"] = balance_trends_json(df)
+    # log.success('Balance Trends generation complete')
 
-    # Daily Balances
-    bsa_json["Daily balances"] = daily_balances_json(df)
-    log.success('Daily Balances generation complete')
+    # # Daily Balances
+    # bsa_json["Daily balances"] = daily_balances_json(df)
+    # log.success('Daily Balances generation complete')
 
-    # Monthly Top 5 Transactions
-    bsa_json['Monthly Top5 Transactions'] = monthly_top5_json(df)
-    log.success('Monthly Top 5 generation complete')
+    # # Monthly Top 5 Transactions
+    # bsa_json['Monthly Top5 Transactions'] = monthly_top5_json(df)
+    # log.success('Monthly Top 5 generation complete')
 
     # Inflow, Outflow, Recurring Debits, Recurring Credits
-    recurring_inflow, recurring_outflow = metrics_recurring_inflow_outflow_v2.metrics_inflow_outflow_recurring_parent_func(
-        df, start_time)
-    bsa_json["Inflow Transactions"] = inflow_json_analysis(recurring_inflow)
-    log.success('Inflow generation complete')
-    bsa_json["Outflow Transactions"] = outflow_json_analysis(recurring_outflow)
-    log.success('Outflow generation complete')
-    bsa_json["Recurring Credits"] = recurring_credits_json(recurring_inflow)
-    log.success('Recurring Credits generation complete')
-    bsa_json["Recurring Debits"] = recurring_debits_json(recurring_outflow)
-    log.success('Recurring Debits generation complete')
+    # recurring_inflow, recurring_outflow = metrics_recurring_inflow_outflow_v2.metrics_inflow_outflow_recurring_parent_func(
+    #     df, start_time)
+    # bsa_json["Inflow Transactions"] = inflow_json_analysis(recurring_inflow)
+    # log.success('Inflow generation complete')
+    # bsa_json["Outflow Transactions"] = outflow_json_analysis(recurring_outflow)
+    # log.success('Outflow generation complete')
+    # bsa_json["Recurring Credits"] = recurring_credits_json(recurring_inflow)
+    # log.success('Recurring Credits generation complete')
+    # bsa_json["Recurring Debits"] = recurring_debits_json(recurring_outflow)
+    # log.success('Recurring Debits generation complete')
 
     # Fraud Analysis
-    bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
-    log.success('Fraud Analysis generation complete')
+    # bsa_json["Fraud Analysis"] = fraud_json_analysis(df)
+    # log.success('Fraud Analysis generation complete')
 
-    bsa_json["Returned Transactions"] = get_returned_transactions(df)
-    log.success('Returned Transactions generation complete')
-    bsa_json["Transfer Transaction"] = get_transfer_transactions(df)
-    log.success('Transfer transactions generation complete')
+    # bsa_json["Returned Transactions"] = get_returned_transactions(df)
+    # log.success('Returned Transactions generation complete')
+    # bsa_json["Transfer Transaction"] = get_transfer_transactions(df)
+    # log.success('Transfer transactions generation complete')
 
-    if app_id:
-        # Graphs
-        bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
-        log.success('Balance Forecast Graph generation complete')
-        bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
-        log.success('Balance Trends Graph generation complete')
-        bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
-        log.success('Transaction Summary Graph generation complete')
-        log.success('Graphs generation complete')
+    # if app_id:
+    #     # Graphs
+    #     bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
+    #     log.success('Balance Forecast Graph generation complete')
+    #     bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
+    #     log.success('Balance Trends Graph generation complete')
+    #     bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
+    #     log.success('Transaction Summary Graph generation complete')
+    #     log.success('Graphs generation complete')
 
     # Sanitized JSON
     sanitized_bsa_json = sanitize_for_json(bsa_json)
     log.success('Sanitized JSON generation complete')
 
-    if app_id:
-        payload_2 = {
-            "app_id": app_id,
-            "req_id": req_id,
-            "bsa_json": sanitized_bsa_json,
-            "message": "JSON generation completed"
-        }
-        producer.send("test", payload_2)
+    # if app_id:
+    #     payload_2 = {
+    #         "app_id": app_id,
+    #         "req_id": req_id,
+    #         "bsa_json": sanitized_bsa_json,
+    #         "message": "JSON generation completed"
+    #     }
+    #     producer.send("test", payload_2)
 
-    return {"sanitized_bsa_json": sanitized_bsa_json, "df": df, "result_ocr": result_ocr}
+    return {"sanitized_bsa_json": sanitized_bsa_json, "df": df}
 
 
 def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, basic_info, req_id="", app_id=""):
@@ -772,11 +772,11 @@ def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, bas
         "monthly_summary": monthly_mca_balances_json(df_mca_txns)
     }
 
-    if app_id:
+    # if app_id:
         # Graph info
-        bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
-        bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
-        bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
+    bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
+    bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
+    bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
 
     sanitized_bsa_json = sanitize_for_json(bsa_json)
     log.success('Cumulative Report generation complete')
@@ -874,11 +874,11 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json, cumulative_lates
             "monthly_summary": monthly_mca_balances_json(df_mca_txns)
         }
 
-        if app_id:
+        # if app_id:
             # Graph info
-            bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
-            bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
-            bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
+        bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
+        bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
+        bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
 
         sanitized_bsa_json = sanitize_for_json(bsa_json)
         log.success('Cumulative Report generation complete')

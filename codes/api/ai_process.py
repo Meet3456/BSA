@@ -137,7 +137,7 @@ class Analyzer:
                             result_app = send_bsa_json_app(doc_bytes, start_time, non_true_txn_keywords, start_page, end_page, req_id, start_date, end_date, app_id)
                             result['data'] = result_app['sanitized_bsa_json']
                             result['df'] = result_app['df']
-                            result['result_ocr'] = result_app['result_ocr']
+                            # result['result_ocr'] = result_app['result_ocr']
                         else:
                             FLAG = False
                             error_message = 'Invalid report type. Allowed values are pdf or json or excel'
