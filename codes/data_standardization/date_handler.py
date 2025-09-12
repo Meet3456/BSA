@@ -197,10 +197,13 @@ def date_handler_main(df, result):
         start_date = None
     if start_date is None:
         start_date = bse_openai.find_start_date_manually(df.date)
+    # print("Start date identified as:", start_date)
 
     year_in_date_flag = check_if_year_in_date(df.date)
+    # print("Year in date flag identified as:", year_in_date_flag)
 
     is_day_first = find_date_format(df, start_date, year_in_date_flag)
+    # print("Date format identified as (is_day_first):", is_day_first)
 
     df.date = df.date.apply(lambda x: parse_dates_with_format(x, is_day_first, start_date, year_in_date_flag))
 

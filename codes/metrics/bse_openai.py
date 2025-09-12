@@ -3,6 +3,7 @@ import pandas as pd
 import re
 from dateparser import parse
 from datetime import datetime
+from dateutil.relativedelta import relativedelta
 from loguru import logger
 
 import utils.config as config
@@ -46,8 +47,9 @@ def extract_statement_period(result, table_no):
     check2 = re.compile(r"\d+(\.| |-|/|,)[a-z]+(\.| |-|/|,)\d+ (to|and|-|:| |\| to date :) \d+(\.| |-|/|,)[a-z]+(\.| |-|/|,)\d+", re.I,)
     check3 = re.compile(r"[a-z]+(\.| |-|/|,)\d+(\.| |-|/|,| )+\d+ (to|and|-|:| ) [a-z]+(\.| |-|/|,)\d+(\.| |-|/|,| )+\d+", re.I,)
     check4 = re.compile(r"\d{1,2} [a-zA-Z]{3,9} ?- ?\d{1,2} [a-zA-Z]{3,9} \d{4}", re.I)
+    check5 = re.compile(r"\d{1,2}-[A-Z]{3}-\d{2}\s*(to|and|-|:|To:)\s*\d{1,2}-[A-Z]{3}-\d{2}", re.I)
 
-    all_checks = [check0, check1, check2, check3, check4]
+    all_checks = [check0, check1, check2, check3, check4, check5]
     for check in all_checks:
         found = check.search(result_before_table)
         if found is None:
@@ -104,6 +106,10 @@ def find_start_date_manually(series):
         end_date = series.loc[last_valid_idx]
         start_date = date_handler.parse_dates(start_date)
         end_date = date_handler.parse_dates(end_date)
+
+        start_date = start_date - relativedelta(days=1) #necessary for statements without year in date
+        end_date = end_date - relativedelta(days=1) #necessary for statements without year in date
+
 
         return start_date if start_date < end_date else end_date
     except:
