@@ -1,6 +1,7 @@
 import pandas as pd
 import re
 from rapidfuzz import fuzz
+from utils.config_keywords import default_company_keywords
 
 # Company suffix words to ignore during matching
 COMPANY_STOPWORDS = {
@@ -87,35 +88,65 @@ def expand_keywords_with_tokens(keywords, min_len=3):
     return expanded
 
 def get_non_true_transactions(df, company_keywords, credit_only=True):
-    """Main function: Find company matches in credit transactions"""
-    # Copy relevant columns
-    result_df = df[["date", "particulars", "debit", "credit", "balance"]].copy()
-    
-    # Expand keyword list
-    all_keywords = expand_keywords_with_tokens(company_keywords)
-    
-    # Initialize result columns
-    result_df["matched_company"] = None
-    result_df["similarity_score"] = None
-    result_df["is_matched"] = False
+    try:
+        """Main function: Find company matches in credit transactions"""
+        # Copy relevant columns
+        result_df = df[["date", "particulars", "debit", "credit", "balance"]].copy()
+        
+        # Expand keyword list
+        all_keywords = expand_keywords_with_tokens(company_keywords)
 
-    if not company_keywords:
+        # Normalize default company keywords
+        default_companies = []
+        if default_company_keywords:
+            default_companies = [comp.strip().lower() for comp in default_company_keywords if comp.strip()]
+        
+        # Initialize result columns
+        result_df["matched_company"] = None
+        result_df["similarity_score"] = None
+        result_df["is_matched"] = False
+
+        if not company_keywords and not default_company_keywords:
+            return result_df
+
+        # Determine which rows to process
+        if credit_only:
+            rows_to_process = result_df["credit"].notna()
+        else:
+            rows_to_process = pd.Series([True] * len(result_df), index=result_df.index)
+        
+        if rows_to_process.any():
+            # Find matches for each credit transaction
+            for idx in result_df[rows_to_process].index:
+                particulars = result_df.at[idx, "particulars"]
+                particulars_clean = particulars.lower() if particulars else ""
+
+                # First, check against default companies using substring match
+                default_match = None
+                for default_company in default_companies:
+                    if default_company in particulars_clean:
+                        default_match = default_company
+                        break
+
+                if default_match:
+                    # Exact match found in default companies
+                    result_df.at[idx, "matched_company"] = default_match
+                    result_df.at[idx, "similarity_score"] = 100
+                    result_df.at[idx, "is_matched"] = True
+                    continue  # Skip fuzzy matching if default match found
+
+                # No default match, proceed with fuzzy matching
+                if all_keywords:
+                    company, score = find_best_match(particulars, all_keywords)
+                    result_df.at[idx, "matched_company"] = company
+                    result_df.at[idx, "similarity_score"] = score
+                    result_df.at[idx, "is_matched"] = company is not None
+        
         return result_df
-
-    # Determine which rows to process
-    if credit_only:
-        rows_to_process = result_df["credit"].notna()
-    else:
-        rows_to_process = pd.Series([True] * len(result_df), index=result_df.index)
-    
-    if rows_to_process.any():
-        # Find matches for each credit transaction
-        for idx in result_df[rows_to_process].index:
-            particulars = result_df.at[idx, "particulars"]
-            company, score = find_best_match(particulars, all_keywords)
-            
-            result_df.at[idx, "matched_company"] = company
-            result_df.at[idx, "similarity_score"] = score
-            result_df.at[idx, "is_matched"] = company is not None
-    
-    return result_df
+    except Exception as e:
+        print(f"Error in get_non_true_transactions: {e}")
+        result_df = df[["date", "particulars", "debit", "credit", "balance"]].copy()
+        result_df["matched_company"] = None
+        result_df["similarity_score"] = None
+        result_df["is_matched"] = False
+        return result_df
