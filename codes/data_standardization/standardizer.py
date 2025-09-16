@@ -367,7 +367,7 @@ def find_col_indices_2(result):
             #Strictly skipping page 1 because it is either appended twice or appended for calculating basic information only
             continue
         # print('Table no.: ', table_no)
-        if table_no in [1, 2, 3, 4] and len(temp_col_indices) > 3:
+        if table_no in [1, 2, 3, 4, 5, 6] and len(temp_col_indices) > 3:
             firstpage_col_indices = temp_col_indices.copy()
             firstpage_col_coords = temp_col_coords.copy()
             # print('firstpage_col_indices: ', firstpage_col_indices)
