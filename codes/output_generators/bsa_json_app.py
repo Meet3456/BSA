@@ -608,6 +608,16 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, start_page=
         bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result_ocr)
     log.success('Basic Information extraction using openai complete')
 
+    overdraft_limit = {}
+    try:
+        overdraft_limit["Statement Start"] = bsa_json["Basic Information"]['Statement Start']
+        overdraft_limit["Statement End"] = bsa_json["Basic Information"]['Statement End']
+        overdraft_limit["Overdraft Limit"] = bsa_json["Basic Information"]['Overdraft Limit']
+    except Exception as e:
+        overdraft_limit = {}
+
+    bsa_json["Overdraft Limit"] = overdraft_limit
+
     # # Non True Transactions Generation
     # df_non_true_txns = nontrue1.get_non_true_transactions(df, non_true_txn_keywords)
     # log.success('Non True Transactions DF generation complete')
@@ -721,7 +731,7 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, start_page=
     return {"sanitized_bsa_json": sanitized_bsa_json, "df": df}
 
 
-def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, basic_info, req_id="", app_id=""):
+def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, basic_info, overdraft_limit_list, req_id="", app_id=""):
     # Function for generating cumulative report from all individual reports
 
     log = logger.bind(req_id=req_id)
@@ -740,6 +750,7 @@ def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, bas
 
     # Table info
     bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(df, basic_info)
+    bsa_json["Overdraft Limits"] = overdraft_limit_list
 
     ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"],
                                                     bsa_json["Basic Information"]["Statement End"])
@@ -793,9 +804,9 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json, cumulative_lates
         df_prev = pd.DataFrame(transaction_prev)
         df_latest = pd.DataFrame(transaction_latest)
 
-        print("df_prev:", df_prev.head(10))
-        print("=" * 100)
-        print("df_latest:", df_latest.head(10))
+        # print("df_prev:", df_prev.head(10))
+        # print("=" * 100)
+        # print("df_latest:", df_latest.head(10))
         df_list = [df_prev, df_latest]
         # log = logger.bind(req_id=req_id)
         df = pd.concat(df_list, ignore_index=True)
@@ -842,6 +853,12 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json, cumulative_lates
 
         # Table info
         bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(df, basic_info)
+
+        overdraft_limit_prev = cumulative_prev_json['result']['data'].get("Overdraft Limits", [])
+        overdraft_limit_latest = cumulative_latest_json['result']['data'].get("Overdraft Limits", [])
+        overdraft_limit_list = overdraft_limit_prev + overdraft_limit_latest
+
+        bsa_json["Overdraft Limits"] = overdraft_limit_list
 
         ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"],
                                                         bsa_json["Basic Information"]["Statement End"])

@@ -188,6 +188,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         # result_ocr_list = []
         final_results = []
         basic_info_list = []
+        overdraft_limit_list = []
         for idx, result in enumerate(results):
             item = {"req_id": internal_ids[idx]}
             if isinstance(result, dict):
@@ -201,6 +202,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 df = r.get("df", pd.DataFrame())
                 # result_ocr = r.get("result_ocr", "")
                 basic_info = item["result"]["data"].get("Basic Information", "")
+                overdraft_limit = item["result"]["data"].get("Overdraft Limit", {})
                 
             elif isinstance(result, bytes):
                 item["result"] = {"data": "", "success": False, "error_message": result.decode("utf-8", errors="ignore")}
@@ -214,6 +216,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             #     result_ocr_list.append(result_ocr)
             if basic_info:
                 basic_info_list.append(basic_info)
+            overdraft_limit_list.append(overdraft_limit)
             final_results.append(item)
         
         log.success('All PDFs processed successfully')
@@ -222,7 +225,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         log.info("Processing for cumulative report")
         item_cumulative = {"req_id": f"{request_id}_{i+1}"}
         try:
-            result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, basic_info_list[0], request_id, app_id)
+            result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, basic_info_list[0], overdraft_limit_list, request_id, app_id)
             item_cumulative["result"] = {
                     "data": result_cumulative,
                     "success": True,
