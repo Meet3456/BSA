@@ -751,6 +751,7 @@ def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, bas
     # Table info
     bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(df, basic_info)
     bsa_json["Overdraft Limits"] = overdraft_limit_list
+    print('overdraft_limit_list: ', overdraft_limit_list)
 
     ai_summary_string = ai_summary.get_gpt_response(df, bsa_json["Basic Information"]["Statement Start"],
                                                     bsa_json["Basic Information"]["Statement End"])
@@ -857,6 +858,7 @@ def send_bsa_json_app_cumulative_combined(cumulative_prev_json, cumulative_lates
         overdraft_limit_prev = cumulative_prev_json['result']['data'].get("Overdraft Limits", [])
         overdraft_limit_latest = cumulative_latest_json['result']['data'].get("Overdraft Limits", [])
         overdraft_limit_list = overdraft_limit_prev + overdraft_limit_latest
+        print("overdraft_limit_list: ", overdraft_limit_list)
 
         bsa_json["Overdraft Limits"] = overdraft_limit_list
 
