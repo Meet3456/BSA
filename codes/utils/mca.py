@@ -25,7 +25,7 @@ def calculate_similarity(text1, text2):
     # Weighted average: ratio gets highest weight
     return (token_score * 0.3) + (partial_score * 0.3) + (ratio_score * 0.4)
 
-def find_best_match(search_text, company_list, min_threshold=60):
+def find_best_match(search_text, company_list, min_threshold=75):
     """Find the best matching company name above the threshold"""
     cleaned_search = clean_text(search_text)
     if not cleaned_search:

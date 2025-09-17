@@ -157,6 +157,14 @@ def find_date_format(df, start_date, year_in_date_flag):
     except:
         return True
     
+def fix_date(x):
+    #Fixes dates with spaces in between years, e.g., '12 03 202 5' -> '12 03 2025'
+    try:
+        x = x.strip()
+        x = re.sub(r'(\d{3})\s+(\d{1})', r'\1\2', x)
+        return x
+    except:
+        return x
 
 def parse_dates_with_format(x, is_day_first=True, start_date=None, year_in_date_flag=True):
     #Parses dates of all formats of order D-M-Y into datetime format (YYYY-MM-DD) and returns it.
@@ -165,6 +173,9 @@ def parse_dates_with_format(x, is_day_first=True, start_date=None, year_in_date_
     #tries to check if date is without year
     if year_in_date_flag == False:
         return parse_dates_without_year(x, start_date)
+    
+    # normalize spaces inside years (e.g., '202 5' -> '2025')
+    x = fix_date(x)
     
     try:
         if '-' in x and not any(c.isalpha() for c in x):
