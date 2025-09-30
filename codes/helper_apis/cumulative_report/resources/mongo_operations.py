@@ -20,7 +20,7 @@ def fetch_document(ref_id):
             log.error(f"No document found with ref_id: {ref_id}")
             raise HTTPException(status_code=404, detail=f"No document found with ref_id: {ref_id}")
 
-        non_true_transactions = document.get("combined_transactions", {}).get("result", {}).get("data", {}).get("Non True Transactions", {})
+        non_true_transactions = document.get("combined_transactions", {}).get("result", {}).get("data", {}).get("Non True Transactions", [])
         log.success(f"Document fetched from db for for ref_id={ref_id}")
         return non_true_transactions
     except Exception as e:
@@ -33,11 +33,22 @@ def find_multiple_accounts(ref_id, non_true_transactions):
     log = logger.bind(req_id=ref_id)
     accounts = defaultdict(dict)
 
-    for key,value in non_true_transactions.items():
+    # for key,value in non_true_transactions.items():
+    #     # key would be month_year: "sep 2024"
+    #     # value would be {"Transactions":[],"basic_info":{}} also a dict:
+    #     acc_number = value.get("basic_info", {}).get("Account Number", "")
+    #     accounts[acc_number][key] = value
+
+    for transaction in non_true_transactions:
+        
         # key would be month_year: "sep 2024"
         # value would be {"Transactions":[],"basic_info":{}} also a dict:
-        acc_number = value.get("basic_info", {}).get("Account Number", "")
+        # acc_number = value.get("basic_info", {}).get("Account Number", "")
+        acc_number = next(iter(transaction.values()))["basic_info"]["Account Number"]
+        key, value = next(iter(transaction.items()))
         accounts[acc_number][key] = value
+
+    # print(f"accounts: {accounts}")
 
     # so accounts will look like:
     '''
@@ -90,6 +101,7 @@ def mongo_operations(ref_id:str, acc_number:str ,result_:dict) -> None:
             raise HTTPException(status_code=404, detail=f"No document found with ref_id: {ref_id}")
 
         username = username_document.get("username")
+        account_holder = result_.get("data", {}).get("Basic Information", {}).get("Account Holder's Name", "")
 
         # query = {"ref_id": ref_id, "reqIds": "cumulative", "account_number": acc_number}
         # update = {"$set": {"file_json": result_}}
@@ -119,6 +131,7 @@ def mongo_operations(ref_id:str, acc_number:str ,result_:dict) -> None:
                 "username": username,
                 "sesId": f"{ref_id}_cumulative",
                 "file_json": result_,
+                "accountHolderName": account_holder
             })
         log.success(f"Inserted new record for ref_id={ref_id}, account={acc_number}")
     except Exception as e:

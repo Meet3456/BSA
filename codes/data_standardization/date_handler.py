@@ -78,8 +78,9 @@ def check_date_format(x):
 def parse_dates_without_year(x, start_date):
     
     try:
+        x = x.replace('.', '/')        
         start_date = datetime.datetime.combine(start_date, datetime.time())
-        return parse(x, settings={'RELATIVE_BASE': start_date, 'PREFER_DATES_FROM': 'future'})
+        return parse(x, settings={'RELATIVE_BASE': start_date, 'PREFER_DATES_FROM': 'future', 'DATE_ORDER': 'DMY'})
     except: #for when there are NaN float values in the date column
         pass
 

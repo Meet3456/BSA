@@ -28,13 +28,13 @@ import utils.config as config
 import utils.nontrue1 as nontrue1
 import utils.mca as mca
 
-producer = KafkaProducer(
-    bootstrap_servers=config.KAFKA_BOOTSTRAP_SERVER,
-    # bootstrap_servers='localhost:9092',
-    # bootstrap_servers='34.147.184.105:9092',
-    max_request_size=10 * 1024 * 1024,
-    value_serializer=lambda v: json.dumps(v).encode('utf-8')
-)
+# producer = KafkaProducer(
+#     bootstrap_servers=config.KAFKA_BOOTSTRAP_SERVER,
+#     # bootstrap_servers='localhost:9092',
+#     # bootstrap_servers='34.147.184.105:9092',
+#     max_request_size=10 * 1024 * 1024,
+#     value_serializer=lambda v: json.dumps(v).encode('utf-8')
+# )
 pd.set_option('display.max_columns', None)
 pd.set_option('display.max_rows', None)
 
@@ -767,11 +767,11 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, start_page=
 
 def get_combined_transactions(final_results):
     # Combines 'Non True Transactions' from all results into a single dictionary.
-    combined_nontrue_transactions_json = {"Non True Transactions": {}}
+    combined_nontrue_transactions_json = {"Non True Transactions": []}
 
     for individual_result in final_results:
         transactions = individual_result.get("result", {}).get("data", {}).get("Non True Transactions", {})
-        combined_nontrue_transactions_json["Non True Transactions"].update(transactions)
+        combined_nontrue_transactions_json["Non True Transactions"].append(transactions)
 
     return combined_nontrue_transactions_json
 

@@ -35,15 +35,16 @@ def update_db_record(ref_id, request_id, log, final_results):
         if document_cumulative:
             # Update existing cumulative report
             log.info(f"Cumulative report found for ref_id: {ref_id}")
-            transactions_prev = document_cumulative.get("combined_transactions", {}).get("result", {}).get("data", {}).get("Non True Transactions", {})
-            transactions_latest = final_results[-1].get("result", {}).get("data", {}).get("Non True Transactions", {})
+            transactions_prev = document_cumulative.get("combined_transactions", {}).get("result", {}).get("data", {}).get("Non True Transactions", [])
+            transactions_latest = final_results[-1].get("result", {}).get("data", {}).get("Non True Transactions", [])
             
-            transactions_combined = {**transactions_prev, **transactions_latest}
-            transactions_combined_sorted = dict(sorted(transactions_combined.items(), key=sort_key))
+            # transactions_combined = {**transactions_prev, **transactions_latest}
+            transactions_combined = transactions_prev + transactions_latest
+            # transactions_combined_sorted = dict(sorted(transactions_combined.items(), key=sort_key))
 
             combined_response = {"req_id":request_id}
             combined_response["result"] = {
-                "data": {"Non True Transactions": transactions_combined_sorted},
+                "data": {"Non True Transactions": transactions_combined},
                 "success": True,
                 "error_message": "" 
             }
@@ -55,10 +56,12 @@ def update_db_record(ref_id, request_id, log, final_results):
             # No cumulative report exists, create a new report
             log.info(f"No cumulative report found for ref_id: {ref_id}, creating a new one")
             combined_response = final_results[-1]
-            non_true_transactions = combined_response.get("result", {}).get("data", {}).get("Non True Transactions", {})
-            account_holder = non_true_transactions[next(iter(non_true_transactions))].get("basic_info", {}).get("Account Holder's Name", "")
-            non_true_transactions_sorted = dict(sorted(non_true_transactions.items(), key=sort_key))
-            combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions_sorted
+            non_true_transactions = combined_response.get("result", {}).get("data", {}).get("Non True Transactions", [])
+            nttxn_account_holder = non_true_transactions[0]
+            account_holder = nttxn_account_holder[next(iter(nttxn_account_holder))].get("basic_info", {}).get("Account Holder's Name", "")
+            # non_true_transactions_sorted = dict(sorted(non_true_transactions.items(), key=sort_key))
+            # combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions_sorted
+            combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions
 
             collection.insert_one({
                         "ref_id": ref_id,

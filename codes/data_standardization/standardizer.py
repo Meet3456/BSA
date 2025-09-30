@@ -163,8 +163,8 @@ def standardize_mini(df, col_indices):
     df_copy = df.copy() #created to extract date column in case date col is not found from indices
     df = df[col_indices.values()]
     df.columns = col_indices.keys()
-    # if 'date' not in df.columns:
-    #     df['date'] = df_copy[find_date_col(df_copy)]
+    if 'date' not in df.columns:
+        df['date'] = df_copy[find_date_col(df_copy)]
     if 'date_merged' in df.columns:
         df = solve_date_merged(df)
     if 'particulars_merged' in df.columns:
@@ -429,7 +429,7 @@ def find_col_indices_2(result):
 
             # print('Final column indices for this table:\n', temp_col_indices)
             try:
-                # temp_col_indices['particulars'] = check_particulars_col(temp_df)
+                temp_col_indices['particulars'] = check_particulars_col(temp_df)
                 raw_df_records.append(temp_df.to_dict('records'))
                 temp_df = standardize_mini(temp_df, temp_col_indices)
                 # display(temp_df)
