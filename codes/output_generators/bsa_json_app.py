@@ -771,7 +771,11 @@ def get_combined_transactions(final_results):
 
     for individual_result in final_results:
         transactions = individual_result.get("result", {}).get("data", {}).get("Non True Transactions", {})
-        combined_nontrue_transactions_json["Non True Transactions"].append(transactions)
+        # print("transactions:", transactions.keys())
+        # append each period separately
+        for period, details in transactions.items():
+            combined_nontrue_transactions_json["Non True Transactions"].append({period: details})
+        # combined_nontrue_transactions_json["Non True Transactions"].append(transactions)
 
     return combined_nontrue_transactions_json
 

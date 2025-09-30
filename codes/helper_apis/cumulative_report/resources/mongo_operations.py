@@ -102,6 +102,7 @@ def mongo_operations(ref_id:str, acc_number:str ,result_:dict) -> None:
 
         username = username_document.get("username")
         account_holder = result_.get("data", {}).get("Basic Information", {}).get("Account Holder's Name", "")
+        result_nested = {"ref_id": ref_id, "req_id": "cumulative", "results": [{"req_id": "cumulative", "result": result_}], "success": result_.get("success", True), "error_message": result_.get("error_message", "")}
 
         # query = {"ref_id": ref_id, "reqIds": "cumulative", "account_number": acc_number}
         # update = {"$set": {"file_json": result_}}
@@ -130,7 +131,7 @@ def mongo_operations(ref_id:str, acc_number:str ,result_:dict) -> None:
                 "account_number": acc_number,
                 "username": username,
                 "sesId": f"{ref_id}_cumulative",
-                "file_json": result_,
+                "file_json": result_nested,
                 "accountHolderName": account_holder
             })
         log.success(f"Inserted new record for ref_id={ref_id}, account={acc_number}")

@@ -83,6 +83,9 @@ def generate_cumulative_report(ref_id, input_json):
     final_df['date'] = pd.to_datetime(final_df['date'], errors='coerce')
     log.success("Conversion of date into datetime completed")
 
+    final_df[["debit", "credit"]] = final_df[["debit", "credit"]].apply(pd.to_numeric, errors="coerce")
+    # print(final_df.head(10))
+
     final_df = final_df.sort_values(by='date', kind='stable').reset_index(drop=True)
     final_df = final_df.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
     log.success("Final sorting and duplicates dropping complete")
