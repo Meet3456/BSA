@@ -3,7 +3,6 @@ from asyncore import loop
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from fastapi.responses import JSONResponse
-from pydash import result
 from pymongo import MongoClient
 from helper_apis.cumulative_report.resources import ai_process
 from typing import Union,Any,Dict
