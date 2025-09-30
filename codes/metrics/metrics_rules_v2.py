@@ -407,9 +407,9 @@ def amount_balance_inconsistency(df):
 def metrics_rules_calculations_violations(df):
     # Define the rules to execute with their corresponding keys
     rules = [
-        ("Irregular Received Salary", lambda: infrequent_salary_transfers(df)),
-        ("Negative EOD Balance", lambda: negative_eod_balance(df)),
-        ("Irregular Interest Charges", lambda: inconsistent_interest_debits(df)),
+        # ("Irregular Received Salary", lambda: infrequent_salary_transfers(df)),
+        # ("Negative EOD Balance", lambda: negative_eod_balance(df)),
+        # ("Irregular Interest Charges", lambda: inconsistent_interest_debits(df)),
         ("Amount Tallying Inconsistency", lambda: amount_balance_inconsistency(df))
     ]
     
@@ -427,7 +427,8 @@ def metrics_rules_calculations_violations(df):
     return metrics_calculation_violations
 
 def metrics_rules_parent_func(df):
-    metrics_unlikely_scenarios = metrics_rules_unlikely_scenarios(df)
+    # metrics_unlikely_scenarios = metrics_rules_unlikely_scenarios(df)
+    metrics_unlikely_scenarios = {}
     metrics_calculation_violations = metrics_rules_calculations_violations(df)
 
     return {**metrics_unlikely_scenarios, **metrics_calculation_violations}

@@ -706,7 +706,7 @@ def generalised_postprocess_main(df, result=None):
     df, drop_dict = drop_deb_cred_rows(df, drop_dict) #drop rows with amt in both dr and cr columns
     df, drop_dict = drop_date_particulars_bal_nan(df, drop_dict) #drops rows with nans in date, particulars or balance
     
-    df = solve_ocr_amt_bal_inconsistency(df)
+    # df = solve_ocr_amt_bal_inconsistency(df)
     
     #Re-ordering dataframe
     df = df[['date', 'particulars', 'debit', 'credit', 'balance', 'og_indices']]

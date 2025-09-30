@@ -1,0 +1,74 @@
+import calendar
+import traceback
+from pymongo import MongoClient
+from fastapi import HTTPException
+
+def sort_key(item):
+    # Sorting key for transactions by 'Month Year' format (e.g., 'Sep 2024').
+    month_year = item[0]             
+    month_str, year_str = month_year.split()
+    year = int(year_str)
+    month = list(calendar.month_abbr).index(month_str)
+    return (year, month)
+
+def update_db_record(ref_id, request_id, log, final_results):
+    # Updates or inserts cumulative transaction data in MongoDB.
+    try:
+        # connecting with mongodb
+        client = MongoClient("mongodb://localhost:27017/")
+        db = client["bankStatement"]
+        collection = db["transactions"]
+        document = collection.find_one({"ref_id": ref_id})
+
+        # Base document validation
+        if not document:
+            log.error(f"No document found with ref_id: {ref_id}")
+            raise HTTPException(status_code=404, detail=f"No document found with ref_id: {ref_id}")
+        
+        # extract username from the found document
+        username = document.get("username")
+
+        # further fetch doccument based in ref_id and req_id having cumulative in req_id eg req_id="cumulative_12345"
+        log.info(f"Fetching cumulative report for ref_id: {ref_id} and reqIds: cumulative")
+        document_cumulative = collection.find_one({"ref_id": ref_id, "reqIds": "cumulative"})
+
+        if document_cumulative:
+            # Update existing cumulative report
+            log.info(f"Cumulative report found for ref_id: {ref_id}")
+            transactions_prev = document_cumulative.get("combined_transactions", {}).get("result", {}).get("data", {}).get("Non True Transactions", {})
+            transactions_latest = final_results[-1].get("result", {}).get("data", {}).get("Non True Transactions", {})
+            
+            transactions_combined = {**transactions_prev, **transactions_latest}
+            transactions_combined_sorted = dict(sorted(transactions_combined.items(), key=sort_key))
+
+            combined_response = {"req_id":request_id}
+            combined_response["result"] = {
+                "data": {"Non True Transactions": transactions_combined_sorted},
+                "success": True,
+                "error_message": "" 
+            }
+
+            # update the document with the cumulative_final_json
+            collection.update_one({"ref_id": ref_id, "reqIds": "cumulative"}, {"$set": {"combined_transactions": combined_response}})
+            log.success("Cumulative report updated successfully")
+        else:
+            # No cumulative report exists, create a new report
+            log.info(f"No cumulative report found for ref_id: {ref_id}, creating a new one")
+            combined_response = final_results[-1]
+            non_true_transactions = combined_response.get("result", {}).get("data", {}).get("Non True Transactions", {})
+            account_holder = non_true_transactions[next(iter(non_true_transactions))].get("basic_info", {}).get("Account Holder's Name", "")
+            non_true_transactions_sorted = dict(sorted(non_true_transactions.items(), key=sort_key))
+            combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions_sorted
+
+            collection.insert_one({
+                        "ref_id": ref_id,
+                        "reqIds": "cumulative",
+                        "combined_transactions": combined_response,
+                        "sesId": f"{ref_id}_cumulative",
+                        "username": username,
+                        "accountHolderName": account_holder,
+                    })
+            log.success("Cumulative report inserted successfully")
+    except Exception as e:
+        log.error(f"Error fetching from MongoDB: {e}")
+        traceback.print_exc()

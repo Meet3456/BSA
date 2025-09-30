@@ -18,11 +18,8 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 import utils.config_logger as config_logger
 from loguru import logger
-from output_generators.bsa_json_app import send_bsa_json_app_cumulative
-from output_generators.bsa_json_app import send_bsa_json_app_cumulative_combined
-from output_generators.excel import excel_main_func_cumulative
-from pymongo import MongoClient
-from pymongo.errors import ConnectionFailure
+from api.mongo_db import update_db_record
+from output_generators.bsa_json_app import get_combined_transactions
 
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
@@ -137,7 +134,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     num_pdfs = len(request_data.docs_base64)
     print(f"Total PDFs received: {num_pdfs}")
     
-    # pdf_paths = []         # To track valid PDF file paths
     all_pdfs_base64 = []   # To track valid base64 strings
     internal_ids = []      # To track the internal request IDs for each PDF
 
@@ -184,11 +180,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         results = await asyncio.gather(*tasks, return_exceptions=True)
         
         # Build final response in the specified format
-        df_list = []
-        # result_ocr_list = []
         final_results = []
-        basic_info_list = []
-        overdraft_limit_list = []
         for idx, result in enumerate(results):
             item = {"req_id": internal_ids[idx]}
             if isinstance(result, dict):
@@ -199,11 +191,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     "success": r.get("success", True),
                     "error_message": r.get("error_message", "")
                 }
-                df = r.get("df", pd.DataFrame())
-                # result_ocr = r.get("result_ocr", "")
-                basic_info = item["result"]["data"].get("Basic Information", "")
-                overdraft_limit = item["result"]["data"].get("Overdraft Limit", {})
-                
             elif isinstance(result, bytes):
                 item["result"] = {"data": "", "success": False, "error_message": result.decode("utf-8", errors="ignore")}
             elif isinstance(result, Exception):
@@ -211,35 +198,26 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 item["result"] = {"data": "", "success": False, "error_message": str(result)}
             else:
                 item["result"] = {"data": "", "success": False, "error_message": "Unknown result type"}
-            df_list.append(df)
-            # if result_ocr:
-            #     result_ocr_list.append(result_ocr)
-            if basic_info:
-                basic_info_list.append(basic_info)
-            overdraft_limit_list.append(overdraft_limit)
             final_results.append(item)
-        
         log.success('All PDFs processed successfully')
 
-        # if len(all_pdfs_base64) > 1:
-        log.info("Processing for cumulative report")
+        log.info("Processing for combined transactions")
         item_cumulative = {"req_id": f"{request_id}_{i+1}"}
         try:
-            result_cumulative = send_bsa_json_app_cumulative(df_list, start_time, request_data.non_true_txn_keywords, basic_info_list[0], overdraft_limit_list, request_id, app_id)
+            result_combined = get_combined_transactions(final_results)
             item_cumulative["result"] = {
-                    "data": result_cumulative,
+                    "data": result_combined,
                     "success": True,
                     "error_message": "" 
                 }
-            
-            log.success("Cumulative report generated successfully")
+            log.success("Combined report generated successfully")
         except Exception as e:
-            print(f"Error in cumulative processing: {e}")
+            log.error(f"Error in combined processing: {e}")
             traceback.print_exc()
             item_cumulative["result"] = {
                 "data": "",
                 "success": False,
-                "error_message": "Error while generating cumulative report"
+                "error_message": "Error while generating combined report"
             }
         final_results.append(item_cumulative)
 
@@ -249,84 +227,12 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         final_error_message = ''.join(error_messages)
 
         if ref_id:
-            try:
-                client = MongoClient("mongodb://localhost:27017/")
-                db = client["bankStatement"]
-                collection = db["applications"]
-
-                # fetching the document with the given ref_id
-                document = collection.find_one({"ref_id": ref_id})
-
-                if not document:
-                    log.error(f"No document found with ref_id: {ref_id}")
-                    raise HTTPException(status_code=404, detail=f"No document found with ref_id: {ref_id}")
-                
-                # extract session_id and username from the found document
-                username = document.get("username")
-                # account_number = document.get("accountNumber")
-                # account_holder = document.get("accountHolderName")
-                account_number = basic_info_list[0].get("Account Number", "")
-                account_holder = basic_info_list[0].get("Account Holder's Name", "")
-
-                # further fetch doccument based in ref_id and req_id having cumulative in req_id eg req_id="cumulative_12345"
-                log.info(f"Fetching cumulative report for ref_id: {ref_id} and reqIds: CUMULATIVE")
-                document_cumulative = collection.find_one({"ref_id": ref_id, "reqIds": "CUMULATIVE"})
-
-                if document_cumulative:
-                    log.info(f"Cumulative report found for ref_id: {ref_id}")
-                    # print(f"document_cumulative: {document_cumulative}")
-                    cumulative_prev_json = document_cumulative.get("file_json")
-                    # print(f"cumulative_prev_json: {cumulative_prev_json}")
-                    cumulative_prev_json = cumulative_prev_json['results'][-1]
-                    # print(f"cumulative_prev_json: {cumulative_prev_json}")
-                    cumulative_latest_json = final_results[-1] 
-                    cumulative_mongo_dict = {"req_id":request_id}
-                    try:
-                        cumulative_final_json = send_bsa_json_app_cumulative_combined(cumulative_prev_json,cumulative_latest_json,start_time,app_id,request_id)
-                        cumulative_mongo_dict["result"] = {
-                        "data": cumulative_final_json,
-                        "success": True,
-                        "error_message": "" 
-                    }
-                    except Exception as e:
-                        print(f"Error in cumulative processing: {e}")
-                        traceback.print_exc()
-                        cumulative_mongo_dict["result"] = {
-                            "data": {},
-                            "success": False,
-                            "error_message": "Error while generating cumulative report"
-                        }
-
-
-                    file_json_dict = {"ref_id": ref_id, "req_id": "cumulative", "results":[cumulative_mongo_dict]}
-
-                    # code to update the document with the cumulative_final_json
-                    collection.update_one({"ref_id": ref_id, "reqIds": "CUMULATIVE"}, {"$set": {"file_json": file_json_dict}})
-                    log.success("Cumulative report updated successfully")
-
-                else:
-                    # if no cumulative report exists, create a new document
-                    log.info(f"No cumulative report found for ref_id: {ref_id}, creating a new one")
-                    cumulative_final_json = final_results[-1]
-                    file_json_dict = {"ref_id": ref_id, "req_id": "cumulative", "results":[cumulative_final_json]}
-                
-                    collection.insert_one({
-                                "ref_id": ref_id,
-                                "reqIds": "CUMULATIVE",
-                                "file_json": file_json_dict,
-                                "sesId": f"{ref_id}_cumulative",
-                                "username": username,
-                                "accountNumber": account_number,
-                                "accountHolderName": account_holder,
-                            })
-                    log.success("Cumulative report inserted successfully")
-
-            except Exception as e:
-                print(f"Error fetching from MongoDB: {e}")
-                traceback.print_exc()
+            if final_results[-1].get("result", {}).get("data", {}).get("Non True Transactions", {}):
+                update_db_record(ref_id, request_id, log, final_results)
+            else:
+                log.info("Did not update db record as Non Non True Transactions is empty")
 
         return JSONResponse(content={"ref_id": ref_id, "req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
-    
     except Exception as e:
         error_details = traceback.format_exc()
         print(f"Unexpected error: {error_details}")

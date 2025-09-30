@@ -417,12 +417,46 @@ def all_transactions_json_analysis(df):
     except Exception as e:
         logger.error(f"Error generating all transactions JSON analysis: {str(e)}")
         return {}
-
-
+    
 def non_true_transactions_json_analysis(df_non_true_txns):
     try:
+        df_non_true_txns = df_non_true_txns[["date", "particulars", "debit", "credit", "balance", "matched_company", "similarity_score", "is_matched"]]
         df_non_true_txns["date"] = df_non_true_txns["date"].dt.strftime("%d %b %Y")
         non_true_transactions_json = df_non_true_txns.to_dict(orient="records")
+
+        # logger.info("Non True Transactions JSON generated successfully")
+        return non_true_transactions_json
+    except Exception as e:
+        logger.error(f"Error generating Non True Transactions JSON analysis: {str(e)}")
+        return {}
+
+
+def non_true_transactions_json_analysis_monthwise(df_non_true_txns, basic_info):
+    try:
+        # Create helper column for grouping by month/year
+        df_non_true_txns["month_and_year"] = (df_non_true_txns.date.dt.month_name().str.slice(stop=3) + " " + df_non_true_txns.date.dt.year.astype(str))
+
+        non_true_transactions_json = {}
+        # Group by month and generate the JSON structure
+        for month_year_str, month_data in df_non_true_txns.groupby("month_and_year", sort=False):
+            output_df = month_data.copy()
+            basic_info_monthwise = basic_info.copy()
+
+            output_df["date"] = output_df["date"].dt.strftime("%d %b %Y")
+
+            basic_info_monthwise["Total Credits"] = round(output_df.credit.sum(), 2)
+            basic_info_monthwise["Total Debits"] = round(output_df.debit.sum(), 2)
+
+            if np.isnan(output_df.debit.iloc[0]):
+                basic_info_monthwise["Opening Balance"] = round(output_df.balance.iloc[0] - output_df.credit.iloc[0], 2)
+            elif np.isnan(output_df.credit.iloc[0]):
+                basic_info_monthwise["Opening Balance"] = round(output_df.balance.iloc[0] + output_df.debit.iloc[0], 2)
+            basic_info_monthwise["Closing Balance"] = output_df.balance.iloc[-1]
+            
+            basic_info_monthwise["Statement Start"] = output_df.date.iloc[0]
+            basic_info_monthwise["Statement End"] = output_df.date.iloc[-1]
+
+            non_true_transactions_json[month_year_str] = {"transactions": output_df.to_dict(orient='records'), "basic_info": basic_info_monthwise} 
 
         # logger.info("Non True Transactions JSON generated successfully")
         return non_true_transactions_json
@@ -597,32 +631,33 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, start_page=
 
     # Basic Information
     if isinstance(source_pdf, dict):
-        extracted_fields = {}
-        extracted_fields["Account Holder's Name"] = source_pdf['report']['items'][0]['accounts'][0]['name']
-        extracted_fields["Account Number"] = source_pdf['report']['items'][0]['accounts'][0]['mask']
-        extracted_fields["Bank Name"] = source_pdf['report']['items'][0]['institution_name']
-        extracted_fields["Statement Start"] = df.date.min().date().strftime(format="%d %b %Y")
-        extracted_fields["Statement End"] = df.date.max().date().strftime(format="%d %b %Y")
-        bsa_json["Basic Information"] = extracted_fields
+        basic_info = {}
+        basic_info["Account Holder's Name"] = source_pdf['report']['items'][0]['accounts'][0]['name']
+        basic_info["Account Number"] = source_pdf['report']['items'][0]['accounts'][0]['mask']
+        basic_info["Bank Name"] = source_pdf['report']['items'][0]['institution_name']
+        basic_info["Statement Start"] = df.date.min().date().strftime(format="%d %b %Y")
+        basic_info["Statement End"] = df.date.max().date().strftime(format="%d %b %Y")
+        # bsa_json["Basic Information"] = basic_info
     else:
-        bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json(df, result_ocr)
+        basic_info = bse_openai.bse_app_extract_all_json(df, result_ocr)
+        # bsa_json["Basic Information"] = basic_info
     log.success('Basic Information extraction using openai complete')
 
-    overdraft_limit = {}
-    try:
-        overdraft_limit["Statement Start"] = bsa_json["Basic Information"]['Statement Start']
-        overdraft_limit["Statement End"] = bsa_json["Basic Information"]['Statement End']
-        overdraft_limit["Overdraft Limit"] = bsa_json["Basic Information"]['Overdraft Limit']
-    except Exception as e:
-        overdraft_limit = {}
+    # overdraft_limit = {}
+    # try:
+    #     overdraft_limit["Statement Start"] = bsa_json["Basic Information"]['Statement Start']
+    #     overdraft_limit["Statement End"] = bsa_json["Basic Information"]['Statement End']
+    #     overdraft_limit["Overdraft Limit"] = bsa_json["Basic Information"]['Overdraft Limit']
+    # except Exception as e:
+    #     overdraft_limit = {}
 
-    bsa_json["Overdraft Limit"] = overdraft_limit
+    # bsa_json["Overdraft Limit"] = overdraft_limit
 
-    # # Non True Transactions Generation
-    # df_non_true_txns = nontrue1.get_non_true_transactions(df, non_true_txn_keywords)
-    # log.success('Non True Transactions DF generation complete')
-    # bsa_json["Non True Transactions"] = non_true_transactions_json_analysis(df_non_true_txns)
-    # log.success('Non True Transactions JSON conversion complete')
+    # Non True Transactions Generation
+    df_non_true_txns = nontrue1.get_non_true_transactions(df, non_true_txn_keywords)
+    log.success('Non True Transactions DF generation complete')
+    bsa_json["Non True Transactions"] = non_true_transactions_json_analysis_monthwise(df_non_true_txns, basic_info)
+    log.success('Non True Transactions JSON conversion complete')
 
     # # MCA Transactions
     # df_mca_txns = mca.get_mca_transactions(df, MCA_LIST)
@@ -728,8 +763,17 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, start_page=
     #     }
     #     producer.send("test", payload_2)
 
-    return {"sanitized_bsa_json": sanitized_bsa_json, "df": df}
+    return {"sanitized_bsa_json": sanitized_bsa_json}
 
+def get_combined_transactions(final_results):
+    # Combines 'Non True Transactions' from all results into a single dictionary.
+    combined_nontrue_transactions_json = {"Non True Transactions": {}}
+
+    for individual_result in final_results:
+        transactions = individual_result.get("result", {}).get("data", {}).get("Non True Transactions", {})
+        combined_nontrue_transactions_json["Non True Transactions"].update(transactions)
+
+    return combined_nontrue_transactions_json
 
 def send_bsa_json_app_cumulative(df_list, start_time, non_true_txn_keywords, basic_info, overdraft_limit_list, req_id="", app_id=""):
     # Function for generating cumulative report from all individual reports
