@@ -16,7 +16,7 @@ import metrics.metrics_recurring_inflow_outflow_v2 as metrics_recurring_inflow_o
 import utils.bsa_json_app_graph as bsa_json_app_graph
 
 #Imports specific to this API (for the function below)
-from output_generators.bsa_json_app import producer
+# from output_generators.bsa_json_app import producer
 from output_generators.bsa_json_app import MCA_LIST
 from output_generators.bsa_json_app import extract_matched_mca_companies
 from output_generators.bsa_json_app import monthly_mca_balances_json
@@ -101,15 +101,15 @@ def create_trimmed_json(request):
         else:
             pass
 
-    if app_id:
-        payload1= {
-            "app_id": app_id,
-            "req_id": req_id,
-            "ai_summary": summary_text,
-            "account_summary": account_summary, 
-            "transactions": transactions
-        }
-        producer.send("test", payload1)
+    # if app_id:
+    #     payload1= {
+    #         "app_id": app_id,
+    #         "req_id": req_id,
+    #         "ai_summary": summary_text,
+    #         "account_summary": account_summary, 
+    #         "transactions": transactions
+    #     }
+    #     producer.send("test", payload1)
 
     #Transaction Summary
     trimmed_json["Transaction Summary"] = transaction_summary_json(df)  
@@ -149,13 +149,13 @@ def create_trimmed_json(request):
     sanitized_trimmed_json = sanitize_for_json(trimmed_json)
     log.success('Sanitization of trimmed JSON complete')
 
-    if app_id:
-        payload_2 = {
-            "app_id": app_id, 
-            "req_id": req_id,
-            "bsa_json": sanitized_trimmed_json,
-            "message": "JSON generation completed"
-        }
-        producer.send("test", payload_2)
+    # if app_id:
+    #     payload_2 = {
+    #         "app_id": app_id, 
+    #         "req_id": req_id,
+    #         "bsa_json": sanitized_trimmed_json,
+    #         "message": "JSON generation completed"
+    #     }
+    #     producer.send("test", payload_2)
 
     return sanitized_trimmed_json
