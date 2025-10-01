@@ -128,6 +128,7 @@ def mongo_operations(ref_id:str, acc_number:str ,result_:dict) -> None:
         collection_applications.insert_one({
                 "ref_id": ref_id,
                 "reqIds": "cumulative",
+                "report_generated": True,
                 "account_number": acc_number,
                 "username": username,
                 "sesId": f"{ref_id}_cumulative",
