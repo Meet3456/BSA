@@ -51,6 +51,7 @@ def generate_cumulative_report(ref_id, input_json):
     non_true_transactions = input_json
 
     combined_df = []
+    od_limit_list = []
     # sorting transactions monthwise
     sorted_items = sorted(non_true_transactions.items(), key=sort_key)
     log.success("Monthwise sorting of transactions completed")
@@ -60,6 +61,7 @@ def generate_cumulative_report(ref_id, input_json):
         # month = "Oct 2024" , data = {"transactions":[{},{},{}],"basic_info":{}}
 
         transactions = data.get("transactions", [])
+        od_limit = data.get("basic_info", {}).get("Overdraft Limit", "")
         if transactions:
             df = pd.DataFrame(transactions)
             log.info(f"Processing month: {month} with {len(df)} transactions")
@@ -70,6 +72,8 @@ def generate_cumulative_report(ref_id, input_json):
             combined_df.append(df)
         else:
             log.info(f"No transactions found for month: {month}")
+
+        od_limit_list.append({month: od_limit})
     # concatenating all dataframes into single one
     if combined_df:
         final_df = pd.concat(combined_df, ignore_index=True)
@@ -171,6 +175,10 @@ def generate_cumulative_report(ref_id, input_json):
     bsa_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(final_df)
     bsa_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(final_df)
     log.success('Graphs generation complete')
+
+    # Overdraft Limit List
+    bsa_json["Overdraft Limits"] = od_limit_list
+    log.success('Overdraft Limits generation complete')
 
     # Sanitized JSON
     sanitized_bsa_json = bsa_json_app.sanitize_for_json(bsa_json)
