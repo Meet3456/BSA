@@ -40,11 +40,33 @@ def update_db_record(ref_id, request_id, log, final_results):
             
             # transactions_combined = {**transactions_prev, **transactions_latest}
             transactions_combined = transactions_prev + transactions_latest
+
+            try:
+                merged = {}
+                for entry in transactions_combined:  # your list
+                    for month, data in entry.items():
+                        if month not in merged:
+                            merged[month] = {
+                                "transactions": data.get("transactions", []),
+                                "basic_info": data.get("basic_info", {})
+                            }
+                        else:
+                            merged[month]["transactions"].extend(data.get("transactions", []))
+                            # keep existing basic_info (or update if needed)
+                            if not merged[month]["basic_info"]:
+                                merged[month]["basic_info"] = data.get("basic_info", {})
+
+                # convert back to original format
+                transactions_combined_merged = [{month: data} for month, data in merged.items()]
+            except:
+                transactions_combined_merged = transactions_combined
+
             # transactions_combined_sorted = dict(sorted(transactions_combined.items(), key=sort_key))
+            print("transactions_combined", transactions_combined_merged)
 
             combined_response = {"req_id":request_id}
             combined_response["result"] = {
-                "data": {"Non True Transactions": transactions_combined},
+                "data": {"Non True Transactions": transactions_combined_merged},
                 "success": True,
                 "error_message": "" 
             }
@@ -61,7 +83,31 @@ def update_db_record(ref_id, request_id, log, final_results):
             account_holder = nttxn_account_holder[next(iter(nttxn_account_holder))].get("basic_info", {}).get("Account Holder's Name", "")
             # non_true_transactions_sorted = dict(sorted(non_true_transactions.items(), key=sort_key))
             # combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions_sorted
-            combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions
+
+            try:
+                merged = {}
+                for entry in non_true_transactions:  # your list
+                    for month, data in entry.items():
+                        if month not in merged:
+                            merged[month] = {
+                                "transactions": data.get("transactions", []),
+                                "basic_info": data.get("basic_info", {})
+                            }
+                        else:
+                            merged[month]["transactions"].extend(data.get("transactions", []))
+                            # keep existing basic_info (or update if needed)
+                            if not merged[month]["basic_info"]:
+                                merged[month]["basic_info"] = data.get("basic_info", {})
+
+                # convert back to original format
+                non_true_transactions_merged = [{month: data} for month, data in merged.items()]
+            except:
+                non_true_transactions_merged = non_true_transactions
+
+
+            combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions_merged
+
+            print("non_true_transactions", non_true_transactions_merged)
 
             collection.insert_one({
                         "ref_id": ref_id,
