@@ -125,17 +125,34 @@ def amt_col_postprocess(df):
         # print('dropping amt col')
         df = df.drop('amt', axis=1)
         return df
-    
+    # print("here")
     if 'debit' in df.columns and 'credit' in df.columns: #for when amt column is read because of matched keyword, but is FP
-        df[['debit','credit']] = df[['debit','credit']].apply(pd.to_numeric, errors='coerce')
+        df[['debit','credit']] = df[['debit','credit']].replace(',', '', regex=True).apply(pd.to_numeric, errors='coerce')
+        
         if (df.debit.isna().all() and df.credit.isna().all()):
             df.drop(columns=['debit','credit'], axis=1)
+            
+        elif df['amt'].isna().any():
+            amt_missing = df['amt'].isna()
+            debit_present = df['debit'].notna()
+            credit_present = df['credit'].notna()
+
+            retain_debit_mask = amt_missing & debit_present
+            retain_credit_mask = amt_missing & credit_present
+
+            df.loc[retain_debit_mask, 'debit'] = df.loc[retain_debit_mask, 'debit']
+            df.loc[retain_credit_mask, 'credit'] = df.loc[retain_credit_mask, 'credit']
+            # display(df)
+            
         else:
             df = df.drop('amt', axis=1)
+            # display(df)
             return df
     
     #Dropping rows with NaN values in amt column
-    df = df[df.amt.notna()]
+    df = df.dropna(subset=['balance', 'amt'], how='all')
+    # display(df)
+    # print("dropped rows with nan amt.")
 
     #Add more markers to the lists whenever encountered in new bank statements
     debit_markers = ['Dr', 'DR', '-', 'dr']
@@ -159,7 +176,9 @@ def amt_col_postprocess(df):
         df.loc[df.amt.str.contains(credit_mark, na=False,regex=False), 'credit'] = df.amt
     
     #Conditional added for case when there is either debit marker or credit marker, and the other is default without any marker
+    # print("executing here")
     unassigned_mask = df['debit'].isna() & df['credit'].isna() & df['amt'].notna()
+    print(unassigned_mask)
     if df.debit.isna().all():
         df.loc[unassigned_mask,'debit'] = df.amt
     elif df.credit.isna().all():
@@ -168,9 +187,10 @@ def amt_col_postprocess(df):
         #For rows where deb and cred are both NaNs but 'amt' col is not, assigning the 'amt' value to 'debit' as fallback rule.
         #This is done as credits usually have markers and debits might not.
         df.loc[unassigned_mask, 'debit'] = df.loc[unassigned_mask, 'amt']
-
+       
     df = df.drop('amt', axis=1)
     return df
+ 
 
 
 def drop_three_col_nans(df, drop_dict):
