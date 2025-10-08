@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import os
+import numpy as np
 import pandas as pd
 import shutil
 import traceback
@@ -232,6 +233,23 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             else:
                 log.info("Did not update db record as Non Non True Transactions is empty")
 
+        # print(f"ref_id: {ref_id}")
+        # print(f"request_id: {request_id}")
+        # print(f"final_success_flag: {final_success_flag}")
+        # print(f"final_error_message: {final_error_message}")
+        # print(f"final_results: {final_results}")
+
+        def clean_for_json(obj):
+            if isinstance(obj, dict):
+                return {k: clean_for_json(v) for k, v in obj.items()}
+            elif isinstance(obj, list):
+                return [clean_for_json(v) for v in obj]
+            elif isinstance(obj, float) and (np.isnan(obj) or np.isinf(obj)):
+                return None
+            else:
+                return obj
+
+        final_results = clean_for_json(final_results)
         return JSONResponse(content={"ref_id": ref_id, "req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
     except Exception as e:
         error_details = traceback.format_exc()

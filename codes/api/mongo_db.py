@@ -1,5 +1,6 @@
 import calendar
 import traceback
+import pandas as pd
 from pymongo import MongoClient
 from fastapi import HTTPException
 
@@ -41,28 +42,47 @@ def update_db_record(ref_id, request_id, log, final_results):
             # transactions_combined = {**transactions_prev, **transactions_latest}
             transactions_combined = transactions_prev + transactions_latest
 
-            try:
-                merged = {}
-                for entry in transactions_combined:  # your list
-                    for month, data in entry.items():
-                        if month not in merged:
-                            merged[month] = {
-                                "transactions": data.get("transactions", []),
-                                "basic_info": data.get("basic_info", {})
-                            }
-                        else:
-                            merged[month]["transactions"].extend(data.get("transactions", []))
-                            # keep existing basic_info (or update if needed)
-                            if not merged[month]["basic_info"]:
-                                merged[month]["basic_info"] = data.get("basic_info", {})
+            months = [list(entry.keys())[0] for entry in transactions_combined]
+            if len(months) != len(set(months)):
+                print("Duplicate months found:", [month for month in months if months.count(month) > 1])
+                try:
+                    merged = {}
+                    for entry in transactions_combined:  # your list
+                        for month, data in entry.items():
+                            if month not in merged:
+                                merged[month] = {
+                                    "transactions": data.get("transactions", []),
+                                    "basic_info": data.get("basic_info", {})
+                                }
+                            else:
+                                merged[month]["transactions"].extend(data.get("transactions", []))
+                                # keep existing basic_info (or update if needed)
+                                if not merged[month]["basic_info"]:
+                                    merged[month]["basic_info"] = data.get("basic_info", {})
 
-                # convert back to original format
-                transactions_combined_merged = [{month: data} for month, data in merged.items()]
-            except:
+                    # convert back to original format
+                    transactions_combined_merged = [{month: data} for month, data in merged.items()]
+
+                    for month_dict in transactions_combined_merged:
+                        month, data = next(iter(month_dict.items()))
+                        transactions = data.get("transactions", [])
+                        # Sort transactions by date within each month
+                        transactions_df = pd.DataFrame(transactions)
+                        transactions_df['date'] = pd.to_datetime(transactions_df['date'], errors='coerce')
+                        transactions_df["date"] = data["date"].dt.strftime("%d %b %Y")
+                        transactions_df = transactions_df.sort_values(by='date')
+                        start_date = transactions_df.date.min().date().strftime(format="%d %b %Y")
+                        end_date = transactions_df.date.max().date().strftime(format="%d %b %Y")
+                        data['transactions'] = transactions_df.to_dict(orient='records')
+                        data['basic_info']['Statement Start'] = start_date
+                        data['basic_info']['Statement End'] = end_date
+                except:
+                    transactions_combined_merged = transactions_combined
+            else:
                 transactions_combined_merged = transactions_combined
 
             # transactions_combined_sorted = dict(sorted(transactions_combined.items(), key=sort_key))
-            print("transactions_combined", transactions_combined_merged)
+            # print("transactions_combined", transactions_combined_merged)
 
             combined_response = {"req_id":request_id}
             combined_response["result"] = {
@@ -84,30 +104,56 @@ def update_db_record(ref_id, request_id, log, final_results):
             # non_true_transactions_sorted = dict(sorted(non_true_transactions.items(), key=sort_key))
             # combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions_sorted
 
-            try:
-                merged = {}
-                for entry in non_true_transactions:  # your list
-                    for month, data in entry.items():
-                        if month not in merged:
-                            merged[month] = {
-                                "transactions": data.get("transactions", []),
-                                "basic_info": data.get("basic_info", {})
-                            }
-                        else:
-                            merged[month]["transactions"].extend(data.get("transactions", []))
-                            # keep existing basic_info (or update if needed)
-                            if not merged[month]["basic_info"]:
-                                merged[month]["basic_info"] = data.get("basic_info", {})
+            months = [list(entry.keys())[0] for entry in non_true_transactions]
+            if len(months) != len(set(months)):
+                print("Duplicate months found:", [month for month in months if months.count(month) > 1])
+                try:
+                    # print(abcd)
+                    # print("entering try block for merging months")
+                    merged = {}
+                    for entry in non_true_transactions:  # your list
+                        for month, data in entry.items():
+                            if month not in merged:
+                                merged[month] = {
+                                    "transactions": data.get("transactions", []),
+                                    "basic_info": data.get("basic_info", {})
+                                }
+                            else:
+                                merged[month]["transactions"].extend(data.get("transactions", []))
+                                # keep existing basic_info (or update if needed)
+                                if not merged[month]["basic_info"]:
+                                    merged[month]["basic_info"] = data.get("basic_info", {})
 
-                # convert back to original format
-                non_true_transactions_merged = [{month: data} for month, data in merged.items()]
-            except:
+                    # convert back to original format
+                    non_true_transactions_merged = [{month: data} for month, data in merged.items()]
+                    # print("non_true_transactions_merged", non_true_transactions_merged.keys())
+
+                    for month_dict in non_true_transactions_merged:
+                        month, data = next(iter(month_dict.items()))
+                        transactions = data.get("transactions", [])
+                        # Sort transactions by date within each month
+                        transactions_df = pd.DataFrame(transactions)
+                        # print("test1")
+                        transactions_df['date'] = pd.to_datetime(transactions_df['date'], errors='coerce')
+                        # print("test2")
+                        
+                        transactions_df = transactions_df.sort_values(by='date')
+                        start_date = transactions_df.date.min().date().strftime(format="%d %b %Y")
+                        end_date = transactions_df.date.max().date().strftime(format="%d %b %Y")
+                        transactions_df["date"] = transactions_df["date"].dt.strftime("%d %b %Y")
+                        # print("test3")
+                        data['transactions'] = transactions_df.to_dict(orient='records')
+                        data['basic_info']['Statement Start'] = start_date
+                        data['basic_info']['Statement End'] = end_date
+                except:
+                    non_true_transactions_merged = non_true_transactions
+            else:
                 non_true_transactions_merged = non_true_transactions
 
 
             combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions_merged
 
-            print("non_true_transactions", non_true_transactions_merged)
+            # print("non_true_transactions", non_true_transactions_merged)
 
             collection.insert_one({
                         "ref_id": ref_id,
