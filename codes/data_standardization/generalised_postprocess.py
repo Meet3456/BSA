@@ -178,7 +178,7 @@ def amt_col_postprocess(df):
     #Conditional added for case when there is either debit marker or credit marker, and the other is default without any marker
     # print("executing here")
     unassigned_mask = df['debit'].isna() & df['credit'].isna() & df['amt'].notna()
-    print(unassigned_mask)
+    # print(unassigned_mask)
     if df.debit.isna().all():
         df.loc[unassigned_mask,'debit'] = df.amt
     elif df.credit.isna().all():
