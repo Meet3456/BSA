@@ -207,6 +207,14 @@ def drop_four_col_nans(df, drop_dict):
     df = df[~three_col_nan_mask]
     return df, drop_dict
 
+def drop_footer_rows(df, drop_dict):
+    # Dropping footer rows containing keywords like 'Generated on'.
+    footer_keywords = ["Generated on"]
+    footer_mask = df['particulars'].str.contains('|'.join(footer_keywords), case=True, na=False)
+    drop_dict['footer rows'] = df.loc[footer_mask, 'og_indices'].tolist()
+    df = df[~footer_mask]
+    return df, drop_dict
+
 def drop_two_col_nans(df, drop_dict):
     #Dropping all those rows where debit and credit are both NaNs  
     two_col_nan_mask = (df['debit'].isna() & df['credit'].isna())
@@ -699,6 +707,7 @@ def generalised_postprocess_main(df, result=None):
         df.credit = abs(df.credit)
     
     df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
+    df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
 
     df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
@@ -717,10 +726,10 @@ def generalised_postprocess_main(df, result=None):
     
     df = convert_zero_amt_to_nan(df) #converts zero amounts in dr or cr cols to nan
     
-    try:
-        df = sort_df(df)
-    except Exception as e:
-        print(e)
+    # try:
+    #     df = sort_df(df)
+    # except Exception as e:
+    #     print(e)
 
     df = same_values_debit_credit(df) #fixes same value in both dr and cr cols because of ocr misread
     df, drop_dict = drop_deb_cred_rows(df, drop_dict) #drop rows with amt in both dr and cr columns
