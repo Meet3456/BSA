@@ -62,6 +62,13 @@ def azure_ocr_new_africa(data_bytes):
         except Exception as e:
             msg = "GET analyze results failed:\n%s" % str(e)
             print(msg)
+
+    ar = resp_json.get("analyzeResult", {})
+    if "tables" in ar:
+        ar["tables"] = [
+                t for t in ar["tables"]
+                if t.get("columnCount", 0) >= 3
+                ]
     return resp_json
 
 
