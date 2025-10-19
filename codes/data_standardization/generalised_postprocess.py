@@ -316,11 +316,11 @@ def drop_footer_rows(df, drop_dict):
     "for internal use only",
     "do not write below this line",
     "for bank use only",
-    "http://",
-    "https://",
-    "www.",
-    ".com",
-    ".net",
+    # "http://",
+    # "https://",
+    # "www.",
+    # ".com",
+    # ".net",
     "iban",
     "bic",
     "swift",
@@ -845,9 +845,11 @@ def generalised_postprocess_main(df, result=None):
         df['credit'] = extract_no_from_str(df['credit'])
         df.debit = abs(df.debit)
         df.credit = abs(df.credit)
+    # display(df)
     
     df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
     df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
+    display(df)
 
     df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
