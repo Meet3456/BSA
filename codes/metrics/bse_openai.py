@@ -141,7 +141,7 @@ def get_personal_details_from_openai(result):
     text = ' '.join([x['content'] for x in read_results[0]['lines']])
     return text
 
-def extract_information(text):
+def extract_information1(text):
     prompt = "Extract the following information from the text. If a specific piece of information is not present, leave that attribute blank:\n"
 
     attributes = [
@@ -195,6 +195,99 @@ def extract_information(text):
                 results[attr] = value
 
     return results
+
+def extract_information(text):
+    prompt = "Extract the following information from the text. If a specific piece of information is not present, leave that attribute blank:\n"
+
+    attributes = [
+        "Bank Name",
+        "Account No",
+        # "Period",
+        "Account Name",
+        "Account Address",
+        "Overdraft Limit"
+    ]
+
+    for attribute in attributes:
+        if attribute == "Bank Name":
+            prompt += (
+                f"- {attribute}: Include the full bank name from the header/summary, "
+                f"especially if it contains words like 'BANK', 'BANKING', or 'BANKING CORPORATION'. "
+                f"Avoid names inside transaction rows or beneficiary/payee fields. "
+                f"If a specific piece of information is not present, leave that attribute blank:\n"
+            )
+        elif attribute == "Account No":
+            prompt += (
+                f"- {attribute}: Extract the customer's own account number from the header/summary only. "
+                f"Do not include numbers from transaction details. Ignore IFSC, MICR, CIF/Customer ID, phone, PAN, Aadhaar, cheque/reference/UPI IDs. "
+                f"Prefer the first valid 9–19 digit sequence (spaces/dashes allowed) appearing before the transaction table. "
+                f"If only a masked number is present (e.g., 'XXXX1234') and no full number exists, return the masked one. "
+                f"If a specific piece of information is not present, leave that attribute blank\n"
+            )
+        # elif attribute == "Period":
+        #     prompt += (
+        #         f"- {attribute}: Look for the time period in 'month year' format from header/summary only "
+        #         f"(e.g., 'Statement Period', 'From/To'), do not include periods from transaction details. "
+        #         f"If a specific piece of information is not present, leave that attribute blank:\n"
+        #     )
+        elif attribute == "Account Name":
+            prompt += (
+                f"- {attribute}: Extract the account holder name from the header/summary (labels like 'Account Name', 'Customer Name', 'Account Holder', 'Entity/Proprietor', 'Customer name of staff A/C'). "
+                f"Avoid names from transaction details (UPI To/From, NEFT/IMPS payees). "
+                f"Do not include periods from transaction details. If a specific piece of information is not present, leave that attribute blank: \n"
+            )
+        elif attribute == "Account Address":
+            prompt += (
+                f"- {attribute}: Extract the address associated with the customer's account from the header/summary. "
+                f"Do not include return/branch addresses or addresses inside transaction descriptions. "
+                f"Flatten multi-line addresses into one line separated by a single space. "
+                f"Do not include periods from transaction details. If a specific piece of information is not present, leave that attribute blank:\n"
+            )
+        elif attribute == "Overdraft Limit":
+            prompt += (
+                f"- {attribute}: Extract only if the header/summary explicitly mentions 'Overdraft Limit', 'OD Limit', or 'O/D Limit'. "
+                f"Do not infer from 'Credit Limit' or 'Cash Limit'. Output only the numeric value without symbols or commas; output 0 if not present:\n"
+            )
+
+    prompt += (
+        "\nReturn exactly these 5 lines in this order (no extra text):\n"
+        "Bank Name: <value or empty>\n"
+        "Account No: <value or empty>\n"
+        "Account Name: <value or empty>\n"
+        "Account Address: <value or empty>\n"
+        "Overdraft Limit: <integer or 0>\n"
+    )
+
+    # Final append the text to be analyzed:
+    prompt += f"\n{text}\n"
+
+
+    # Make a single API call
+    response = openai.Completion.create(
+        engine="model_002",
+        prompt=prompt,
+        temperature=0,
+        max_tokens=120,  # Adjust based on need
+        n=1,
+        top_p=1,
+        seed=42
+    )
+    extracted_info = response.choices[0].text.strip()
+
+    # Process the extracted_info
+    # Assuming each attribute is returned in a new line in the format 'Attribute: Value'
+    results = {}
+    for line in extracted_info.split('\n'):
+        parts = line.split(':')
+        if len(parts) == 2:
+            attr, value = parts
+            attr = attr.strip().lower().replace(" ", "_")  # Convert to lowercase and replace spaces
+            value = value.strip()
+            if attr in [a.lower().replace(" ", "_") for a in attributes]:  # Adjust the checking mechanism
+                results[attr] = value
+
+    return results
+
     
 def bse_extract_all(df, result):
     text = get_personal_details_from_openai(result)

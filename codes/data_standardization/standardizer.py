@@ -117,7 +117,7 @@ def drop_rows_with_single_text_cells(cells):
     return filtered_cells
 
 
-def find_idx_from_coords(result, firstpage_col_coords, table_no):
+def find_idx_from_coords1(result, firstpage_col_coords, table_no):
     
     #Getting xmin,xmax coordinates of each cell for the first row of table
     filtered_cells = drop_rows_with_single_text_cells(result['analyzeResult']['tables'][table_no]['cells'])
@@ -159,6 +159,180 @@ def find_idx_from_coords(result, firstpage_col_coords, table_no):
                         col_idx[key2] = key
         # print('Matched indices:\n', col_idx, 'Threshold: ', threshold)
     return col_idx
+
+def find_idx_from_coords(result, firstpage_col_coords, table_no):   # rocking logic written by Gaurav
+    print("\nfind_idx_from_coords (LANE-BASED) ")
+    try:
+        tables = result['analyzeResult']['tables']
+        pages  = result['analyzeResult']['pages']
+        print(f"tables_present={len(tables)} table_no={table_no} pages_present={len(pages)}")
+    except Exception as e:
+        print(f"error_reading_tables_or_pages: {e}")
+        return {}
+
+    if table_no < 0 or table_no >= len(tables):
+        print(f"invalid_table_no={table_no}")
+        return {}
+
+    cells = tables[table_no]['cells']
+    print(f"total_cells_on_page={len(cells)}")
+    print(f"firstpage_col_coords_keys={list(firstpage_col_coords.keys())}")
+    print(f"firstpage_col_coords_raw={firstpage_col_coords}")
+
+    page_widths = {}
+    try:
+        for p in pages:
+            page_widths[p['pageNumber']] = float(p['width'])
+        print(f"page_widths_cache={page_widths}")
+    except Exception as e:
+        print(f"page_widths_build_error={e}")
+
+    def norm_x(x, pg):
+        pw = float(page_widths.get(pg, 1.0))
+        if pw == 0:
+            pw = 1.0
+        return float(x) / pw
+
+    tpl_vals = [float(v['xmax']) for v in firstpage_col_coords.values()]
+    tpl_needs_norm = max(tpl_vals) > 1.5 if tpl_vals else False
+    tpl_pw = page_widths.get(1, next(iter(page_widths.values())) if page_widths else 1.0)
+
+    tpl = {}
+    for k, v in firstpage_col_coords.items():
+        xv = {'xmin': float(v['xmin']), 'xmax': float(v['xmax'])}
+        if tpl_needs_norm:
+            xv = {'xmin': xv['xmin']/tpl_pw, 'xmax': xv['xmax']/tpl_pw}
+        tpl[k] = xv
+    print(f"firstpage_col_coords_normed={tpl} tpl_needs_norm={tpl_needs_norm} tpl_pw={tpl_pw}")
+
+    filtered_cells = drop_rows_with_single_text_cells(cells)
+    print(f"filtered_cells_after_drop={len(filtered_cells)}")
+
+    row_coords = {}
+    checklist = []
+    for i, cell in enumerate(filtered_cells):
+        try:
+            this_col = cell['columnIndex']
+            br = cell['boundingRegions'][0]
+            poly = br['polygon']
+            pg  = br.get('pageNumber', None)
+            xmin = norm_x(poly[0], pg); xmax = norm_x(poly[2], pg)
+            content = str(cell.get('content', '')).strip().replace("\n", " ")
+            print(f"[filtered_scan] i={i} col={this_col} pg={pg} xmin={xmin:.4f} xmax={xmax:.4f} content={content[:80]}")
+            if [xmin, xmax] in checklist:
+                print(f"[filtered_scan] duplicate_band col={this_col} xmin={xmin:.4f} xmax={xmax:.4f}")
+                continue
+            if len(checklist) > 1 and ((abs(xmin - checklist[0][0]) < 0.01) or (abs(xmax - checklist[0][1]) < 0.01)):
+                print(f"[filtered_scan] near_duplicate col={this_col} xmin={xmin:.4f} xmax={xmax:.4f}")
+                continue
+            row_coords[this_col] = {'xmin': xmin, 'xmax': xmax}
+            checklist.append([xmin, xmax])
+        except Exception as e:
+            print(f"[filtered_scan] error={e}")
+
+    print(f"row_coords_from_filtered={len(row_coords)} values={row_coords}")
+
+    if len(row_coords) <= 1:
+        print("fallback_build_from_all_cells_start")
+        by_col = {}
+        for j, c in enumerate(cells):
+            try:
+                col = c['columnIndex']
+                br = c['boundingRegions'][0]
+                poly = br['polygon']
+                pg  = br.get('pageNumber', None)
+                x0 = norm_x(poly[0], pg); x2 = norm_x(poly[2], pg)
+                by_col.setdefault(col, {'xmins': [], 'xmaxs': []})
+                by_col[col]['xmins'].append(x0)
+                by_col[col]['xmaxs'].append(x2)
+                content = str(c.get('content', '')).strip().replace("\n", " ")
+                print(f"[all_scan] j={j} col={col} pg={pg} xmin={x0:.4f} xmax={x2:.4f} content={content[:80]}")
+            except Exception as e:
+                print(f"[all_scan] error={e}")
+        row_coords = {}
+        for col, v in by_col.items():
+            try:
+                if v['xmins'] and v['xmaxs']:
+                    mn = sum(v['xmins']) / len(v['xmins'])
+                    mx = sum(v['xmaxs']) / len(v['xmaxs'])
+                    row_coords[col] = {'xmin': mn, 'xmax': mx}
+            except Exception as e:
+                print(f"[all_scan_reduce] col={col} error={e}")
+        print(f"row_coords_from_all={len(row_coords)} values={row_coords}")
+    else:
+        print("fallback_not_needed")
+
+    if not row_coords or not tpl:
+        print("nothing_to_match row_coords_or_template_missing")
+        return {}
+
+    def xcenter(b):
+        return 0.5*(float(b['xmin']) + float(b['xmax']))
+
+    tpl_items = sorted(tpl.items(), key=lambda kv: kv[1]['xmin'])
+    tpl_keys  = [k for k,_ in tpl_items]
+    tpl_bands = [v for _,v in tpl_items]
+
+    tpl_edges = []
+    for i in range(len(tpl_bands)-1):
+        mid = 0.5*(tpl_bands[i]['xmax'] + tpl_bands[i+1]['xmin'])
+        tpl_edges.append(mid)
+    print(f"tpl_order={tpl_keys}")
+    print(f"tpl_edges={['%.4f'%e for e in tpl_edges]}")
+
+    def which_lane(xc):
+        if not tpl_edges:
+            return 0
+        if xc < tpl_edges[0]:
+            return 0
+        for i in range(len(tpl_edges)-1):
+            if tpl_edges[i] <= xc < tpl_edges[i+1]:
+                return i+1
+        return len(tpl_edges)
+
+    lane_best = {}
+    for this_col, band in row_coords.items():
+        xc = xcenter(band)
+        lane = which_lane(xc)
+        key  = tpl_keys[lane]
+        d = abs(xc - xcenter(tpl[key]))
+        if key not in lane_best or d < lane_best[key][0]:
+            lane_best[key] = (d, this_col)
+        print(f"[lane_pick] col={this_col} xc={xc:.4f} -> lane={lane} key={key} dist={d:.4f}")
+
+    col_idx_map = {}
+    used_cols = set()
+    for key in tpl_keys:
+        if key in lane_best:
+            col_idx_map[key] = lane_best[key][1]
+            used_cols.add(lane_best[key][1])
+            print(f"[lane_map] {key} -> {col_idx_map[key]}")
+        else:
+            print(f"[lane_map] missing lane for {key}")
+
+    print(f"final_col_idx_map_before_order={col_idx_map}")
+
+    ordered_keys = [k for k,_ in tpl_items]
+    ordered_map = {}
+    missing = []
+    for k in ordered_keys:
+        if k in col_idx_map:
+            ordered_map[k] = col_idx_map[k]
+        else:
+            missing.append(k)
+    for k in col_idx_map:
+        if k not in ordered_map:
+            ordered_map[k] = col_idx_map[k]
+
+    print(f"ordered_keys={ordered_keys}")
+    print(f"ordered_col_idx_map={ordered_map}")
+    if missing:
+        print(f"warning_missing_headers_not_mapped={missing}")
+
+    print(" find_idx_from_coords END \n")
+    return ordered_map
+ 
+ 
 
 
 def solve_date_merged(df):
