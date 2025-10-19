@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+from collections import defaultdict
 import traceback
 from requests import get, post
 import utils.config_logger as config_logger
@@ -91,15 +92,36 @@ def check_for_conflicting_key(key, temp_col_indices):
     # if (key == 'credit' and temp_col_indices.get('indicator') != None):
     #     return True
 
+def drop_rows_with_single_text_cells(cells):
+    # Group cell contents by row
+    row_contents = defaultdict(list)
+    for cell in cells:
+        row_contents[cell["rowIndex"]].append(cell.get("content", ""))
+
+    # Identify row indices that should be kept (more than 1 non-empty/non-NaN cell)
+    rows_to_keep = {
+        r for r, contents in row_contents.items()
+        if sum(bool(c and not pd.isna(c) and str(c).strip() != '') for c in contents) > 1
+    }
+
+    # Keep only cells from those rows
+    filtered_cells = [cell for cell in cells if cell["rowIndex"] in rows_to_keep]
+
+    return filtered_cells
+
 
 def find_idx_from_coords(result, firstpage_col_coords, table_no):
     
     #Getting xmin,xmax coordinates of each cell for the first row of table
+    filtered_cells = drop_rows_with_single_text_cells(result['analyzeResult']['tables'][table_no]['cells'])
     row_coords = {}
     checklist = []
-    for col_idx, cell in enumerate(result.tables[table_no].cells):
-        xmin = cell.bounding_regions[0].polygon[0].x
-        xmax = cell.bounding_regions[0].polygon[1].x
+    # for col_idx, cell in enumerate(result['analyzeResult']['tables'][table_no]['cells']):
+    for col_idx, cell in enumerate(filtered_cells):
+        # print('Cell content: ', cell['content'])
+        xmin = cell['boundingRegions'][0]['polygon'][0]
+        xmax = cell['boundingRegions'][0]['polygon'][2]
+        # print(f"xmin: {xmin}, xmax: {xmax}")
         if [xmin,xmax] in checklist:
             break
         elif len(checklist) > 1: #for when the coords of cell in next row are close to being same as first row but not equal
@@ -369,7 +391,8 @@ def find_col_indices_2(result):
         # print('Table no.: ', table_no)
         if table_no in [1, 2, 3, 4, 5, 6] and len(temp_col_indices) > 3:
             firstpage_col_indices = temp_col_indices.copy()
-            firstpage_col_coords = temp_col_coords.copy()
+            if len(temp_col_coords) > 3:
+                firstpage_col_coords = temp_col_coords.copy()
             # print('firstpage_col_indices: ', firstpage_col_indices)
 
         temp_col_indices = {}
@@ -410,6 +433,10 @@ def find_col_indices_2(result):
             # temp_df = temp_df.sort_index(key=lambda x: x.astype(int))
             temp_df.index = temp_df.index.astype(int)
             temp_df = temp_df.sort_index()
+            temp_df = temp_df[sorted(temp_df.columns, key=lambda x: int(x))]   # Sorting columns based on integer values of column names
+            # dropping row if only one col is present
+            non_empty_count = temp_df.apply(lambda row: row.apply(lambda x: not (pd.isna(x) or x == '')).sum(), axis=1)
+            temp_df = temp_df[non_empty_count > 1]
 
             # display(temp_df)
             
@@ -422,8 +449,8 @@ def find_col_indices_2(result):
             if bool(temp_col_indices) == False:
                 try:
                     temp_col_indices = find_idx_from_coords(result, firstpage_col_coords, table_no)
-                    for key,value in temp_col_indices.items():
-                        temp_col_indices[key] = temp_df.columns[value]
+                    # for key,value in temp_col_indices.items():
+                    #     temp_col_indices[key] = temp_df.columns[value]
                 except:
                     temp_col_indices = firstpage_col_indices.copy()
 
@@ -470,25 +497,28 @@ def find_col_indices_2(result):
     return df, raw_df, initial_dropped_df
 
 def impute_nan_particulars(df, raw_df):
-    
-    # Identify rows with missing/empty particulars
-    mask = (df['particulars'].isna()) | (df['particulars'] == '')
-    nan_particulars_idx = df[mask].index
-    
-    if len(nan_particulars_idx) == 0:
-        return df  # Early return if nothing to impute
-    
-    # Get corresponding rows from raw_df in one operation
-    raw_subset = raw_df.loc[nan_particulars_idx]
-    
-    # Find longest string in each row using numpy argmax
-    str_lens = raw_subset.applymap(lambda x: len(str(x)))
-    longest_strs = raw_subset.to_numpy()[np.arange(len(raw_subset)), str_lens.to_numpy().argmax(axis=1)]
-    
-    # Update in one operation
-    df.loc[nan_particulars_idx, 'particulars'] = longest_strs
-    
-    return df
+    try:
+        # Identify rows with missing/empty particulars
+        mask = (df['particulars'].isna()) | (df['particulars'] == '')
+        nan_particulars_idx = df[mask].index
+        
+        if len(nan_particulars_idx) == 0:
+            return df  # Early return if nothing to impute
+        
+        # Get corresponding rows from raw_df in one operation
+        raw_subset = raw_df.loc[nan_particulars_idx]
+        
+        # Find longest string in each row using numpy argmax
+        str_lens = raw_subset.applymap(lambda x: len(str(x)))
+        longest_strs = raw_subset.to_numpy()[np.arange(len(raw_subset)), str_lens.to_numpy().argmax(axis=1)]
+        
+        # Update in one operation
+        df.loc[nan_particulars_idx, 'particulars'] = longest_strs
+        
+        return df
+    except Exception as e:
+        print("Error in imputing NaN particulars:", e)
+        return df
 
 
 def get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict):

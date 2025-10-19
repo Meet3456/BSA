@@ -78,6 +78,13 @@ def remove_rows_with_all_nans(df, drop_dict):
     df = df[~empty_mask]
     return df, drop_dict
 
+def drop_total_credit_debit_rows(df, drop_dict):
+    # Drop rows where particulars colums value is Total debits or Total credits
+    total_mask = (df['particulars'].str.strip() == 'Total debits') | \
+                 (df['particulars'].str.strip() == 'Total credits')
+    drop_dict['total debits/credits rows'] = df.loc[total_mask, 'og_indices'].tolist()
+    df = df[~total_mask]
+    return df, drop_dict
 
 def indicator_col_postprocess(df):
     #Function is called only when 'indicator' column is present in dataframe (Currently for format axis_2)
@@ -177,16 +184,31 @@ def amt_col_postprocess(df):
     
     #Conditional added for case when there is either debit marker or credit marker, and the other is default without any marker
     # print("executing here")
-    unassigned_mask = df['debit'].isna() & df['credit'].isna() & df['amt'].notna()
+    # unassigned_mask = df['debit'].isna() & df['credit'].isna() & df['amt'].notna()
     # print(unassigned_mask)
+    # if df.debit.isna().all():
+    #     df.loc[unassigned_mask,'debit'] = df.amt
+    # elif df.credit.isna().all():
+    #     df.loc[unassigned_mask,'credit'] = df.amt
+    # else:
+    #     #For rows where deb and cred are both NaNs but 'amt' col is not, assigning the 'amt' value to 'debit' as fallback rule.
+    #     #This is done as credits usually have markers and debits might not.
+    #     df.loc[unassigned_mask, 'debit'] = df.loc[unassigned_mask, 'amt']
+    # # display(df)
+
+    df['credit'] = df['credit'].replace(
+    to_replace=r'^[+\-]?\s*[£$€]?\s*0+(\.0+)?$', 
+    value=np.nan, 
+    regex=True
+)
+    # display(df)
+
     if df.debit.isna().all():
-        df.loc[unassigned_mask,'debit'] = df.amt
+        df.loc[df.debit.isna() & df.credit.isna(),'debit'] = df.amt
     elif df.credit.isna().all():
-        df.loc[unassigned_mask,'credit'] = df.amt
-    else:
-        #For rows where deb and cred are both NaNs but 'amt' col is not, assigning the 'amt' value to 'debit' as fallback rule.
-        #This is done as credits usually have markers and debits might not.
-        df.loc[unassigned_mask, 'debit'] = df.loc[unassigned_mask, 'amt']
+        df.loc[df.debit.isna() & df.credit.isna(),'credit'] = df.amt
+    # display(df)
+    # print("="*50)
        
     df = df.drop('amt', axis=1)
     return df
@@ -207,10 +229,109 @@ def drop_four_col_nans(df, drop_dict):
     df = df[~three_col_nan_mask]
     return df, drop_dict
 
+# def drop_footer_rows(df, drop_dict):
+#     # Dropping footer rows containing keywords like 'Generated on'.
+#     footer_keywords = ["Generated on"]
+#     footer_mask = df['particulars'].str.contains('|'.join(footer_keywords), case=True, na=False)
+#     drop_dict['footer rows'] = df.loc[footer_mask, 'og_indices'].tolist()
+#     df = df[~footer_mask]
+#     return df, drop_dict
+
 def drop_footer_rows(df, drop_dict):
-    # Dropping footer rows containing keywords like 'Generated on'.
-    footer_keywords = ["Generated on"]
-    footer_mask = df['particulars'].str.contains('|'.join(footer_keywords), case=True, na=False)
+    footer_keywords = [
+        "Generated on", "Produced on", "Printed on", "Created on", "Downloaded on",
+        "Issued on", "Prepared on", "Last updated",
+        "End of statement", "Statement generated on", "Statement produced on",
+        "Page", "Registered in England", "Registered in UK",
+        "Statement reference",
+        "Document reference", "Statement ID", "Statement number", "Printed by",
+        "Confidential", "For internal use only", "Barcode", "Sort code",
+        "Authorised by the Prudential Regulation Authority", 
+        "Regulated by the Financial Conduct Authority",     "we charge interest each day",
+    "variable rate",
+    "date range applicable",
+    "annual percentage rate",
+    "interest summary",
+    "interest information",
+    "transaction summary",
+    "summary of charges",
+    "fees summary",
+    "charges summary",
+    "account summary",
+    "account overview",
+    "statement summary",
+    "statement period",
+    "this statement covers",
+    "statement details",
+    "statement information",
+    "summary section",
+    "for the period",
+    "statement for period",
+    "from date to date",
+    "how to contact us",
+    "contact us",
+    "for enquiries",
+    "customer service",
+    "important information",
+    "help and support",
+    "contact details",
+    "registered in",
+    "registered office",
+    "registered number",
+    "regulated by the financial conduct authority",
+    "authorised by the prudential regulation authority",
+    "fca regulated",
+    "financial conduct authority",
+    "prudential regulation authority",
+    "financial services compensation scheme",
+    "company no",
+    "companies house",
+    "legal information",
+    "disclaimer",
+    "terms and conditions",
+    "notice",
+    "privacy policy",
+    "generated on",
+    "produced on",
+    "printed on",
+    "prepared on",
+    "created on",
+    "issued on",
+    "downloaded on",
+    "statement generated on",
+    "statement produced on",
+    "last updated",
+    "page ",
+    "page number",
+    "page x of y",
+    "end of statement",
+    "continued",
+    "overleaf",
+    "document reference",
+    "statement reference",
+    "statement id",
+    "statement number",
+    "printed by",
+    "confidential",
+    "for internal use only",
+    "do not write below this line",
+    "for bank use only",
+    "http://",
+    "https://",
+    "www.",
+    ".com",
+    ".net",
+    "iban",
+    "bic",
+    "swift",
+    "heading",
+    "column",
+    "unlimited"
+    ]
+    # pattern = '|'.join([f"(?i){kw}" for kw in footer_keywords])
+    pattern = re.compile('|'.join(map(re.escape, footer_keywords)), re.IGNORECASE)
+    # footer_mask = df['particulars'].str.contains(pattern, na=False)
+    footer_mask = df['particulars'].astype(str).apply(lambda x: bool(pattern.search(x)))
     drop_dict['footer rows'] = df.loc[footer_mask, 'og_indices'].tolist()
     df = df[~footer_mask]
     return df, drop_dict
@@ -238,6 +359,19 @@ def mark_debit_in_bal(df):
 
     return df
 
+def keep_first_amount(value):
+    """
+    Keep only the first currency amount (e.g., '€707.00 £603.19' → '€707.00').
+    """
+    try:
+        if isinstance(value, str):
+            match = re.search(r'[€£$]\s*\d[\d,]*(?:\.\d{1,2})?', value)
+            if match:
+                return match.group(0).strip()
+        return value
+    except Exception as e:
+        print(f"Error in keep_first_amount: {e}")
+        return value
 
 def extract_no_from_str(series):
    result = (series.astype(str)
@@ -672,6 +806,7 @@ def generalised_postprocess_main(df, result=None):
     df, drop_dict = remove_extreme_date_values(df, drop_dict) #removes extreme dates, usually ocr misreads
     df, drop_dict = remove_edge_nat_dates(df, drop_dict) #removes NaT dates from start and end of statement
     df, drop_dict = remove_rows_with_all_nans(df, drop_dict) #removes all rows that have NaN or '' values in all columns
+    df, drop_dict = drop_total_credit_debit_rows(df, drop_dict) #drops rows that have total in particulars and amounts in both debit and credit columns
 
     #Creates 'debit' and 'credit' columns using 'amt' and 'indicator' colums
     if 'indicator' in df.columns:
@@ -696,6 +831,11 @@ def generalised_postprocess_main(df, result=None):
     except Exception as e:
         print(e)
         pass
+
+    if 'debit' in df.columns:
+        df['debit'] = df['debit'].apply(keep_first_amount)
+    if 'credit' in df.columns:
+        df['credit'] = df['credit'].apply(keep_first_amount)
     
     #Extracts values from and standardizes balance, debit and credit cols
     if 'balance' in df.columns:
