@@ -366,7 +366,8 @@ def keep_first_amount(value):
     """
     try:
         if isinstance(value, str):
-            match = re.search(r'[€£$]\s*\d[\d,]*(?:\.\d{1,2})?', value)
+            value = value.replace(' ', '')  # Remove spaces
+            match = re.search(r'[€£$]\d[\d,]*(?:\.\d{1,2})?', value)
             if match:
                 return match.group(0).strip()
         return value
