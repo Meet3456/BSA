@@ -208,12 +208,21 @@ def extract_information(text):
         "Overdraft Limit"
     ]
 
+    # Global statement-reading rules to boost accuracy (kept in same prompt string)
+    prompt += (
+        "- Read only the statement header/summary blocks that appear BEFORE the transaction table.\n"
+        "- Consider the transaction area to start when you see headers like: 'Transactions', 'Transaction Details', "
+        "'Statement of Transactions', or a row with columns such as 'Date  Description/Narration  Debit  Credit  Balance'. "
+        "Ignore all lines after that for extraction.\n"
+        "- Prefer values that appear near labels like 'Account number/Account No/A/c No' and 'Sort code' when present.\n"
+    )
+
     for attribute in attributes:
         if attribute == "Bank Name":
             prompt += (
-                f"- {attribute}: Include the full bank name from the header/summary, "
-                f"especially if it contains words like 'BANK', 'BANKING', or 'BANKING CORPORATION'. "
-                f"Avoid names inside transaction rows or beneficiary/payee fields. "
+                f"- {attribute}: Include the full legal bank name from the header/summary (e.g., words like 'BANK', 'BANKING', 'BANKING CORPORATION', 'PLC', 'LIMITED'). "
+                f"Do not take names from transaction rows, merchant/payee names, or branch names. "
+                f"If multiple bank-like names appear, choose the one that appears as the publisher of the statement (often near the logo). "
                 f"If a specific piece of information is not present, leave that attribute blank:\n"
             )
         elif attribute == "Account No":
@@ -227,14 +236,21 @@ def extract_information(text):
         # elif attribute == "Period":
         #     prompt += (
         #         f"- {attribute}: Look for the time period in 'month year' format from header/summary only "
-        #         f"(e.g., 'Statement Period', 'From/To'), do not include periods from transaction details. "
+        #         f"(e.g., 'Statement date/period', 'From–To'), do not include periods from transaction details. "
         #         f"If a specific piece of information is not present, leave that attribute blank:\n"
         #     )
         elif attribute == "Account Name":
+            # ★ Hardened rule-set to maximize capture across formats/countries
             prompt += (
-                f"- {attribute}: Extract the account holder name from the header/summary (labels like 'Account Name', 'Customer Name', 'Account Holder', 'Entity/Proprietor', 'Customer name of staff A/C'). "
-                f"Avoid names from transaction details (UPI To/From, NEFT/IMPS payees). "
-                f"Do not include periods from transaction details. If a specific piece of information is not present, leave that attribute blank: \n"
+                f"- {attribute}: Extract the account holder's name from the header/summary. "
+                f"Accept both personal names (e.g., 'Rahul Kumar') and entity names (e.g., 'ABC Traders Pvt Ltd', 'CLUB XS LEISURE LIMITED'). "
+                f"Prefer the line that is (a) within the top header block, or (b) within 6 lines above/below the 'Account number/Account No/A/c No' or 'Sort code' labels. "
+                f"Valid labels to look around (case-insensitive): 'Account Name', 'Customer Name', 'Account Holder', 'Name of Account Holder', 'Entity Name', 'Proprietor', 'Customer name of staff A/C'. "
+                f"Strong entity cues include legal suffixes like 'Ltd', 'Limited', 'LLP', 'Inc', 'LLC', 'GmbH', 'SARL', 'PLC', 'BV', 'Pvt Ltd'. "
+                f"EXCLUDE the bank's own name/logo, product headers (e.g., 'M ACCOUNT BUSINESS'), branch names, and any names that appear in transaction rows (beneficiary/payee like 'UPI To/From', 'NEFT/IMPS', 'Stripe', 'Epos Now'). "
+                f"EXCLUDE address lines (contain road/street/area/city/postcode patterns like 'Road', 'Street', 'Rd', 'Ave', 'Sector', pin/postcode). "
+                f"If multiple candidates exist, choose the earliest valid one in the header or the one closest to the account number/sort code block. "
+                f"Do not infer or guess. If a specific piece of information is not present, leave that attribute blank: \n"
             )
         elif attribute == "Account Address":
             prompt += (
@@ -249,6 +265,7 @@ def extract_information(text):
                 f"Do not infer from 'Credit Limit' or 'Cash Limit'. Output only the numeric value without symbols or commas; output 0 if not present:\n"
             )
 
+    # Force deterministic parsing by the model
     prompt += (
         "\nReturn exactly these 5 lines in this order (no extra text):\n"
         "Bank Name: <value or empty>\n"
@@ -258,10 +275,9 @@ def extract_information(text):
         "Overdraft Limit: <integer or 0>\n"
     )
 
-    # Final append the text to be analyzed:
+    # Finally append the text to be analyzed:
     prompt += f"\n{text}\n"
-
-
+ 
     # Make a single API call
     response = openai.Completion.create(
         engine="model_002",
