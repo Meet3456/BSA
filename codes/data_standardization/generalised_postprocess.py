@@ -326,7 +326,8 @@ def drop_footer_rows(df, drop_dict):
     "swift",
     "heading",
     "column",
-    "unlimited"
+    "unlimited",
+    "information about our interest rates",
     ]
     # pattern = '|'.join([f"(?i){kw}" for kw in footer_keywords])
     pattern = re.compile('|'.join(map(re.escape, footer_keywords)), re.IGNORECASE)
