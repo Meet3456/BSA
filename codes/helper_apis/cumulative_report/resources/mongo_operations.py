@@ -28,7 +28,7 @@ def fetch_document(ref_id):
         traceback.print_exc()
         return {}
 
-def find_multiple_accounts(ref_id, non_true_transactions):
+def find_multiple_accounts1(ref_id, non_true_transactions):
     # seperating transactions based on account number
     log = logger.bind(req_id=ref_id)
     accounts = defaultdict(dict)
@@ -65,6 +65,46 @@ def find_multiple_accounts(ref_id, non_true_transactions):
     '''
     log.success(f"Seperated transactions account wise successfully")
     return accounts
+
+def find_multiple_accounts(ref_id, non_true_transactions):
+    log = logger.bind(req_id=ref_id)
+    accounts = defaultdict(dict)
+
+    for transaction in non_true_transactions:
+        try:
+            key, value = next(iter(transaction.items()))
+            acc_number = value.get("basic_info", {}).get("Account Number", "UNKNOWN")
+
+            if key in accounts[acc_number]:
+                existing = accounts[acc_number][key]
+
+                if isinstance(existing.get("transactions"), list) and isinstance(value.get("transactions"), list):
+                    existing["transactions"].extend(value["transactions"])
+                elif "transactions" in value:
+                    existing["transactions"] = list(value.get("transactions") or [])
+
+                if not existing.get("basic_info"):
+                    existing["basic_info"] = value.get("basic_info", {})
+
+                for k, v in value.items():
+                    if k in ("transactions", "basic_info"):
+                        continue
+                    existing[k] = v
+            else:
+                accounts[acc_number][key] = {
+                    "transactions": list(value.get("transactions", [])),
+                    "basic_info": value.get("basic_info", {})
+                }
+                for k, v in value.items():
+                    if k not in ("transactions", "basic_info"):
+                        accounts[acc_number][key][k] = v
+
+        except Exception as e:
+            log.error(f"Error processing transaction: {e}")
+
+    log.success("Separated transactions account wise successfully")
+    return accounts
+ 
 
 def delete_cumulative_record(ref_id):
     # deletes cumulative record for given ref_id
