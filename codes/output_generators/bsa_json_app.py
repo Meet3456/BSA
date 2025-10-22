@@ -441,6 +441,7 @@ def non_true_transactions_json_analysis_monthwise(df_non_true_txns, basic_info):
         for month_year_str, month_data in df_non_true_txns.groupby("month_and_year", sort=False):
             output_df = month_data.copy()
             basic_info_monthwise = basic_info.copy()
+            fraud_analysis = fraud_json_analysis(output_df)
 
             output_df["date"] = output_df["date"].dt.strftime("%d %b %Y")
 
@@ -456,7 +457,7 @@ def non_true_transactions_json_analysis_monthwise(df_non_true_txns, basic_info):
             basic_info_monthwise["Statement Start"] = output_df.date.iloc[0]
             basic_info_monthwise["Statement End"] = output_df.date.iloc[-1]
 
-            non_true_transactions_json[month_year_str] = {"transactions": output_df.to_dict(orient='records'), "basic_info": basic_info_monthwise} 
+            non_true_transactions_json[month_year_str] = {"transactions": output_df.to_dict(orient='records'), "basic_info": basic_info_monthwise, "fraud_analysis": fraud_analysis} 
 
         # logger.info("Non True Transactions JSON generated successfully")
         return non_true_transactions_json

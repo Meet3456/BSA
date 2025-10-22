@@ -147,8 +147,8 @@ def generate_cumulative_report(ref_id, input_json):
     log.success('Inflow, Outflow, Recurring Credits, Recurring Debits generation complete')
 
     # Fraud Analysis
-    bsa_json["Fraud Analysis"] = bsa_json_app.fraud_json_analysis(final_df)
-    log.success('Fraud Analysis generation complete')
+    # bsa_json["Fraud Analysis"] = bsa_json_app.fraud_json_analysis(final_df)
+    # log.success('Fraud Analysis generation complete')
 
     # Returned Transactions
     bsa_json["Returned Transactions"] = bsa_json_app.get_returned_transactions(final_df)
