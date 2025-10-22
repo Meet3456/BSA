@@ -619,6 +619,7 @@ def find_col_indices_2(result):
             non_empty_count = temp_df.apply(lambda row: row.apply(lambda x: not (pd.isna(x) or x == '')).sum(), axis=1)
             temp_df = temp_df[non_empty_count > 1]
 
+            # print("Raw table")
             # display(temp_df)
             
             if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:

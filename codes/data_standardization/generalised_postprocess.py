@@ -149,6 +149,13 @@ def amt_col_postprocess(df):
 
             df.loc[retain_debit_mask, 'debit'] = df.loc[retain_debit_mask, 'debit']
             df.loc[retain_credit_mask, 'credit'] = df.loc[retain_credit_mask, 'credit']
+
+            amt_present = df['amt'].notna()
+            debit_missing = df['debit'].isna()
+            credit_missing = df['credit'].isna()
+
+            assign_debit_mask = amt_present & debit_missing & credit_missing
+            df.loc[assign_debit_mask, 'debit'] = df.loc[assign_debit_mask, 'amt']
             # display(df)
             
         else:
