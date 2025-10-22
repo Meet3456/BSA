@@ -390,8 +390,10 @@ def extract_no_from_str(series):
              .str.replace(r'^(.+)-$', r'-\1', regex=True)  # moves minus from RHS to LHS
              .str.replace(r'(?<!^)-', '', regex=True) #removes minus signs from string except LHS
              .str.replace(r'^-+', '-', regex=True)  #replaces multiple LHS leading minuses with just one
-             .str.replace(r"[^-\d]", "", regex=True) #extracting minus sign and numbers
-             .str.replace(r'(\d{2})$', r'.\1', regex=True)  #adding decimal
+            #  .str.replace(r"[^-\d]", "", regex=True) #extracting minus sign and numbers
+             .str.replace(r"[^-\d.]", "", regex=True) #extracting minus sign and numbers and decimal point
+            #  .str.replace(r'(\d{2})$', r'.\1', regex=True)  #adding decimal
+             .str.replace(r'(?<!\.)\b(\d+)(\d{2})$', r'\1.\2', regex=True) #adding decimal only if not already present
              )
    return pd.to_numeric(result, errors='coerce')
 
@@ -816,6 +818,7 @@ def generalised_postprocess_main(df, result=None):
     df, drop_dict = remove_edge_nat_dates(df, drop_dict) #removes NaT dates from start and end of statement
     df, drop_dict = remove_rows_with_all_nans(df, drop_dict) #removes all rows that have NaN or '' values in all columns
     df, drop_dict = drop_total_credit_debit_rows(df, drop_dict) #drops rows that have total in particulars and amounts in both debit and credit columns
+    # display(df)
 
     #Creates 'debit' and 'credit' columns using 'amt' and 'indicator' colums
     if 'indicator' in df.columns:
@@ -823,6 +826,7 @@ def generalised_postprocess_main(df, result=None):
     #Creates 'debit' and 'credit' columns using 'amt' column 
     if 'amt' in df.columns:
         df = amt_col_postprocess(df)
+    # display(df)
 
     
     #Dropping all those rows where debit, credit, and balance are all NaNs
@@ -845,6 +849,7 @@ def generalised_postprocess_main(df, result=None):
         df['debit'] = df['debit'].apply(keep_first_amount)
     if 'credit' in df.columns:
         df['credit'] = df['credit'].apply(keep_first_amount)
+    # display(df)
     
     #Extracts values from and standardizes balance, debit and credit cols
     if 'balance' in df.columns:
@@ -854,6 +859,7 @@ def generalised_postprocess_main(df, result=None):
         df['credit'] = extract_no_from_str(df['credit'])
         df.debit = abs(df.debit)
         df.credit = abs(df.credit)
+    # display(df)
     
     df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
     df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
