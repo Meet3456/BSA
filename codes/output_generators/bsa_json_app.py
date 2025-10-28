@@ -183,7 +183,7 @@ def daily_balances_json(df, basic_information_list):
             logger.warning("No overdraft tuples found. Overdraft limit will remain 0.")
         # Get the last balance for each day with transactions
         daily_closing_df = df.groupby("date").last()
-        daily_closing_df = daily_closing_df[["balance"]]  # Keep only the balance
+        daily_closing_df = daily_closing_df[["balance", "balance_true"]]  # Keep only the balance
         min_max_daterange = pd.date_range(daily_closing_df.index[0], daily_closing_df.index[-1], freq="D")
         daily_closing_df = daily_closing_df.reindex(min_max_daterange, method="ffill")
         daily_closing_df = daily_closing_df.reset_index().rename(columns={"index": "date"})
@@ -205,6 +205,7 @@ def daily_balances_json(df, basic_information_list):
         # Calculate open and close balances
         daily_closing_df["open"] = daily_closing_df.balance.shift(1)
         daily_closing_df["close"] = daily_closing_df.balance  # Use the actual balance for the day as close
+        daily_closing_df["close_true"] = daily_closing_df.balance_true
 
         daily_closing_df['overdraft_limit'] = 0.0
 
