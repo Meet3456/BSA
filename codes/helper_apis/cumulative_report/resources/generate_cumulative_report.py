@@ -131,8 +131,11 @@ def generate_cumulative_report(ref_id, input_json):
     log.success('Balance Trends generation complete')
 
     # Daily Balances
-    bsa_json["Daily balances"] = bsa_json_app.daily_balances_json(final_df)
+    bsa_json["Daily balances"] = bsa_json_app.daily_balances_json(final_df, basic_information_list)
     log.success('Daily Balances generation complete')
+
+    # Daily Balances without Non True Txns
+    bsa_json["Daily balances without Non True"] = ""
 
     # Monthly Top 5 Transactions
     bsa_json['Monthly Top5 Transactions'] = bsa_json_app.monthly_top5_json(final_df)

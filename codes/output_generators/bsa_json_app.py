@@ -145,9 +145,25 @@ def balance_trends_json(df):
     except Exception as e:
         logger.error(f"Error generating balance trends: {str(e)}")
         return {}
+    
+def get_overdraft_tuples(basic_information_list):
+    """
+    Extract overdraft limit date ranges into tuples (start_date, end_date, limit).
+    """
+    od_limit_list = []
+    for info in basic_information_list:
+        for _, value in info.items():
+            try:
+                start_date = pd.to_datetime(value["Statement Start"])
+                end_date = pd.to_datetime(value["Statement End"])
+                od_limit = float(value["Overdraft Limit"])
+                od_limit_list.append((start_date, end_date, od_limit))
+            except Exception as e:
+                logger.warning(f"Skipping invalid overdraft entry {value} → {e}")
+    return od_limit_list
 
 
-def daily_balances_json(df):
+def daily_balances_json(df, basic_information_list):
     """
     Generates a JSON object with daily open and close balances for each month in the DataFrame.
 
@@ -162,6 +178,9 @@ def daily_balances_json(df):
           with 'date', 'open', and 'close' balances. Returns {} on error.
     """
     try:
+        overdraft_tuples = get_overdraft_tuples(basic_information_list)
+        if not overdraft_tuples:
+            logger.warning("No overdraft tuples found. Overdraft limit will remain 0.")
         # Get the last balance for each day with transactions
         daily_closing_df = df.groupby("date").last()
         daily_closing_df = daily_closing_df[["balance"]]  # Keep only the balance
@@ -187,17 +206,34 @@ def daily_balances_json(df):
         daily_closing_df["open"] = daily_closing_df.balance.shift(1)
         daily_closing_df["close"] = daily_closing_df.balance  # Use the actual balance for the day as close
 
-        # Create helper column for grouping by month/year
-        daily_closing_df["month_and_year"] = (daily_closing_df.date.dt.month_name().str.slice(
-            stop=3) + " " + daily_closing_df.date.dt.year.astype(str))
+        daily_closing_df['overdraft_limit'] = 0.0
 
-        daily_balance_json = {}
-        # Group by month and generate the JSON structure
-        for month_year_str, month_data in daily_closing_df.groupby("month_and_year", sort=False):
-            output_df = month_data[["date", "open", "close"]].copy()
-            output_df["date"] = output_df["date"].dt.strftime("%d %b %Y")
-            # output_df.fillna("", inplace=True)
-            daily_balance_json[month_year_str] = output_df.to_dict(orient='records')
+        for start, end, limit in overdraft_tuples:
+            mask = (daily_closing_df['date'] >= start) & (daily_closing_df['date'] <= end)
+            daily_closing_df.loc[mask, 'overdraft_limit'] = limit
+
+        daily_closing_df['od_balance'] = daily_closing_df['overdraft_limit'] + daily_closing_df['close'] 
+        daily_closing_df['od_balance'] = daily_closing_df['od_balance'].round(2)
+        print(daily_closing_df.head())
+
+        daily_closing_df["date"] = daily_closing_df["date"].dt.strftime("%d %b %Y")
+        daily_closing_df = daily_closing_df.replace({np.nan: None})
+        daily_balance_json = daily_closing_df.to_dict(orient='records')
+
+        # with open("daily_balance_json_mjj.json", "w") as f:
+        #     json.dump(daily_balance_json, f)
+
+        # # Create helper column for grouping by month/year
+        # daily_closing_df["month_and_year"] = (daily_closing_df.date.dt.month_name().str.slice(
+        #     stop=3) + " " + daily_closing_df.date.dt.year.astype(str))
+
+        # daily_balance_json = {}
+        # # Group by month and generate the JSON structure
+        # for month_year_str, month_data in daily_closing_df.groupby("month_and_year", sort=False):
+        #     output_df = month_data[["date", "open", "close"]].copy()
+        #     output_df["date"] = output_df["date"].dt.strftime("%d %b %Y")
+        #     # output_df.fillna("", inplace=True)
+        #     daily_balance_json[month_year_str] = output_df.to_dict(orient='records')
 
         # logger.info("Daily balances JSON generated successfully")
         return daily_balance_json
