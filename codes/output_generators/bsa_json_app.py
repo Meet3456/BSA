@@ -14,11 +14,13 @@ import holidays
 
 # Local module imports
 import data_standardization.analyzer_v7 as analyzer_v7
+import data_standardization.extract_date_ranges as extract_date_ranges
 import data_standardization.json_to_df as json_to_df
 import data_standardization.standardizer_cols as standardizer_cols
 import metrics.bse_openai as bse_openai
 # from output_generators.excel import get_non_true_transactions
 # from output_generators.excel import get_mca_transactions
+import output_generators.rangewise_seperation as rangewise_seperation
 import metrics.ai_summary as ai_summary
 import metrics.metrics_account_summary as metrics_account_summary
 import metrics.metrics_recurring_inflow_outflow_v2 as metrics_recurring_inflow_outflow_v2
@@ -610,7 +612,7 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
     return obj
 
 
-def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, start_page=None, end_page=None, req_id="", start_date="", end_date="", app_id=""):
+def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start_page=None, end_page=None, req_id="", start_date="", end_date="", app_id=""):
     # Main function that compiles all information from other functions into a single dictionary to convert and send as json
 
     log = logger.bind(req_id=req_id)
@@ -657,7 +659,15 @@ def send_bsa_json_app(source_pdf, start_time, non_true_txn_keywords, start_page=
     # Non True Transactions Generation
     df_non_true_txns = nontrue1.get_non_true_transactions(df, non_true_txn_keywords)
     log.success('Non True Transactions DF generation complete')
-    bsa_json["Non True Transactions"] = non_true_transactions_json_analysis_monthwise(df_non_true_txns, basic_info)
+
+    # Date ranges identification
+    date_ranges = extract_date_ranges.get_date_ranges(result_ocr)
+    log.success('Non True Transactions DF generation complete')
+    print(f"date_ranges: {date_ranges}")
+
+    # Non True Transactions rangewise
+    bsa_json["Non True Transactions"] = rangewise_seperation.non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, date_ranges)
+    # bsa_json["Non True Transactions"] = non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, date_ranges)
     log.success('Non True Transactions JSON conversion complete')
 
     # # MCA Transactions

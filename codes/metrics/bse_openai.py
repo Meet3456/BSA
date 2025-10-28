@@ -19,6 +19,10 @@ def check_if_year_in_start_date(start_date):
         year_in_date_flag = False
     else:
         pass #flag stays True
+
+    #Double checks using has_year function
+    if year_in_date_flag:
+        year_in_date_flag = date_handler.has_year(start_date)
     return year_in_date_flag
 
 def extract_statement_period(result, table_no):
