@@ -34,12 +34,13 @@ def extract_statement_period(result, table_no):
 
     for x in result['analyzeResult']['content'].split("\n"):
         result_before_table += x + " "
-        if x == result['analyzeResult']['tables'][table_no]['cells'][0]['content']:
-            break_value += 1
-        elif x == result['analyzeResult']['tables'][table_no]['cells'][1]['content']:
-            break_value += 1
-        if break_value == 2:
-            break
+        # if x == result['analyzeResult']['tables'][table_no]['cells'][0]['content']:
+        #     break_value += 1
+        # elif x == result['analyzeResult']['tables'][table_no]['cells'][1]['content']:
+        #     break_value += 1
+        # if break_value == 2:
+        #     break
+    # print(f"result_before_table: {result_before_table}")
 
     # check0 is for this and other similar formats - 3 February 2024 to 2 March 2024
     # check1 is for this and other similar formats - 29-01-2015 To : 29-01-2015

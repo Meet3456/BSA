@@ -806,13 +806,14 @@ def solve_ocr_amt_bal_inconsistency(df):
 def generalised_postprocess_main(df, result=None):
     #Takes as input the outputs from find_col_indices()
     #Runs several processes on the dataframe and makes it into a standardized form.
-    
+    # display(df)
     df['og_indices'] = df.index #column to keep track of indices from original (raw) dataframe
     drop_dict = {} #to keep track of dropped rows, along with reason for dropping
     
 
     df, drop_dict = drop_headers_in_rows(df, drop_dict) #drops rows with headers as values, usually at every new page of bank statement
     df = date_handler.date_handler_main(df, result) #parses dates of various types with complex logic
+    # display(df)
     
     df, drop_dict = remove_extreme_date_values(df, drop_dict) #removes extreme dates, usually ocr misreads
     df, drop_dict = remove_edge_nat_dates(df, drop_dict) #removes NaT dates from start and end of statement
