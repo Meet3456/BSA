@@ -194,8 +194,17 @@ def parse_dates_with_format(x, is_day_first=True, start_date=None, year_in_date_
     except TypeError: #for when there are NaN float values in the date column
         pass
 
-
-
+def extract_text_from_first_page(result):
+    try:
+        first_page = result["analyzeResult"]["pages"][0]
+        text = ""
+        lines = first_page["lines"]
+        for line in lines:
+            text += line["content"] + " "
+        return text
+    except Exception as e:
+        print(f"[ERROR] extract_text_from_first_page(): {str(e)}")
+        return ""
 
 def date_handler_main(df, result):
 
@@ -204,7 +213,8 @@ def date_handler_main(df, result):
     
     #Calling parse_dates() to convert dates to standard format (YYYY-MM-DD) and then converting them to type datetime in pandas
     try:
-        start_date = bse_openai.extract_statement_period(result, 0)[0] - relativedelta(days=1) #necessary for statements without year in date
+        text = extract_text_from_first_page(result)
+        start_date = bse_openai.extract_statement_period_from_first_page(text)[0] - relativedelta(days=1) #necessary for statements without year in date
     except:
         start_date = None
     if start_date is None:

@@ -8,6 +8,7 @@ from loguru import logger
 
 import utils.config as config
 import data_standardization.date_handler as date_handler
+import data_standardization.period_split as period_split
 
 def check_if_year_in_start_date(start_date):
     # Function to check if the year is present in the start date
@@ -97,6 +98,80 @@ def extract_statement_period(result, table_no):
         start_date, end_date = extract_statement_period(result, table_no + 1)
     return start_date, end_date
 
+def extract_statement_period_from_first_page(text):
+    try:
+        # Regex patterns for different statement formats
+        check0 = re.compile(r"\b\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\s+(?:to|and|–|-|:)\s+\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\b", re.I)
+        check1 = re.compile(r"\d+(\.| |-|/|,)\d+(\.| |-|/|,)\d+ (to|and|-|:| )+ \d+(\.| |-|/|,)\d+(\.| |-|/|,)\d+", re.I)
+        check2 = re.compile(r"\d+(\.| |-|/|,)[a-z]+(\.| |-|/|,)\d+ (to|and|-|:| |\| to date :) \d+(\.| |-|/|,)[a-z]+(\.| |-|/|,)\d+", re.I)
+        check3 = re.compile(r"[a-z]+(\.| |-|/|,)\d+(\.| |-|/|,| )+\d+ (to|and|-|:| ) [a-z]+(\.| |-|/|,)\d+(\.| |-|/|,| )+\d+", re.I)
+        check4 = re.compile(r"\d{1,2} [a-zA-Z]{3,9} ?- ?\d{1,2} [a-zA-Z]{3,9} \d{4}", re.I)
+        check5 = re.compile(r"\d{1,2}-[A-Z]{3}-\d{2}\s*(to|and|-|:|To:)\s*\d{1,2}-[A-Z]{3}-\d{2}", re.I)
+        check6 = re.compile(r"\b\d{1,2}\s+[A-Za-z]{3,9}\s+(?:to|and|-|–)\s+\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\b", re.I)
+
+        all_checks = [check0, check1, check2, check3, check4, check5, check6]
+
+        for check in all_checks:
+            found = check.search(text)
+            if not found:
+                continue
+            # print(f"found: {found}")
+            matched_text = found.group(0)
+
+            out = period_split.normalize_period(matched_text)
+            start_date = out["start_raw"]
+            end_date = out["end_raw"]
+
+            print(f"start_date: {start_date}")
+            print(f"end_date: {end_date}")
+
+            # Detect if year is present in start date
+            try:
+                year_in_date_flag = check_if_year_in_start_date(start_date)
+            except Exception:
+                year_in_date_flag = False
+            # print("year_in_date_flag:", year_in_date_flag)
+
+            if not year_in_date_flag:
+                end_date_obj = None
+
+                # ➤ Parse end date with fallback formats
+                for fmt in ("%d %B %Y", "%d %b %Y"):
+                    try:
+                        end_date_obj = datetime.strptime(end_date, fmt)
+                        break
+                    except ValueError:
+                        pass
+
+                if end_date_obj is None:
+                    continue  # If still not parsed skip to next regex
+
+                # ➤ Append assumed year to start date
+                start_try = None
+                for fmt in ("%d %B %Y", "%d %b %Y"):
+                    try:
+                        start_try = datetime.strptime(f"{start_date} {end_date_obj.year}", fmt)
+                        break
+                    except ValueError:
+                        pass
+
+                if start_try is None:
+                    continue
+
+                corrected_year = end_date_obj.year - 1 if start_try > end_date_obj else end_date_obj.year
+                start_date = f"{start_date} {corrected_year}"
+
+            # Final conversion using your standard date handler
+            start_date = date_handler.parse_dates(start_date)
+            # print("parsed start_date:", start_date)
+            end_date = date_handler.parse_dates(end_date)
+            return start_date, end_date
+
+        return None, None
+
+    except Exception as e:
+        print(f"[ERROR] extract_statement_period(): {str(e)}")
+        return None, None
 
 def find_start_date_manually(series):
     try:
