@@ -99,8 +99,10 @@ def non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, 
     if not date_ranges:
         print("No date ranges found")
 
-        start = df.date.min().date()
-        end = df.date.max().date()
+        # start = df.date.min().date()
+        start = pd.to_datetime(df.date.min())
+        # end = df.date.max().date()
+        end = pd.to_datetime(df.date.max())
         days_diff = (end - start).days
         print(f"Calculated statement period: {days_diff} days")
 
@@ -132,8 +134,10 @@ def non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, 
                 result.update(process_monthwise(filtered_df, basic_info, od_limit))
     except Exception as e:
         print(f"Error in spliting df rangewise: {e}")
-        start = df.date.min().date()
-        end = df.date.max().date()
+        # start = df.date.min().date()
+        # end = df.date.max().date()
+        start = pd.to_datetime(df.date.min())
+        end = pd.to_datetime(df.date.max())
         days_diff = (end - start).days
         print(f"Calculated statement period: {days_diff} days")
 
