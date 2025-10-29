@@ -162,6 +162,25 @@ def get_overdraft_tuples(basic_information_list):
                 logger.warning(f"Skipping invalid overdraft entry {value} → {e}")
     return od_limit_list
 
+def get_true_balance(df):
+    df["credit_true"] = df["credit"]
+    df.loc[df['is_matched'] == True, 'credit_true'] = 0
+    df["balance_true"] = 0.0
+    try:
+        if not df.loc[0, 'is_matched']:
+            df.loc[0, "balance_true"] = df.loc[0, "balance"]
+        else:
+            df.loc[0, "balance_true"] = df.loc[0, "balance"] - (df.loc[0, "credit"] if pd.notna(df.loc[0, "credit"]) else 0)
+            
+        for i in range(1, len(df)):
+            debit = df.loc[i, 'debit'] if pd.notna(df.loc[i, 'debit']) else 0
+            credit = df.loc[i, 'credit_true'] if pd.notna(df.loc[i, 'credit_true']) else 0
+            df.loc[i, 'balance_true'] = df.loc[i-1, 'balance_true'] - debit + credit
+        return df
+    except Exception as e:
+        print(f"Error in get_true_balance: {e}")
+        return df
+
 
 def daily_balances_json(df, basic_information_list):
     """
@@ -182,6 +201,7 @@ def daily_balances_json(df, basic_information_list):
         if not overdraft_tuples:
             logger.warning("No overdraft tuples found. Overdraft limit will remain 0.")
         # Get the last balance for each day with transactions
+        df = get_true_balance(df)
         daily_closing_df = df.groupby("date").last()
         daily_closing_df = daily_closing_df[["balance", "balance_true"]]  # Keep only the balance
         min_max_daterange = pd.date_range(daily_closing_df.index[0], daily_closing_df.index[-1], freq="D")
@@ -214,8 +234,9 @@ def daily_balances_json(df, basic_information_list):
             daily_closing_df.loc[mask, 'overdraft_limit'] = limit
 
         daily_closing_df['od_balance'] = daily_closing_df['overdraft_limit'] + daily_closing_df['close'] 
-        daily_closing_df['od_balance'] = daily_closing_df['od_balance'].round(2)
-        print(daily_closing_df.head())
+        daily_closing_df[['od_balance', 'close_true']] = daily_closing_df[['od_balance', 'close_true']].round(2)
+        daily_closing_df = daily_closing_df[['date', 'open', 'close', 'close_true', 'od_balance']]
+        # print(daily_closing_df.head())
 
         daily_closing_df["date"] = daily_closing_df["date"].dt.strftime("%d %b %Y")
         daily_closing_df = daily_closing_df.replace({np.nan: None})

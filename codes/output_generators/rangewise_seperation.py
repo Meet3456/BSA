@@ -113,21 +113,35 @@ def non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, 
 
     # Case 2: With date_ranges (range-wise processing)
     print("Date ranges found")
-    for period, od_limit in date_ranges.items():
-        temp = period.replace("From", "").strip()
-        start_date, end_date = [pd.to_datetime(x.strip()) for x in temp.split("to")]
-        print(f"Start date: {start_date}")
-        print(f"End date: {end_date}")
+    try:
+        for period, od_limit in date_ranges.items():
+            temp = period.replace("From", "").strip()
+            start_date, end_date = [pd.to_datetime(x.strip()) for x in temp.split("to")]
+            print(f"Start date: {start_date}")
+            print(f"End date: {end_date}")
 
-        days_diff = (end_date - start_date).days
+            days_diff = (end_date - start_date).days
+            print(f"Calculated statement period: {days_diff} days")
+
+            if days_diff <= 45:
+                print("Calling single period function")
+                result.update(process_single_period(df, basic_info, od_limit, start_date, end_date))
+            else:
+                print("Calling monthwise function")
+                filtered_df = df[(df.date >= start_date) & (df.date <= end_date)]
+                result.update(process_monthwise(filtered_df, basic_info, od_limit))
+    except Exception as e:
+        print(f"Error in spliting df rangewise: {e}")
+        start = df.date.min().date()
+        end = df.date.max().date()
+        days_diff = (end - start).days
         print(f"Calculated statement period: {days_diff} days")
 
         if days_diff <= 45:
             print("Calling single period function")
-            result.update(process_single_period(df, basic_info, od_limit, start_date, end_date))
+            return process_single_period(df, basic_info, 0.0, start, end)
         else:
             print("Calling monthwise function")
-            filtered_df = df[(df.date >= start_date) & (df.date <= end_date)]
-            result.update(process_monthwise(filtered_df, basic_info, od_limit))
+            return process_monthwise(df, basic_info, 0.0)
 
     return result

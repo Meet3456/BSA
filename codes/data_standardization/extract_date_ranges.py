@@ -2,6 +2,7 @@ import re
 from datetime import datetime
 import metrics.bse_openai as bse_openai
 import data_standardization.date_handler as date_handler
+import data_standardization.period_split as period_split
 
 def extract_statement_period(text):
     try:
@@ -23,22 +24,27 @@ def extract_statement_period(text):
             print(f"found: {found}")
             matched_text = found.group(0)
 
-            period_midpoint_match = re.search(r"\b(to|and|–|-|:)\b", matched_text, re.I)
-            if not period_midpoint_match:
-                continue
+            # period_midpoint_match = re.search(r"\b(to|and|–|-|:)\b", matched_text, re.I)
+            # if not period_midpoint_match:
+            #     continue
 
-            period_midpoint = period_midpoint_match.group(0)
-            # period_midpoint = re.search(r"(to|and| - |:|–)", found.group(0), re.I).group(0)
-            # start_date, end_date = found[0].split(period_midpoint)
+            # period_midpoint = period_midpoint_match.group(0)
+            # # period_midpoint = re.search(r"(to|and| - |:|–)", found.group(0), re.I).group(0)
+            # # start_date, end_date = found[0].split(period_midpoint)
 
-            parts = re.split(rf"\b{re.escape(period_midpoint)}\b", matched_text, maxsplit=1)
-            # parts = re.split(period_midpoint, found.group(0), maxsplit=1)
-            if len(parts) != 2:
-                continue
+            # parts = re.split(rf"\b{re.escape(period_midpoint)}\b", matched_text, maxsplit=1)
+            # # parts = re.split(period_midpoint, found.group(0), maxsplit=1)
+            # if len(parts) != 2:
+            #     continue
 
-            # start_date = parts[0].strip()
-            # end_date = parts[1].strip()
-            start_date, end_date = [p.strip() for p in parts]
+            # # start_date = parts[0].strip()
+            # # end_date = parts[1].strip()
+            # start_date, end_date = [p.strip() for p in parts]
+
+            out = period_split.normalize_period(matched_text)
+            start_date = out["start_raw"]
+            end_date = out["end_raw"]
+
             print(f"start_date: {start_date}")
             print(f"end_date: {end_date}")
 
@@ -129,9 +135,9 @@ def extract_overdraft_limit(text):
                 number_float = float(number_str.replace(",", ""))
                 return number_float
             except ValueError:
-                return None  # If conversion fails
+                return 0.0  # If conversion fails
 
-    return None  # If no number found
+    return 0.0  # If no number found
 
 def get_date_ranges(result):
     pages = result["analyzeResult"]["pages"]
