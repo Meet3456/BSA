@@ -146,6 +146,8 @@ def get_date_ranges(result):
         lines = page["lines"]
         text = ""
         for line in lines:
+            if "Rates effective from" in line["content"].strip() or "Rate effective from" in line["content"].strip():
+                continue
             text += line["content"] + " "
         
         # print(text)
