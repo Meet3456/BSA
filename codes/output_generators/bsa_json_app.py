@@ -439,7 +439,7 @@ def fraud_json_analysis(df):
                 fraud_json[name] = json_df_fraud
 
         if not fraud_json:
-            fraud_json['message'] = "This statement period does not contain any fraud transactions"
+            fraud_json['message'] = "This statement period does not contain any anomalies"
 
         # logger.info("Fraud analysis JSON generated successfully")
         return fraud_json
