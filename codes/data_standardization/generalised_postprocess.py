@@ -344,6 +344,17 @@ def drop_footer_rows(df, drop_dict):
     df = df[~footer_mask]
     return df, drop_dict
 
+def drop_footer_rows_manually(df, drop_dict):
+    #Dropping rows that contain TASMAX in particulars or 43323863
+    try:
+        targets = ["TASMAX LTD", "43323863"]
+        mask = df['particulars'].isin(targets)
+        drop_dict['footer rows manually'] = df.loc[mask, 'og_indices'].tolist()
+        df = df[~mask]
+        return df, drop_dict
+    except Exception as e:
+        return df, drop_dict
+
 def drop_two_col_nans(df, drop_dict):
     #Dropping all those rows where debit and credit are both NaNs  
     two_col_nan_mask = (df['debit'].isna() & df['credit'].isna())
@@ -864,6 +875,7 @@ def generalised_postprocess_main(df, result=None):
     
     df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
     df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
+    df, drop_dict = drop_footer_rows_manually(df, drop_dict)
 
     df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
