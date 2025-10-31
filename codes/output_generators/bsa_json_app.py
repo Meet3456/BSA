@@ -197,6 +197,12 @@ def daily_balances_json(df, basic_information_list):
           with 'date', 'open', and 'close' balances. Returns {} on error.
     """
     try:
+        print("Printing df")
+        print(df)
+        print("="*100)
+        print("basic_information_list")
+        print(basic_information_list)
+        print("="*100)
         overdraft_tuples = get_overdraft_tuples(basic_information_list)
         if not overdraft_tuples:
             logger.warning("No overdraft tuples found. Overdraft limit will remain 0.")
