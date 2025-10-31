@@ -118,7 +118,8 @@ def create_trimmed_json(request):
     trimmed_json["Balance Trends"] = balance_trends_json(df)          
 
     #Daily Balances
-    trimmed_json["Daily balances"] = daily_balances_json(df) 
+    basic_information_list = request.full_response['results'][-1]['result']['data']["Basic Information Monthwise"]
+    trimmed_json["Daily balances"] = daily_balances_json(df_non_true_txns, basic_information_list) 
 
     #Monthly Top 5 Transactions
     trimmed_json['Monthly Top5 Transactions'] = monthly_top5_json(df)  
@@ -144,6 +145,9 @@ def create_trimmed_json(request):
         trimmed_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(df)
         trimmed_json["Balance Trends Graph"] = bsa_json_app_graph.balance_trends_graph(df)
         trimmed_json["Transaction Summary Graph"] = bsa_json_app_graph.transaction_summary_graph(df)
+
+    # Overdraft Limit List
+    trimmed_json["Basic Information Monthwise"] = basic_information_list
 
     #Sanitized JSON
     sanitized_trimmed_json = sanitize_for_json(trimmed_json)
