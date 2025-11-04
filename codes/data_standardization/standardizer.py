@@ -664,7 +664,8 @@ def find_col_indices_2(result):
 
             # Check if table should be ignored
             ignore_tables = [
-                ['Sortcode', 'Account Number', 'Sheet Number'],  # Example ignore list
+                ['Sortcode', 'Account Number', 'Sheet Number'],  
+                ['Sortcode', 'Account Number Sheet Number'],
             ]
             
             if should_ignore_table(temp_df, ignore_tables):
