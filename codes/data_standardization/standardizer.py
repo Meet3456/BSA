@@ -546,6 +546,46 @@ def standardize_mini(df, col_indices):
         
 #     return df, raw_df, initial_dropped_df
 
+def ignore_table(temp_df):
+    expected_headers = ["Sortcode", "Account Number", "Sheet Number"]
+    first_row = temp_df.iloc[0].tolist()
+    return all(item in first_row for item in expected_headers)
+
+def should_ignore_table(df, ignore_tables):
+    """
+    Check if a dataframe should be ignored based on master ignore list.
+    
+    Args:
+        df: pandas DataFrame to check
+        ignore_tables: list of lists, where each inner list contains column names to check
+        
+    Returns:
+        True if table should be ignored, False otherwise
+    """
+    if df.empty:
+        return True
+    
+    # Get column names (converted to lowercase for comparison)
+    df_columns = [str(col).lower().strip() for col in df.columns]
+    
+    # Get first row values (converted to lowercase for comparison)
+    first_row_values = []
+    if len(df) > 0:
+        first_row_values = [str(val).lower().strip() for val in df.iloc[0].values if pd.notna(val)]
+    
+    # Combine columns and first row values
+    all_possible_headers = set(df_columns + first_row_values)
+    
+    # Check each ignore list
+    for ignore_list in ignore_tables:
+        ignore_list_lower = [col.lower().strip() for col in ignore_list]
+        # If all columns from this ignore list are present, return True
+        if all(col in all_possible_headers for col in ignore_list_lower):
+            return True
+    
+    return False
+
+
 def find_col_indices_2(result):
     df_records = []
     raw_df_records = []
@@ -619,6 +659,16 @@ def find_col_indices_2(result):
             non_empty_count = temp_df.apply(lambda row: row.apply(lambda x: not (pd.isna(x) or x == '')).sum(), axis=1)
             temp_df = temp_df[non_empty_count > 1]
 
+            # print("Raw table")
+            # display(temp_df)
+
+            # Check if table should be ignored
+            ignore_tables = [
+                ['Sortcode', 'Account Number', 'Sheet Number'],  # Example ignore list
+            ]
+            
+            if should_ignore_table(temp_df, ignore_tables):
+                continue
             # print("Raw table")
             # display(temp_df)
             
