@@ -11,6 +11,9 @@ import json
 from data_standardization import pdf_trimmer
 from data_standardization import no_headers
 from data_standardization import generalised_postprocess
+import io
+from pdf2image import convert_from_bytes
+from PIL import Image
 
 
 import warnings
@@ -729,6 +732,43 @@ def find_col_indices_2(result):
         
     return df, raw_df, initial_dropped_df
 
+def convert_pdf_to_300dpi_bytes(pdf_bytes):
+    """
+    Converts PDF bytes to 300 DPI and returns bytes.
+    """
+    try:
+        logger.info("Converting PDF to 300 DPI...")
+        
+        # Convert PDF bytes to images at 300 DPI
+        images = convert_from_bytes(pdf_bytes, dpi=300)
+        logger.info(f"Converted {len(images)} pages to 300 DPI images")
+        
+        # Convert images back to PDF bytes
+        output_buffer = io.BytesIO()
+        
+        if len(images) == 1:
+            images[0].save(output_buffer, format='PDF', resolution=300.0)
+        else:
+            images[0].save(
+                output_buffer,
+                format='PDF',
+                save_all=True,
+                append_images=images[1:],
+                resolution=300.0
+            )
+        
+        output_buffer.seek(0)
+        output_bytes = output_buffer.read()
+        
+        logger.success(f"Converted PDF to 300 DPI ({len(output_bytes)} bytes)")
+        return output_bytes
+        
+    except Exception as e:
+        logger.error(f"Error converting PDF to 300 DPI: {str(e)}")
+        logger.warning("Returning original PDF bytes")
+        return pdf_bytes
+
+
 def impute_nan_particulars(df, raw_df):
     try:
         # Identify rows with missing/empty particulars
@@ -793,6 +833,8 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
     # with open(f'output_{req_id}.pdf', 'wb') as f:
     #     f.write(source)
     log.success('PDF trimmed to required pages')
+    source = convert_pdf_to_300dpi_bytes(source)
+    log.success('PDF preprocessed to 300 DPI')
 
     result = azure_ocr_new_africa(source)
     # with open("result_ocr.json", "r") as f:
