@@ -835,7 +835,7 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
     # with open(f'output_{req_id}.pdf', 'wb') as f:
     #     f.write(source)
     log.success('PDF trimmed to required pages')
-    source = convert_pdf_to_300dpi_bytes(source)
+    # source = convert_pdf_to_300dpi_bytes(source)
     log.success('PDF preprocessed to 300 DPI')
 
     result = azure_ocr_new_africa(source)
