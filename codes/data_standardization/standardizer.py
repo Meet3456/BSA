@@ -673,8 +673,9 @@ def find_col_indices_2(result):
             
             if should_ignore_table(temp_df, ignore_tables):
                 continue
-            # print("Raw table")
-            # display(temp_df)
+            print("Raw table")
+            print(temp_df)
+            print("="*50)
             
             if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:
                 temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 2, 'balance': 3}
