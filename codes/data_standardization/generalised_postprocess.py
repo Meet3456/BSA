@@ -556,7 +556,7 @@ def compute_balance(df):
     return df
 
 
-def swap_debit_credit(df):
+def swap_debit_credit1(df):
     #Computes amount balance inconsistency, and if swapping debit and credit values for inconsistent rows fixes the
     #inconsistency, then swaps those rows. Helps when OCR has misread debit value into credit column or vice versa
     try:
@@ -577,6 +577,51 @@ def swap_debit_credit(df):
         pass
     return df
 
+def swap_debit_credit(df):
+    """
+    Computes amount balance inconsistency, and if swapping debit and credit values 
+    for inconsistent rows fixes the inconsistency, then swaps those rows. 
+    Helps when OCR has misread debit value into credit column or vice versa.
+    Drops rows containing 'BROUGHT FORWARD' in particulars.
+    """
+    try:
+        # Drop rows with 'BROUGHT FORWARD' in particulars
+        if 'particulars' in df.columns:
+            df = df[~df['particulars'].str.contains('BROUGHT FORWARD', case=False, na=False)].copy()
+        
+        # Reset index after dropping rows
+        df = df.reset_index(drop=True)
+        
+        # Fill NaN values with 0 for calculation
+        df['excel_amt'] = df['credit'].fillna(0) - df['debit'].fillna(0)
+        df['comp_with_bal'] = round((df['balance'].shift(1).fillna(0) + df['excel_amt']), 2)
+        
+        # Find inconsistent rows
+        inconsistent_df = df[df['balance'] != df['comp_with_bal']]
+        
+        if len(inconsistent_df) > 0:
+            inconsistent_amt = round(abs(inconsistent_df['comp_with_bal'] - inconsistent_df['balance']), 2)
+            
+            # Find swappable rows
+            swappable_mask = (
+                (inconsistent_df['debit'].fillna(0) * 2 == inconsistent_amt) | 
+                (inconsistent_df['credit'].fillna(0) * 2 == inconsistent_amt)
+            )
+            swappable_indices = inconsistent_df[swappable_mask].index
+            
+            # Swap debit and credit values where required
+            if len(swappable_indices) > 0:
+                df.loc[swappable_indices, ['debit', 'credit']] = df.loc[swappable_indices, ['credit', 'debit']].values
+        
+        # Recompute column values after swapping
+        df['excel_amt'] = df['credit'].fillna(0) - df['debit'].fillna(0)
+        df['comp_with_bal'] = round((df['balance'].shift(1).fillna(0) + df['excel_amt']), 2)
+        df['inconsistent'] = df['comp_with_bal'] - df['balance']
+        
+    except Exception as e:
+        print(f"Error in swap_debit_credit1: {e}")
+        pass
+    return df
 
 def choose_not_nan(value1, value2):
     #Helper function for merge_multiline()
