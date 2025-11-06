@@ -595,6 +595,7 @@ def swap_debit_credit(df):
         # Fill NaN values with 0 for calculation
         df['excel_amt'] = df['credit'].fillna(0) - df['debit'].fillna(0)
         df['comp_with_bal'] = round((df['balance'].shift(1).fillna(0) + df['excel_amt']), 2)
+        df['balance'] = round(df['balance'], 2)
         
         # Find inconsistent rows
         inconsistent_df = df[df['balance'] != df['comp_with_bal']]
@@ -939,11 +940,14 @@ def generalised_postprocess_main(df, result=None):
     df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
+    # display(df)
 
     # if abs(df['date'].nunique() - df['balance'].nunique()) < 9:     # removed after generalizing compute_balance function
     df = compute_balance(df)
+    # display(df)
 
     df = swap_debit_credit(df) #in case of amt-bal inconsistency, tries swapping dr and cr
+    # display(df)
     
     df, drop_dict = merge_multiline_main(df, drop_dict) #tries to merge and solve ocr read inconsistencies
 

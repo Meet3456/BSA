@@ -674,9 +674,9 @@ def find_col_indices_2(result):
             
             if should_ignore_table(temp_df, ignore_tables):
                 continue
-            print("Raw table")
-            print(temp_df)
-            print("="*50)
+            # print("Raw table")
+            # display(temp_df)
+            # print("="*50)
             
             if firstpage_col_indices == {'date': 0, 'particulars': 1, 'debit': 2, 'credit': 3, 'balance': 4} and temp_df.shape[1] == 4 and temp_col_indices == {}:
                 temp_col_indices = {'date': 0, 'particulars': 1, 'debit': 2, 'balance': 3}
@@ -814,6 +814,8 @@ def find_col_indices_3(result, fill_spanned_with_blank=True):
             # temp_data[row][col] = txt
             if row in [0, 1]: 
                 cell_content_lower = txt.lower().strip()
+                if cell_content_lower == "your hsbc kinetic current account details":
+                    continue
                 if cell_content_lower in config.headers_lookup:
                     header_key = config.headers_lookup[cell_content_lower]
                     if header_key not in temp_col_indices:
@@ -858,15 +860,18 @@ def find_col_indices_3(result, fill_spanned_with_blank=True):
             if should_ignore_table(temp_df, ignore_tables):
                 continue
 
-            # Append " OD" to second last column if last column contains "OD"
+            # Append " OD" to second last column if last column contains "OD" for NatWest statements
             temp_df.iloc[:, -2] = temp_df.apply(
             lambda x: f"{x.iloc[-2]} OD"
             if str(x.iloc[-1]).strip() in ["OD", "OD :unselected:"]
             else x.iloc[-2],
             axis=1
         )
-            if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4}: # hardcoding for NatWest issue
+            if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4}: # hardcoding for NatWest issue when debit and credit headers are merged but columns are separate
                 temp_col_indices = {'date': 0, 'particulars': 1, 'credit': 2, 'debit': 3, 'balance': 4}
+
+            if temp_col_indices == {'date': 0, 'particulars': 1, 'debit': 3, 'credit': 4, 'balance': 5}: # hardocoding for HSBC UK issue when particulars col is 3rd but picked as 2nd
+                temp_col_indices = {'date': 0, 'particulars': 2, 'debit': 3, 'credit': 4, 'balance': 5}
 
             # print("temp_col_indices before coord check:", temp_col_indices)
             if 0 < len(temp_col_indices) < 3:
