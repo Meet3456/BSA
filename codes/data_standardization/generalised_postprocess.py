@@ -128,7 +128,8 @@ def amt_col_postprocess(df):
     #Function is called only when 'amt' column is present in dataframe (Currently for kotak_2, kotak_4, unionbank_1)
     #Creates 'debit' and 'credit' columns from 'amt' column, then drops the latter column
     perc_nan_amt = df['amt'].isna().mean()
-    if perc_nan_amt > 0.9:
+    # print(f"perc_nan_amt: {perc_nan_amt}")
+    if perc_nan_amt > 0.91:
         # print('dropping amt col')
         df = df.drop('amt', axis=1)
         return df
@@ -393,7 +394,7 @@ def keep_first_amount(value):
         print(f"Error in keep_first_amount: {e}")
         return value
 
-def extract_no_from_str(series):
+def extract_no_from_str1(series):
    result = (series.astype(str)
              .str.replace('DR', '-', regex=False)  
              .str.replace('Dr', '-', regex=False)
@@ -408,6 +409,19 @@ def extract_no_from_str(series):
              )
    return pd.to_numeric(result, errors='coerce')
 
+def extract_no_from_str(series):
+    result = (series.astype(str)
+              .str.replace('DR', '-', regex=False)
+              .str.replace('Dr', '-', regex=False)
+              .str.replace('D', '-', regex=False)
+              .str.replace(r"[^-\d.,]", "", regex=True)  # Remove non-numeric early (keep commas for now)
+              .str.replace(',', '', regex=False)  # Remove commas
+              .str.replace(r'^(.+)-$', r'-\1', regex=True)  # Move trailing minus to front
+              .str.replace(r'(?<!^)-', '', regex=True)  # Remove internal minuses
+              .str.replace(r'^-+', '-', regex=True)  # Consolidate leading minuses
+              .str.replace(r'(?<!\.)\b(\d+)(\d{2})$', r'\1.\2', regex=True)  # Add decimal if needed
+              )
+    return pd.to_numeric(result, errors='coerce')
 
 def drop_extreme_numeric_values(df):
     nan_ratio = df['balance'].isna().mean() > 0.7

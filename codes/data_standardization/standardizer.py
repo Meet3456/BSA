@@ -734,6 +734,195 @@ def find_col_indices_2(result):
         
     return df, raw_df, initial_dropped_df
 
+def _make_empty_grid(r, c, fill=""):
+    return [[fill for _ in range(c)] for _ in range(r)]
+
+def _place_cell(grid, r, c, text, rs=1, cs=1, fill_spanned_with_blank=True):
+    grid[r][c] = text
+    if rs > 1 or cs > 1:
+        for rr in range(r, r + rs):
+            for cc in range(c, c + cs):
+                if rr == r and cc == c:
+                    continue
+                if fill_spanned_with_blank:
+                    grid[rr][cc] = ""
+
+def find_col_indices_3(result, fill_spanned_with_blank=True):
+    df_records = []
+    raw_df_records = []
+    initial_dropped_records = []
+    firstpage_col_indices = {}
+    firstpage_col_coords = {}
+    temp_col_indices = {}
+
+    # headers_lookup = {}
+    # for key, value_list in config.headers.items():
+    #     for header_text in value_list:
+    #         headers_lookup[header_text] = key
+
+    # headers_lookup_generalised = {}
+    # for key, value_list in config.headers_generalised.items():
+    #     for header_text in value_list:
+    #         headers_lookup_generalised[header_text] = key
+    if result.get("status") != "succeeded":
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+    
+    ar = result.get("analyzeResult", {})
+    tables = ar.get("tables", []) or []
+    page_tables = defaultdict(list)
+    for table_no, table in enumerate(tables):
+        if table['boundingRegions'][0]['pageNumber'] == 1:
+            #Strictly skipping page 1 because it is either appended twice or appended for calculating basic information only
+            continue
+
+        row_count = table.get("rowCount", 0)
+        col_count = table.get("columnCount", 0)
+        cells = table.get("cells", []) or []
+        page_num = None
+        br = table.get("boundingRegions") or []
+
+        if br and "pageNumber" in br[0]:
+            page_num = br[0]["pageNumber"]
+        if page_num is None and cells:
+            fbr = cells[0].get("boundingRegions") or []
+            if fbr and "pageNumber" in fbr[0]:
+                page_num = fbr[0]["pageNumber"]
+        if page_num is None:
+            page_num = 1
+
+        grid = _make_empty_grid(row_count, col_count, "")
+        cells_sorted = sorted(cells, key=lambda c: (c.get("rowIndex", 0), c.get("columnIndex", 0)))
+
+        # print('Table no.: ', table_no)
+        if table_no in [1, 2, 3, 4, 5, 6] and len(temp_col_indices) > 3:
+            firstpage_col_indices = temp_col_indices.copy()
+            if len(temp_col_coords) > 3:
+                firstpage_col_coords = temp_col_coords.copy()
+            # print('firstpage_col_indices: ', firstpage_col_indices)
+
+        temp_col_indices = {}
+        temp_col_coords = {}
+        temp_data = {}
+        for cell in cells_sorted:
+            row = cell.get("rowIndex", 0)
+            col = cell.get("columnIndex", 0)
+            rs = max(1, cell.get("rowSpan", 1))
+            cs = max(1, cell.get("columnSpan", 1))
+            txt = cell.get("content", "") or ""
+            # if row not in temp_data:
+            #     temp_data[row] = {}
+            # temp_data[row][col] = txt
+            if row in [0, 1]: 
+                cell_content_lower = txt.lower().strip()
+                if cell_content_lower in config.headers_lookup:
+                    header_key = config.headers_lookup[cell_content_lower]
+                    if header_key not in temp_col_indices:
+                        temp_col_indices[header_key] = col
+                        temp_col_coords[header_key] = {'xmin': cell['boundingRegions'][0]['polygon'][0], 'xmax': cell['boundingRegions'][0]['polygon'][2]}
+                        continue
+
+                headers_generalised = {k:v for k, v in config.headers_lookup_generalised.items() if v not in temp_col_indices}
+                cell_content_clean = ''.join(txt.split()).lower()
+                matched_key = None
+                for word in headers_generalised:
+                    if word in cell_content_clean:
+                        matched_key = headers_generalised[word]
+                        break
+                
+                if matched_key and not check_for_conflicting_key(matched_key, temp_col_indices) and matched_key not in temp_col_indices:
+                    temp_col_indices[matched_key] = col
+                    temp_col_coords[matched_key] = {'xmin': cell['boundingRegions'][0]['polygon'][0], 'xmax': cell['boundingRegions'][0]['polygon'][2]}
+
+            _place_cell(grid, row, col, txt, rs, cs, fill_spanned_with_blank)
+            # print(f"Placed cell at row {row}, col {col}: '{txt}' (rs={rs}, cs={cs})")
+        
+        if grid:
+            temp_df = pd.DataFrame(grid, columns=[i for i in range(col_count)])
+            # print("Raw table")
+            # display(temp_df)
+            # print("="*50)
+            temp_df.index = temp_df.index.astype(int)
+            temp_df = temp_df.sort_index()
+            temp_df = temp_df[sorted(temp_df.columns, key=lambda x: int(x))]   # Sorting columns based on integer values of column names
+            # dropping row if only one col is present
+            non_empty_count = temp_df.apply(lambda row: row.apply(lambda x: not (pd.isna(x) or x == '')).sum(), axis=1)
+            temp_df = temp_df[non_empty_count > 1]
+
+            # Check if table should be ignored
+            ignore_tables = [
+                ['Sortcode', 'Account Number', 'Sheet Number'],  
+                ['Sortcode', 'Account Number Sheet Number'],
+                ['Sortcode', 'Account', 'Number', 'Sheet Number']
+            ]
+            
+            if should_ignore_table(temp_df, ignore_tables):
+                continue
+
+            # Append " OD" to second last column if last column contains "OD"
+            temp_df.iloc[:, -2] = temp_df.apply(
+            lambda x: f"{x.iloc[-2]} OD"
+            if str(x.iloc[-1]).strip() in ["OD", "OD :unselected:"]
+            else x.iloc[-2],
+            axis=1
+        )
+            if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4}: # hardcoding for NatWest issue
+                temp_col_indices = {'date': 0, 'particulars': 1, 'credit': 2, 'debit': 3, 'balance': 4}
+
+            # print("temp_col_indices before coord check:", temp_col_indices)
+            if 0 < len(temp_col_indices) < 3:
+                temp_col_indices = {}
+
+            if bool(temp_col_indices) == False:
+                try:
+                    temp_col_indices = find_idx_from_coords(result, firstpage_col_coords, table_no)
+                    # for key,value in temp_col_indices.items():
+                    #     temp_col_indices[key] = temp_df.columns[value]
+                except:
+                    temp_col_indices = firstpage_col_indices.copy()
+
+            # print('Final column indices for this table:\n', temp_col_indices)
+            try:
+                # temp_col_indices['particulars'] = check_particulars_col(temp_df)
+                raw_df_records.append(temp_df.to_dict('records'))
+                temp_df = standardize_mini(temp_df, temp_col_indices)
+                # print("Standardized table")
+                # display(temp_df)
+                # print("="*50)
+                df_records.append(temp_df.to_dict('records'))
+            except Exception as e:
+                initial_dropped_records.append(temp_df.to_dict('records'))
+                pass
+
+    if not firstpage_col_coords:
+        firstpage_col_coords = temp_col_coords
+
+    try:
+        temp_df_read_data = {}
+        for page in result['analyzeResult']['pages'][-2:]:
+            lines = page['lines']
+            if len(lines) in [6, 7]:
+                last_page_lines = result["analyzeResult"]["pages"][-1]["lines"]
+                
+                for line in last_page_lines:
+                    x_min_line = line['polygon'][0]
+                    for key in list(firstpage_col_coords.keys()): 
+                        x_min = firstpage_col_coords[key]["xmin"]
+                        if abs(x_min - x_min_line) < 0.7:
+                            temp_df_read_data[key] = line['content']
+                            firstpage_col_coords.pop(key)
+                            break
+        
+        if temp_df_read_data:
+            df_records.append([temp_df_read_data])
+    except Exception as e:
+        pass
+    
+    df = pd.DataFrame([record for sublist in df_records for record in sublist]) if df_records else pd.DataFrame()
+    raw_df = pd.DataFrame([record for sublist in raw_df_records for record in sublist]) if raw_df_records else pd.DataFrame()
+    initial_dropped_df = pd.DataFrame([record for sublist in initial_dropped_records for record in sublist]) if initial_dropped_records else pd.DataFrame()
+        
+    return df, raw_df, initial_dropped_df
+
 def convert_pdf_to_300dpi_bytes(pdf_bytes):
     """
     Converts PDF bytes to 300 DPI and returns bytes.
@@ -850,7 +1039,7 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
 
     if is_headers:
         log.info('Headers detected in statement')
-        df, raw_df, initial_dropped_df = find_col_indices_2(result)
+        df, raw_df, initial_dropped_df = find_col_indices_3(result)
         log.success('Dataframe created with the required cols')
         df = impute_nan_particulars(df, raw_df)
     else:

@@ -398,6 +398,7 @@ def amount_balance_inconsistency(df):
             "transaction", "reason", "date", "particulars", 
             "debit", "credit", "balance", "inconsistent_amount"
         ]].drop_duplicates()
+        # display(records)
         
         return "Detected", days, records
         
