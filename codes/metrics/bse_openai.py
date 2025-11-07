@@ -280,7 +280,7 @@ def extract_bank_name(result):
     text = get_personal_details_from_openai(result)
     print("text for bank name extraction:", text)
 
-    if "AccountScore" in text:
+    if "AccountScore" in text or "Account Score" in text:
         return {"bank_name": "AccountScore"}
 
     prompt = "Extract the following information from the text. If a specific piece of information is not present, leave that attribute blank:\n"

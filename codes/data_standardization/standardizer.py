@@ -889,6 +889,25 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                     print("Error in WEATHERBYS specific processing:", e)
                     pass
 
+            if "AccountScore".upper() in bank_name.strip().upper():
+                def fix_row(row):
+                    if (
+                        (pd.isna(row[1]) or str(row[1]).strip() == '') and
+                        (not pd.isna(row[0]) and str(row[0]).strip() != '') and
+                        (not pd.isna(row[2]) and str(row[2]).strip() != '') and
+                        (not pd.isna(row[3]) and str(row[3]).strip() != '')
+                    ):
+                        row[1] = row[0]
+                        row[0] = '' # or '' if you prefer
+                    return row
+
+                try:
+                    print("Fixing AccountScore merged date-particulars issue")
+                    temp_df = temp_df.apply(fix_row, axis=1)
+                except Exception as e:
+                    print("Error in AccountScore specific processing:", e)
+                    pass
+
             non_empty_count = temp_df.apply(lambda row: row.apply(lambda x: not (pd.isna(x) or x == '')).sum(), axis=1)
             temp_df = temp_df[non_empty_count > 1]
 
