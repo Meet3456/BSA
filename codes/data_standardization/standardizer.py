@@ -908,6 +908,24 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                     print("Error in AccountScore specific processing:", e)
                     pass
 
+            if "Monzo".upper() in bank_name.strip().upper():
+                print("Fixing Monzo split amount issue")
+                rows_to_drop = []
+                for i in range(len(temp_df) - 1):
+                    curr = temp_df.iloc[i]
+                    next_row = temp_df.iloc[i + 1]
+                    
+                    if (
+                        pd.notna(curr[2]) and str(curr[2]).strip() != "" and
+                        (pd.isna(curr[3]) or str(curr[3]).strip() == "") and
+                        (pd.isna(next_row[2]) or str(next_row[2]).strip() == "") and
+                        pd.notna(next_row[3]) and str(next_row[3]).strip() != ""
+                    ):
+                        temp_df.at[i, 3] = next_row[3]      # Move value from next row col3 → current row col3
+                        rows_to_drop.append(i + 1)     # Mark next row for deletion
+
+                temp_df = temp_df.drop(rows_to_drop).reset_index(drop=True)
+
             non_empty_count = temp_df.apply(lambda row: row.apply(lambda x: not (pd.isna(x) or x == '')).sum(), axis=1)
             temp_df = temp_df[non_empty_count > 1]
 
