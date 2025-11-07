@@ -14,6 +14,7 @@ from data_standardization import generalised_postprocess
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
+import metrics.bse_openai as bse_openai
 
 
 import warnings
@@ -747,7 +748,7 @@ def _place_cell(grid, r, c, text, rs=1, cs=1, fill_spanned_with_blank=True):
                 if fill_spanned_with_blank:
                     grid[rr][cc] = ""
 
-def find_col_indices_3(result, fill_spanned_with_blank=True):
+def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
     df_records = []
     raw_df_records = []
     initial_dropped_records = []
@@ -814,7 +815,7 @@ def find_col_indices_3(result, fill_spanned_with_blank=True):
             # temp_data[row][col] = txt
             if row in [0, 1]: 
                 cell_content_lower = txt.lower().strip()
-                if cell_content_lower == "your hsbc kinetic current account details":
+                if cell_content_lower == "your hsbc kinetic current account details" or cell_content_lower == "your business current account details":
                     continue
                 if cell_content_lower in config.headers_lookup:
                     header_key = config.headers_lookup[cell_content_lower]
@@ -835,6 +836,7 @@ def find_col_indices_3(result, fill_spanned_with_blank=True):
                     temp_col_indices[matched_key] = col
                     temp_col_coords[matched_key] = {'xmin': cell['boundingRegions'][0]['polygon'][0], 'xmax': cell['boundingRegions'][0]['polygon'][2]}
 
+            # print(f"Placing cell at row {row}, col {col}: '{txt}' (rs={rs}, cs={cs})")
             _place_cell(grid, row, col, txt, rs, cs, fill_spanned_with_blank)
             # print(f"Placed cell at row {row}, col {col}: '{txt}' (rs={rs}, cs={cs})")
         
@@ -847,6 +849,46 @@ def find_col_indices_3(result, fill_spanned_with_blank=True):
             temp_df = temp_df.sort_index()
             temp_df = temp_df[sorted(temp_df.columns, key=lambda x: int(x))]   # Sorting columns based on integer values of column names
             # dropping row if only one col is present
+            # display(temp_df)
+
+            if "WEATHERBYS" in bank_name.strip().upper():
+                try:
+                    print("Imputing current row in the previous row if current row only has one non empty cell in either 2nd or 3rd col and if previous row has both 2nd and 3rd col missing")
+                    rows_to_drop = []
+
+                    for i in range(len(temp_df) - 1):
+                        if all(pd.isna(temp_df.iloc[i, col]) or temp_df.iloc[i, col] == '' for col in range(len(temp_df.columns))):
+                            continue
+                        # Check if current row has empty columns 2 and 3
+                        if pd.isna(temp_df.iloc[i, 2]) or temp_df.iloc[i, 2] == '':
+                            if pd.isna(temp_df.iloc[i, 3]) or temp_df.iloc[i, 3] == '':
+                                # Check next row - if only one value in col 2 or 3
+                                next_col2 = temp_df.iloc[i + 1, 2]
+                                next_col3 = temp_df.iloc[i + 1, 3]
+                                
+                                col2_empty = pd.isna(next_col2) or next_col2 == ''
+                                col3_empty = pd.isna(next_col3) or next_col3 == ''
+                                other_cols_empty = all(
+                                                    pd.isna(temp_df.iloc[i + 1, col]) or temp_df.iloc[i + 1, col] == ''
+                                                    for col in range(len(temp_df.columns)) if col not in [2, 3]
+                                                )
+                                # If exactly one of them has a value
+                                if other_cols_empty and (not col2_empty and col3_empty) or (col2_empty and not col3_empty):
+                                    # Move the value to current row
+                                    if not col2_empty:
+                                        temp_df.iloc[i, 2] = next_col2
+                                    else:
+                                        temp_df.iloc[i, 3] = next_col3
+                                    
+                                    # Mark next row for deletion
+                                    rows_to_drop.append(i + 1)
+
+                    # Drop the marked rows
+                    temp_df = temp_df.drop(rows_to_drop).reset_index(drop=True)
+                except Exception as e:
+                    print("Error in WEATHERBYS specific processing:", e)
+                    pass
+
             non_empty_count = temp_df.apply(lambda row: row.apply(lambda x: not (pd.isna(x) or x == '')).sum(), axis=1)
             temp_df = temp_df[non_empty_count > 1]
 
@@ -861,17 +903,30 @@ def find_col_indices_3(result, fill_spanned_with_blank=True):
                 continue
 
             # Append " OD" to second last column if last column contains "OD" for NatWest statements
-            temp_df.iloc[:, -2] = temp_df.apply(
-            lambda x: f"{x.iloc[-2]} OD"
-            if str(x.iloc[-1]).strip() in ["OD", "OD :unselected:"]
-            else x.iloc[-2],
-            axis=1
-        )
-            if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4}: # hardcoding for NatWest issue when debit and credit headers are merged but columns are separate
-                temp_col_indices = {'date': 0, 'particulars': 1, 'credit': 2, 'debit': 3, 'balance': 4}
+            # print("temp_col_indices before coord check:", temp_col_indices)
+            
+            if "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper():
+                temp_df.iloc[:, -2] = temp_df.apply(
+                lambda x: f"{x.iloc[-2]} OD"
+                if str(x.iloc[-1]).strip() in ["OD", "OD :unselected:"]
+                else x.iloc[-2],
+                axis=1
+            )
+                if temp_col_indices == {'date': 0, 'particulars': 1, 'amt': 2, 'balance': 4}: # hardcoding for NatWest issue when debit and credit headers are merged but columns are separate
+                    temp_col_indices = {'date': 0, 'particulars': 1, 'credit': 2, 'debit': 3, 'balance': 4}
 
-            if temp_col_indices == {'date': 0, 'particulars': 1, 'debit': 3, 'credit': 4, 'balance': 5}: # hardocoding for HSBC UK issue when particulars col is 3rd but picked as 2nd
-                temp_col_indices = {'date': 0, 'particulars': 2, 'debit': 3, 'credit': 4, 'balance': 5}
+            if "HSBC UK" in bank_name.strip().upper():
+                if temp_col_indices == {'date': 0, 'particulars': 1, 'debit': 3, 'credit': 4, 'balance': 5}: # hardocoding for HSBC UK issue when particulars col is 3rd but picked as 2nd
+                    print("Entering HSBC UK hardcoding")
+                    temp_col_indices = {'date': 0, 'particulars': 2, 'debit': 3, 'credit': 4, 'balance': 5}
+
+                if temp_col_indices == {'debit-credit-balance': 3, 'date': 0, 'particulars': 1}: # hardocoding for HSBC UK issue when debit-credit-balance col is merged
+                    print("Entering HSBC UK hardcoding for merged debit-credit-balance")
+                    temp_col_indices = {'date': 0, 'particulars': 2, 'debit': 3, 'credit': 4, 'balance': 5}
+
+                if temp_col_indices == {'credit-balance': 4, 'date': 0, 'particulars': 1, 'debit': 3}: # hardocoding for HSBC UK issue when credit-balance col is merged
+                    print("Entering HSBC UK hardcoding for merged credit-balance")
+                    temp_col_indices = {'date': 0, 'particulars': 2, 'debit': 3, 'credit': 4, 'balance': 5}
 
             # print("temp_col_indices before coord check:", temp_col_indices)
             if 0 < len(temp_col_indices) < 3:
@@ -1042,9 +1097,12 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
     is_headers = True                                       # assuming headers are always present for now   
     log.success('Headers detection complete')
 
+    bank_name = bse_openai.extract_bank_name(result)["bank_name"]
+    log.success('Bank name extracted successfully')
+
     if is_headers:
         log.info('Headers detected in statement')
-        df, raw_df, initial_dropped_df = find_col_indices_3(result)
+        df, raw_df, initial_dropped_df = find_col_indices_3(result, bank_name)
         log.success('Dataframe created with the required cols')
         df = impute_nan_particulars(df, raw_df)
     else:

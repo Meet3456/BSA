@@ -273,7 +273,7 @@ def drop_footer_rows(df, drop_dict):
     "statement details",
     "statement information",
     "summary section",
-    "for the period",
+    # "for the period",
     "statement for period",
     "from date to date",
     "how to contact us",
@@ -587,7 +587,13 @@ def swap_debit_credit(df):
     try:
         # Drop rows with 'BROUGHT FORWARD' in particulars
         if 'particulars' in df.columns:
-            df = df[~df['particulars'].str.contains('BROUGHT FORWARD', case=False, na=False)].copy()
+            # df = df[~df['particulars'].str.contains('BROUGHT FORWARD', case=False, na=False)].copy()
+            mask = (
+            df['particulars'].str.contains(r'BROUGHT FORWARD|BALANCE CARRIED FORWARD', case=False, na=False)
+            & df['debit'].isna()
+            & df['credit'].isna()
+            )
+            df = df[~mask].copy()
         
         # Reset index after dropping rows
         df = df.reset_index(drop=True)

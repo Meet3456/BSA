@@ -276,6 +276,66 @@ def extract_information1(text):
 
     return results
 
+def extract_bank_name(result):
+    text = get_personal_details_from_openai(result)
+    print("text for bank name extraction:", text)
+
+    if "AccountScore" in text:
+        return {"bank_name": "AccountScore"}
+
+    prompt = "Extract the following information from the text. If a specific piece of information is not present, leave that attribute blank:\n"
+
+    # Global statement-reading rules to boost accuracy (kept in same prompt string)
+    prompt += (
+        "- Read only the statement header/summary blocks that appear BEFORE the transaction table.\n"
+        "- Consider the transaction area to start when you see headers like: 'Transactions', 'Transaction Details', "
+        "'Statement of Transactions', or a row with columns such as 'Date  Description/Narration  Debit  Credit  Balance'. "
+        "Ignore all lines after that for extraction.\n"
+        "- Prefer values that appear near labels like 'Account number/Account No/A/c No' and 'Sort code' when present.\n"
+    )
+
+    prompt += (
+        f"- Bank Name: Include the full legal bank name from the header/summary (e.g., words like 'BANK', 'BANKING', 'BANKING CORPORATION', 'PLC', 'LIMITED'). "
+        f"Do not take names from transaction rows, merchant/payee names, or branch names. "
+        f"If multiple bank-like names appear, choose the one that appears as the publisher of the statement (often near the logo). "
+        f"If a specific piece of information is not present, leave that attribute blank:\n"
+    )
+
+    # Force deterministic parsing by the model
+    prompt += (
+        "\nReturn exactly this line (no extra text):\n"
+        "Bank Name: <value or empty>\n"
+    )
+
+    # Finally append the text to be analyzed:
+    prompt += f"\n{text}\n"
+ 
+    # Make a single API call
+    response = openai.Completion.create(
+        engine="model_002",
+        prompt=prompt,
+        temperature=0,
+        max_tokens=120,  # Adjust based on need
+        n=1,
+        top_p=1,
+        seed=42
+    )
+    extracted_info = response.choices[0].text.strip()
+
+    # Process the extracted_info
+    # Assuming each attribute is returned in a new line in the format 'Attribute: Value'
+
+    try:
+        results = {}
+        parts = extracted_info.split(':')
+        if len(parts) == 2:
+            attr, value = parts
+            value = value.strip()
+            results["bank_name"] = value
+        return results
+    except:
+        return {"bank_name": ""}
+
 def extract_information(text):
     prompt = "Extract the following information from the text. If a specific piece of information is not present, leave that attribute blank:\n"
 
