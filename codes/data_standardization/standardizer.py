@@ -943,6 +943,23 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                 except Exception as e:
                     print("Error in Revolut specific processing:", e)
                     pass
+
+            if "Danske".upper() in bank_name.strip().upper():
+                print("Checking Danske merged date issue")
+                # Regex for date pattern (dd/mm/yyyy)
+                date_pattern = r'\b\d{2}/\d{2}/\d{4}\b'
+
+                try:
+                    # Loop through rows
+                    for i in range(len(temp_df)):
+                        cell = str(temp_df.at[i, 0])
+                        dates = re.findall(date_pattern, cell)
+                        if len(dates) > 1:
+                            print("Found multiple dates in Danske row:", i, dates)
+                            temp_df.at[i, 0] = dates[0]  # Keep only the first date
+                except Exception as e:
+                    print("Error in Danske specific processing:", e)
+                    pass
                 
 
 
