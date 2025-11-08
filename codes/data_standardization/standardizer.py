@@ -15,6 +15,7 @@ import io
 from pdf2image import convert_from_bytes
 from PIL import Image
 import metrics.bse_openai as bse_openai
+import re
 
 
 import warnings
@@ -925,6 +926,25 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                         rows_to_drop.append(i + 1)     # Mark next row for deletion
 
                 temp_df = temp_df.drop(rows_to_drop).reset_index(drop=True)
+
+            if "Revolut".upper() in bank_name.strip().upper():
+                print("Fixing Revolut split amount issue")
+                # Apply logic row-wise
+                try:
+                    # Loop through each row
+                    for i in range(len(temp_df)):
+                        col4_val = str(temp_df.at[i, 4]).strip()
+                        if col4_val == '' or pd.isna(temp_df.at[i, 4]):
+                            print("found row with missing col4:", i)
+                            amounts = re.findall(r'£[\d,]+\.\d{2}', str(temp_df.at[i, 3]))
+                            if len(amounts) == 2:
+                                temp_df.at[i, 3] = amounts[0]
+                                temp_df.at[i, 4] = amounts[1]
+                except Exception as e:
+                    print("Error in Revolut specific processing:", e)
+                    pass
+                
+
 
             non_empty_count = temp_df.apply(lambda row: row.apply(lambda x: not (pd.isna(x) or x == '')).sum(), axis=1)
             temp_df = temp_df[non_empty_count > 1]
