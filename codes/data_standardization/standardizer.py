@@ -814,6 +814,9 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
             # if row not in temp_data:
             #     temp_data[row] = {}
             # temp_data[row][col] = txt
+            if "Danske".upper() in bank_name.strip().upper():
+                txt = re.sub(r'\s*:unselected:\s*', '', txt).strip()
+
             if row in [0, 1]: 
                 cell_content_lower = txt.lower().strip()
                 if cell_content_lower == "your hsbc kinetic current account details" or cell_content_lower == "your business current account details":
@@ -1034,6 +1037,11 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                 if temp_col_indices == {'credit-balance': 4, 'date': 0, 'particulars': 1, 'debit': 3}: # hardocoding for HSBC UK issue when credit-balance col is merged
                     print("Entering HSBC UK hardcoding for merged credit-balance")
                     temp_col_indices = {'date': 0, 'particulars': 2, 'debit': 3, 'credit': 4, 'balance': 5}
+
+            if "Danske".upper() in bank_name.strip().upper():
+                if temp_col_indices == {'date': 0, 'amt': 3, 'balance': 4}:
+                    print("Entering Danske hardcoding for non particulars header")
+                    temp_col_indices = {'date': 0, 'particulars': 2, 'amt': 3, 'balance': 4}
 
             # print("temp_col_indices before coord check:", temp_col_indices)
             if 0 < len(temp_col_indices) < 3:
