@@ -945,11 +945,10 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                     pass
 
             if "Danske".upper() in bank_name.strip().upper():
-                print("Checking Danske merged date issue")
-                # Regex for date pattern (dd/mm/yyyy)
-                date_pattern = r'\b\d{2}/\d{2}/\d{4}\b'
-
                 try:
+                    print("Checking Danske merged date issue")
+                    # Regex for date pattern (dd/mm/yyyy)
+                    date_pattern = r'\b\d{2}/\d{2}/\d{4}\b'
                     # Loop through rows
                     for i in range(len(temp_df)):
                         cell = str(temp_df.at[i, 0])
@@ -960,8 +959,42 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                 except Exception as e:
                     print("Error in Danske specific processing:", e)
                     pass
-                
 
+                try:
+                    print("Checking Danske split amount issue")
+                    # Loop through rows
+                    for i in range(len(temp_df)):
+                        val_col3 = str(temp_df.at[i, 3]).strip()
+                        val_col2 = str(temp_df.at[i, 2])
+
+                        # Check if col3 is empty (NaN or '')
+                        if val_col3 == '' or pd.isna(temp_df.at[i, 3]):
+                            # Find all numeric values with commas/decimals (like 1,234.56)
+                            nums = re.findall(r'-?[\d,]+\.\d{2}', val_col2)
+                            if len(nums) == 2:
+                                print("Found split amount in Danske row:", i, nums)
+                                temp_df.at[i, 2] = nums[0]       # keep first value in 2nd col
+                                temp_df.at[i, 3] = nums[1]       # move second value to 3rd col
+                except Exception as e:
+                    print("Error in Danske specific processing for split amount issue:", e)
+                    pass
+                print("After Danske split amount processing")
+
+                try:
+                    print("Checking Danske drop 2nd col issue")
+                    if temp_df.shape[1] == 5:
+                        # Loop through rows and move values
+                        for i in range(len(temp_df)):
+                            col3_val = str(temp_df.at[i, 3]).strip()
+                            col2_val = str(temp_df.at[i, 2]).strip()
+
+                            # If col3 is empty and col2 is non-empty
+                            if (col3_val == '' or pd.isna(temp_df.at[i, 3])) and col2_val != '':
+                                temp_df.at[i, 3] = temp_df.at[i, 2]   # Move value
+                                temp_df.at[i, 2] = ''                 # Clear old value
+                except Exception as e:
+                    print("Error in Danske specific processing for dropping 2nd col:", e)
+                    pass
 
             non_empty_count = temp_df.apply(lambda row: row.apply(lambda x: not (pd.isna(x) or x == '')).sum(), axis=1)
             temp_df = temp_df[non_empty_count > 1]
