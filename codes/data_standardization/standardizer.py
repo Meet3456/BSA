@@ -1038,6 +1038,18 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                     print("Entering HSBC UK hardcoding for merged credit-balance")
                     temp_col_indices = {'date': 0, 'particulars': 2, 'debit': 3, 'credit': 4, 'balance': 5}
 
+                if temp_col_indices == {'credit-balance': 4, 'date': 0, 'particulars': 2, 'debit': 3}:
+                    print("Entering HSBC UK hardcoding for merged credit-balance with particulars as 3rd col")
+                    temp_col_indices = {'date': 0, 'particulars': 2, 'debit': 3, 'credit': 4, 'balance': 5}
+
+                if temp_col_indices == {} and temp_df.shape[1] == 6:
+                    print("Entering HSBC UK hardcoding for no headers detected with 6 columns")
+                    temp_col_indices = {'date': 0, 'indicator': 1, 'particulars': 2, 'debit': 3, 'credit': 4, 'balance': 5}
+
+                if temp_col_indices == {} and temp_df.shape[1] == 5:
+                    print("Entering HSBC UK hardcoding for no headers detected with 5 columns")
+                    temp_col_indices = {'date': 0, 'indicator': 1, 'particulars': 2, 'debit': 3, 'balance': 4}
+
             if "Danske".upper() in bank_name.strip().upper():
                 if temp_col_indices == {'date': 0, 'amt': 3, 'balance': 4}:
                     print("Entering Danske hardcoding for non particulars header")
@@ -1225,7 +1237,7 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         df = no_headers.find_col_indices_no_headers(result)
         log.success('Dataframe created with the required cols')
 
-    df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, result)
+    df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, bank_name, result)
     log.success('Generalised postprocess complete, standardized df obtained')
     
     if get_dropped_df:

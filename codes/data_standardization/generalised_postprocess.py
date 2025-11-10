@@ -5,6 +5,7 @@ import re
 from utils import config
 from data_standardization import date_handler
 from data_standardization import standardizer_cols
+import metrics.metrics_rules_v2 as metrics_rules_v2
 
 
 
@@ -879,8 +880,100 @@ def solve_ocr_amt_bal_inconsistency(df):
     
     return df
 
+def split_rows_with_balance_forward1(df):
+    # find rows where particulars contain "BALANCE BROUGHT FORWARD" with extra text
+    mask = df['particulars'].astype(str).str.contains(
+        r'\bBALANCE BROUGHT FORWARD\b.+', case=False, regex=True
+    )
 
-def generalised_postprocess_main(df, result=None):
+    rows_to_insert = []
+
+    for idx in df[mask].index:
+        row = df.loc[idx].copy()
+
+        # condition: split only if debit OR credit is non-NaN and balance is present
+        if (not pd.isna(row.get('balance'))) and (
+            (not pd.isna(row.get('debit'))) or (not pd.isna(row.get('credit')))
+        ):
+            full_text = str(row['particulars'])
+            parts = full_text.split('BALANCE BROUGHT FORWARD', 1)
+
+            if len(parts) > 1:
+                after_text = parts[1].strip()
+                if after_text:
+                    print(f"Splitting at idx {idx}: {after_text}")
+
+                    # create new row above the current one
+                    new_row = row.copy()
+                    new_row['particulars'] = 'BALANCE BROUGHT FORWARD'
+                    new_row['debit'] = np.nan
+                    new_row['credit'] = np.nan
+                    new_row['balance'] = row['balance']
+
+                    # modify current (merged) row
+                    df.loc[idx, 'balance'] = np.nan
+                    df.loc[idx, 'particulars'] = after_text
+
+                    rows_to_insert.append((idx, new_row))
+
+    print(f"Rows to insert: {rows_to_insert}")
+    
+    # insert new rows in REVERSE order so indices remain valid
+    for idx, new_row in reversed(rows_to_insert):
+        upper = df.iloc[:idx]
+        lower = df.iloc[idx:]
+        df = pd.concat([upper, pd.DataFrame([new_row]), lower]).reset_index(drop=True)
+
+    return df
+
+
+
+
+
+def split_rows_with_balance_forward(df):
+    df = df.copy()
+    if "particulars" not in df.columns:
+        return df
+
+    parts_norm = df["particulars"].astype(str).str.replace("\xa0", " ", regex=False)
+
+    mask = parts_norm.str.contains(r'(?i)\bBALANCE\W*BROUGHT\W*FORWARD\b.+', regex=True)
+
+    rows_to_insert = []
+    for idx in df[mask].index:
+        row = df.loc[idx].copy()
+        if (not pd.isna(row.get("balance"))) and (
+            (not pd.isna(row.get("debit"))) or (not pd.isna(row.get("credit")))
+        ):
+            text = str(row["particulars"]).replace("\xa0", " ")
+            m = re.search(r'(?i)\bBALANCE\W*BROUGHT\W*FORWARD\b\s*(.+)', text)
+            if m:
+                after_text = re.sub(r"\s+", " ", m.group(1)).strip()
+                if after_text:
+                    new_row = row.copy()
+                    new_row["particulars"] = "BALANCE BROUGHT FORWARD"
+                    new_row["debit"] = np.nan
+                    new_row["credit"] = np.nan
+                    new_row["balance"] = row["balance"]
+
+                    df.loc[idx, "balance"] = np.nan
+                    df.loc[idx, "particulars"] = after_text
+
+                    rows_to_insert.append((idx, new_row))
+
+    rows_to_insert.sort(key=lambda x: df.index.get_loc(x[0]))
+    offset = 0
+    for idx, new_row in rows_to_insert:
+        pos = df.index.get_loc(idx) + offset
+        upper = df.iloc[:pos]
+        lower = df.iloc[pos:]
+        df = pd.concat([upper, pd.DataFrame([new_row], columns=df.columns), lower], ignore_index=True)
+        offset += 1
+
+    return df
+
+
+def generalised_postprocess_main(df, bank_name, result=None):
     #Takes as input the outputs from find_col_indices()
     #Runs several processes on the dataframe and makes it into a standardized form.
     # display(df)
@@ -949,6 +1042,11 @@ def generalised_postprocess_main(df, result=None):
     # display(df)
 
     # if abs(df['date'].nunique() - df['balance'].nunique()) < 9:     # removed after generalizing compute_balance function
+
+    if "HSBC UK" in bank_name.strip().upper():
+        df = split_rows_with_balance_forward(df) #splits rows that have balance carried forward in particulars column
+    # display(df)
+
     df = compute_balance(df)
     # display(df)
 
@@ -956,6 +1054,7 @@ def generalised_postprocess_main(df, result=None):
     # display(df)
     
     df, drop_dict = merge_multiline_main(df, drop_dict) #tries to merge and solve ocr read inconsistencies
+    # display(df)
 
     df, drop_dict = drop_two_col_nans(df, drop_dict) #drops rows with both dr and cr as nans
     
@@ -976,6 +1075,74 @@ def generalised_postprocess_main(df, result=None):
     
     #Re-ordering dataframe
     df = df[['date', 'particulars', 'debit', 'credit', 'balance', 'og_indices']]
+    # display(df)
+    # print("===============================")
+    try:
+        if "HSBC UK" in bank_name.strip().upper():
+            df_fraud = metrics_rules_v2.amount_balance_inconsistency(df)
+            df_fraud = df_fraud[2]
+            # display(df_fraud)
+
+            # only proceed if exactly 2 rows found
+            if len(df_fraud) == 2:
+                print("entered 2 rows hsbc inconsistency")
+                insert_after_idx = df_fraud.index[0]   # e.g. 524
+                inconsistent_amt = df_fraud.iloc[1]['inconsistent_amount']
+                reason_type = df_fraud.iloc[1]['reason']
+                first_row = df_fraud.iloc[0]
+
+                # Decide debit/credit based on reason
+                if reason_type == 'Excess Balance':
+                    debit_val = inconsistent_amt
+                    credit_val = np.nan
+                    new_balance = first_row['balance'] - inconsistent_amt
+                elif reason_type == 'Deficit Balance':
+                    debit_val = np.nan
+                    credit_val = inconsistent_amt
+                    new_balance = first_row['balance'] + inconsistent_amt
+
+                # Create new row
+                new_row = pd.DataFrame({
+                    'date': [first_row['date']],
+                    'particulars': ['##'],
+                    'debit': [debit_val],
+                    'credit': [credit_val],
+                    'balance': [new_balance],
+                    'og_indices': [-1]  # placeholder
+                })
+
+                # display(new_row)
+
+                # Insert new row after the specified index
+                df = pd.concat(
+                    [df.iloc[:insert_after_idx+1], new_row, df.iloc[insert_after_idx+1:]]
+                ).reset_index(drop=True)
+
+            elif len(df_fraud) == 3:
+                print("entered 3 rows hsbc inconsistency")
+                prev_idx = df_fraud.index[0]   # previous (the good row)
+                mid_idx  = df_fraud.index[1]   # row with wrong balance to correct
+
+                 # --- compute expected balance for the middle row using prev row and mid row amounts ---
+                prev_balance = df.loc[prev_idx, 'balance']
+
+                # take debit/credit from df_fraud middle row (safer than trusting df)
+                mid_debit = df_fraud.iloc[1].get('debit', 0)
+                mid_credit = df_fraud.iloc[1].get('credit', 0)
+
+                # treat NaN as 0
+                if pd.isna(mid_debit): mid_debit = 0
+                if pd.isna(mid_credit): mid_credit = 0
+
+                expected_mid_balance = prev_balance - mid_debit + mid_credit
+                print(f"Expected mid balance: {expected_mid_balance}")
+
+                # write corrected balance into original df
+                df.loc[mid_idx, 'balance'] = expected_mid_balance
+                pass
+    except Exception as e:
+        print(f"Error inserting HSBC inconsistency row: {e}")
+        pass
 
     #Adding columns to dataframe that helps in computing metrics and creating graphs
     df = standardizer_cols.standardizer_cols_main(df)
