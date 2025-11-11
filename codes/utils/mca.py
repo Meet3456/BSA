@@ -7,7 +7,10 @@ COMPANY_STOPWORDS = {
     "LTD", "LTD.", "LIMITED", "INC", "INC.", "INCORPORATED", 
     "CORP", "CORP.", "CORPORATION", "CO", "CO.", "COMPANY", "CAPITAL",
     "LLC", "PLC", "LP", "LLP", "GROUP", "HOLDINGS", "HOLDING",
-    "ENTERPRISES", "PARTNERS", "PARTNERSHIP", "INTERNATIONAL", "INTL", "INTL."
+    "ENTERPRISES", "PARTNERS", "PARTNERSHIP", "INTERNATIONAL", "INTL", "INTL.",
+    # "365", 
+    "BUSINESS", 
+    "FINANCE"
 }
 
 def clean_text(text):
@@ -21,9 +24,10 @@ def calculate_similarity(text1, text2):
     token_score = fuzz.token_set_ratio(text1, text2)
     partial_score = fuzz.partial_ratio(text1, text2)
     ratio_score = fuzz.ratio(text1, text2)
+    # print(f"Token: {token_score}, Partial: {partial_score}, Ratio: {ratio_score}")
     
     # Weighted average: ratio gets highest weight
-    return (token_score * 0.3) + (partial_score * 0.3) + (ratio_score * 0.4)
+    return (token_score * 0.2) + (partial_score * 0.8) + (ratio_score * 0)
 
 def find_best_match(search_text, company_list, min_threshold=75):
     """Find the best matching company name above the threshold"""
@@ -33,6 +37,7 @@ def find_best_match(search_text, company_list, min_threshold=75):
 
     # Calculate scores for all companies
     scores = [calculate_similarity(cleaned_search, clean_text(company)) for company in company_list]
+    # print(f"Scores for '{search_text}': {scores}")
     
     # Find best match
     best_index = max(range(len(scores)), key=lambda i: scores[i])
@@ -46,6 +51,7 @@ def find_best_match(search_text, company_list, min_threshold=75):
         best_score *= 0.5
 
     # Return match only if above threshold
+    # print(f"Best score for '{search_text}' is {best_score} with company '{best_company}'")
     if best_score >= min_threshold:
         return best_company, round(best_score, 2)
     return None, None
@@ -92,8 +98,8 @@ def get_mca_transactions(df, company_keywords, credit_only=False):
     result_df = df[["date", "particulars", "debit", "credit", "balance"]].copy()
     
     # Expand keyword list
-    # all_keywords = expand_keywords_with_tokens(company_keywords)
-    all_keywords = company_keywords
+    all_keywords = expand_keywords_with_tokens(company_keywords)
+    # all_keywords = company_keywords
     
     # Initialize result columns
     result_df["matched_company"] = None

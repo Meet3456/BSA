@@ -25,10 +25,13 @@ import utils.bsa_json_app_graph as bsa_json_app_graph
 import utils.config as config
 import utils.nontrue1 as nontrue1
 import utils.mca as mca
+import utils.loan as loan
+import utils.hmrc as hmrc
 import output_generators.bsa_json_app as bsa_json_app
 from collections import defaultdict
 
 MCA_LIST = ["365 Business Finance", "Liberis", "Shopify Capital", "SqCap", "Square Capital", "Stripe Capital"]
+LOAN_LIST = ["Funding Circle"]
 
 # month_map = {month: index for index, month in enumerate(calendar.month_abbr) if month}
 # def sort_key(item):
@@ -172,6 +175,21 @@ def generate_cumulative_report(ref_id, input_json):
         "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_mca_txns)
     }
     log.success('MCA Transactions generation complete')
+
+    # # Loan Transactions
+    # df_loan_txns = loan.get_loan_transactions(final_df, LOAN_LIST)
+    # bsa_json["Loan Transactions"] = {
+    #     "companies_list": bsa_json_app.extract_matched_mca_companies(df_loan_txns),
+    #     "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_loan_txns)
+    # }
+    # log.success('Loan Transactions generation complete')
+
+    # # HMRC Transactions
+    # df_hmrc_txns = hmrc.get_hmrc_transactions(final_df)
+    # bsa_json["HMRC Transactions"] = {
+    #     "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_hmrc_txns)
+    # }
+    # log.success('HMRC Transactions generation complete')
 
     # Graphs
     bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(final_df)

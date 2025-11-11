@@ -1,4 +1,5 @@
-from helper_apis.balance_calc.resources.get_dictionary import *
+from output_generators.bsa_json_app import daily_balances_json
+import pandas as pd
 
 class ProcessClass:
     def __init__(self):
@@ -13,21 +14,19 @@ class ProcessClass:
             error_message = None
 
             request_data = request
-            ref_id = request_data["ref_id"]
-            req_id = request_data["req_id"]
-            opening_bal = request_data["opening_bal"]
-            transactions = request_data["transactions"]
 
-            if opening_bal is None:
-                return{"ref_id":ref_id,"req_id":req_id,"success":True,"data":{}, "error_message": "Opening Balance is not provided"}
-            
-            if not transactions:
-                return{"ref_id":ref_id,"req_id":req_id,"success":True,"data":{}, "error_message": "transactions are not provided"}
+            req_id = request_data["req_id"]
+            non_true_transactions = request_data["non_true_transactions"]
+            basic_information_list = request_data["basic_information_list"]
+
+            if not basic_information_list or not non_true_transactions:
+                return {"req_id": req_id, "success": True, "data": {}, "error_message": "transactions are not provided"}
 
             try:
-                df,total_non_true_credits,no_non_true_credits = process_transaction_dict(opening_bal,transactions)
-                if df is not None:
-                    data = daily_balances_json(df, opening_bal,total_non_true_credits,no_non_true_credits)
+                if non_true_transactions is not None:
+                    non_true_transactions = pd.DataFrame(non_true_transactions)
+                    non_true_transactions["date"] = pd.to_datetime(non_true_transactions["date"])
+                    data = daily_balances_json(non_true_transactions, basic_information_list)
                 else:
                     FLAG = False
                     error_message = "Failed to generate balance dataframe"
@@ -36,7 +35,6 @@ class ProcessClass:
                 FLAG = False
                 error_message = "Error occured in processing Transactions"
 
-            result["ref_id"] = ref_id
             result["req_id"] = req_id
             result["success"] = FLAG
             result["data"] = data
