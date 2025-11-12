@@ -27,6 +27,7 @@ class ProcessClass:
                     non_true_transactions = pd.DataFrame(non_true_transactions)
                     non_true_transactions["date"] = pd.to_datetime(non_true_transactions["date"])
                     daily_balances = daily_balances_json(non_true_transactions, basic_information_list)
+                    print("Daily balances calculated successfully")
                     df_non_true = non_true_transactions[non_true_transactions['is_matched'] == True]
                     total_non_true_credits = round(df_non_true.credit.sum(), 2)
                     no_non_true_credits = df_non_true.credit.count()
