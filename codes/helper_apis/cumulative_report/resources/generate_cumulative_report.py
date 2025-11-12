@@ -176,20 +176,20 @@ def generate_cumulative_report(ref_id, input_json):
     }
     log.success('MCA Transactions generation complete')
 
-    # # Loan Transactions
-    # df_loan_txns = loan.get_loan_transactions(final_df, LOAN_LIST)
-    # bsa_json["Loan Transactions"] = {
-    #     "companies_list": bsa_json_app.extract_matched_mca_companies(df_loan_txns),
-    #     "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_loan_txns)
-    # }
-    # log.success('Loan Transactions generation complete')
+    # Loan Transactions
+    df_loan_txns = loan.get_loan_transactions(final_df, LOAN_LIST)
+    bsa_json["Loan Transactions"] = {
+        "companies_list": bsa_json_app.extract_matched_mca_companies(df_loan_txns),
+        "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_loan_txns)
+    }
+    log.success('Loan Transactions generation complete')
 
-    # # HMRC Transactions
-    # df_hmrc_txns = hmrc.get_hmrc_transactions(final_df)
-    # bsa_json["HMRC Transactions"] = {
-    #     "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_hmrc_txns)
-    # }
-    # log.success('HMRC Transactions generation complete')
+    # HMRC Transactions
+    df_hmrc_txns = hmrc.get_hmrc_transactions(final_df)
+    bsa_json["HMRC Transactions"] = {
+        "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_hmrc_txns)
+    }
+    log.success('HMRC Transactions generation complete')
 
     # Graphs
     bsa_json["Balance Forecast Graph"] = bsa_json_app_graph.balance_forecast_graph(final_df)

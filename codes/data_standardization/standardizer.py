@@ -999,6 +999,97 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                     print("Error in Danske specific processing for dropping 2nd col:", e)
                     pass
 
+            
+            if "Wise".upper() in bank_name.strip().upper():
+                print("Processing Wise statement - extracting dates from particulars")
+                try:
+                    if temp_df.shape[1] < 4:
+                        print(f"Skipping Wise processing - not a transaction table (has {temp_df.shape[1]} columns)")
+                    else:
+                        # Remove header row
+                        header_keywords = ['incoming', 'outgoing', 'description']
+                        if any(keyword in str(temp_df.iloc[0, col]).lower() for col in temp_df.columns for keyword in header_keywords):
+                            print("Removing header row")
+                            temp_df = temp_df.iloc[1:].reset_index(drop=True)
+                        
+                        # If there are 5 columns, find and drop the "Download" column
+                        if temp_df.shape[1] == 5:
+                            print("Detected 5 columns - looking for Download column to drop")
+                            for col_idx in temp_df.columns:
+                                col_values = temp_df[col_idx].astype(str).str.lower()
+                                if col_values.str.contains('download', na=False).any():
+                                    print(f"Dropping column {col_idx} (contains 'Download')")
+                                    temp_df = temp_df.drop(columns=[col_idx])
+                                    break
+                            
+                            temp_df.columns = range(temp_df.shape[1])
+                            print(f"Columns reset. Now have {temp_df.shape[1]} columns")
+                        
+                        date_pattern = r'\b(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})\b'
+                        
+                        # Mark date rows
+                        date_rows = set()
+                        for i in range(len(temp_df)):
+                            row_text = str(temp_df.iloc[i, 0])
+                            if re.match(r'^\s*\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}', row_text):
+                                date_rows.add(i)
+                        
+                        transactions = []
+                        for i in range(len(temp_df)):
+                            # Skip if this is a date row
+                            if i in date_rows:
+                                continue
+                            
+                            # Check if has amounts
+                            has_amounts = (pd.notna(temp_df.iloc[i, 1]) or pd.notna(temp_df.iloc[i, 2]) or pd.notna(temp_df.iloc[i, 3]))
+                            
+                            if has_amounts:
+                                particulars = str(temp_df.iloc[i, 0])
+                                credit = temp_df.iloc[i, 1]
+                                debit = temp_df.iloc[i, 2]
+                                balance = temp_df.iloc[i, 3]
+                                extracted_date = ''
+                                
+                                # Check if date is embedded in particulars
+                                date_match = re.search(date_pattern, particulars)
+                                if date_match:
+                                    extracted_date = date_match.group(1)
+                                else:
+                                    # Look ahead for date in next few rows
+                                    for j in range(i+1, min(i+4, len(temp_df))):
+                                        if j in date_rows:
+                                            row_text = str(temp_df.iloc[j, 0])
+                                            date_match = re.search(date_pattern, row_text)
+                                            if date_match:
+                                                extracted_date = date_match.group(1)
+                                                break
+                                
+                                transactions.append({
+                                    'Date': extracted_date,
+                                    0: particulars,
+                                    1: credit,
+                                    2: debit,
+                                    3: balance
+                                })
+                        
+                        temp_df = pd.DataFrame(transactions)
+                        
+                        temp_col_indices = {
+                            'date': 'Date',
+                            'particulars': 0,
+                            'credit': 1,
+                            'debit': 2,
+                            'balance': 3
+                        }
+                        
+                        print(f"Wise processing: {len(transactions)} transactions extracted")
+                        
+                except Exception as e:
+                    print(f"Error in Wise specific processing: {e}")
+                    traceback.print_exc()
+ 
+
+
             non_empty_count = temp_df.apply(lambda row: row.apply(lambda x: not (pd.isna(x) or x == '')).sum(), axis=1)
             temp_df = temp_df[non_empty_count > 1]
 
