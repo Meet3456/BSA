@@ -1,4 +1,5 @@
 from output_generators.bsa_json_app import daily_balances_json
+from output_generators.bsa_json_app import sanitize_for_json
 import pandas as pd
 
 class ProcessClass:
@@ -36,6 +37,8 @@ class ProcessClass:
                         "total_non_true_credits": total_non_true_credits,
                         "no_non_true_credits": no_non_true_credits
                     }
+                    print(f"Total Non-True Credits: {total_non_true_credits}, Number of Non-True Credits: {no_non_true_credits}")
+                    data = sanitize_for_json(data)
                 else:
                     FLAG = False
                     error_message = "Failed to generate balance dataframe"
