@@ -972,6 +972,37 @@ def split_rows_with_balance_forward(df):
 
     return df
 
+def split_and_reverse_revolut(df):
+    try:
+        # Ensureing date column is proper datetime
+        df['date'] = pd.to_datetime(df['date'], errors='coerce')
+
+        df["month_year"] = df["date"].dt.to_period("M")
+    
+        corrected_month_dfs = []
+
+        for month_year, month_df in df.groupby("month_year"):
+            # creating a copy and working on it
+            temp = month_df.copy()
+            # checking first date and last date of the month to decide if reversal is needed
+            first_valid = temp.date.iloc[0]
+            last_valid = temp.date.iloc[-1]
+
+            if pd.notna(first_valid) and pd.notna(last_valid) and first_valid > last_valid:
+                print(f"Reversing month: {month_year}")
+                temp = temp.iloc[::-1].copy()
+
+            corrected_month_dfs.append(temp)
+
+        # Concatenate in correct chronological order
+        df = pd.concat(corrected_month_dfs).reset_index(drop=True)
+        # Cleanup helper columns
+        df.drop(columns=['year_month'], inplace=True, errors='ignore')
+        return df
+    except Exception as e:
+        print(f"Error in split_and_reverse_revolut: {e}")
+        return df
+
 
 def generalised_postprocess_main(df, bank_name, result=None):
     #Takes as input the outputs from find_col_indices()
@@ -1003,6 +1034,15 @@ def generalised_postprocess_main(df, bank_name, result=None):
     #Dropping all those rows where debit, credit, and balance are all NaNs
     df, drop_dict = drop_three_col_nans(df, drop_dict)
 
+    # Splitting and reversing monthly dataframes for Revolut statements
+    if bank_name.strip().upper() in ["Revolut Ltd".upper()]:
+        print("Splitting df monthwisr and reversing split montly dataframe if needed for Revolut manually")
+        df = split_and_reverse_revolut(df)
+ 
+    # Manual override for Narang HSBC UK statements
+    if bank_name.strip().upper() in ["HSBC BANK", "HSBC" , "HSBC Bank plc".upper()]:
+        print("reversing dataframe for HSBC, HSBC BANK, and HSBC Bank plc manually")
+        df = df.iloc[::-1].copy()
 
     #Reverses dataframe if start date > end date
     last_valid_idx = df.date.last_valid_index()

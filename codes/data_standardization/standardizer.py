@@ -1103,6 +1103,14 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
             if should_ignore_table(temp_df, ignore_tables):
                 continue
 
+            if "Monzo".upper() in bank_name.strip().upper():
+                print("Checking Monzo Pot statement")
+                print(set(temp_df.iloc[:, 1].str.strip()))
+                is_pot_stmt = set(temp_df.iloc[:, 1].str.strip()).issubset({"Deposit", "Withdrawal", ""})
+                if is_pot_stmt:
+                    print("Identified Monzo Pot statement. Dropping the table.")
+                    continue
+
             # Append " OD" to second last column if last column contains "OD" for NatWest statements
             # print("temp_col_indices before coord check:", temp_col_indices)
             
@@ -1140,6 +1148,10 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                 if temp_col_indices == {} and temp_df.shape[1] == 5:
                     print("Entering HSBC UK hardcoding for no headers detected with 5 columns")
                     temp_col_indices = {'date': 0, 'indicator': 1, 'particulars': 2, 'debit': 3, 'balance': 4}
+
+            if bank_name.strip().upper() in ["HSBC".upper(), "HSBC BANK".upper() , "HSBC Bank plc".upper()]:
+                print("Entering HSBC, HSBC BANK, and HSBC Bank plc hardcoding")
+                temp_col_indices = {'date':4,'particulars':1,'debit':6,'credit':5,'balance':9}
 
             if "Danske".upper() in bank_name.strip().upper():
                 if temp_col_indices == {'date': 0, 'amt': 3, 'balance': 4}:
