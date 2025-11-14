@@ -31,7 +31,25 @@ import output_generators.bsa_json_app as bsa_json_app
 from collections import defaultdict
 
 MCA_LIST = ["365 Business Finance", "Liberis", "Shopify Capital", "SqCap", "Square Capital", "Stripe Capital"]
-LOAN_LIST = ["Funding Circle"]
+LOAN_LIST = [
+    "365 Business Finance", "Access Commercial Finance", "Amazon Lending", "Amigo", "Amplifi Capital", "Asto",
+    "Bizcap UK", "Bizlend", "Boost Capital", "Capify", "Capital on Tap", "Catalyst",
+    "Clear Funder", "Credit 4", "Credit 4 Business", "Crowd2Fund", "Cube Funder", "DSL Business Finance",
+    "Elect Capital", "Excel a Rate", "Fair Business Loans", "Fair Finance", "Federal Capital", "Ferratum",
+    "Fibr", "Fleximize", "Funding 2 Day", "Funding Circle", "Funding Knight", "Go Business Loans",
+    "Got Capital", "Grofast", "In Fund", "Iwoca", "JPM Capital", "Just Cash Flow",
+    "Kriya", "Lending Crowd", "LDF", "Liberis", "Lightspeed", "Liquid Finance",
+    "Little Business Loans", "Love Finance", "MCL Finance", "Merchant Money", "Mycashline.co.uk", "Nationwide Finance",
+    "New Wave Capital", "Newable", "Nucleus Cash Flow", "Out Fund", "Paypal Funding", "Performance Finance",
+    "Portman Commercial Finance", "Quick Capital", "Santander Working Capital", "SAPI Group", "Sellers Funding", "Shopify Capital",
+    "Sigma Lending", "Simply Business Loans", "Simply Funded", "Skyecap", "Square Capital", "Stripe Capital",
+    "Swiftfund", "Swig Capital", "Swish Fund", "Tenley Capital", "Tide Capital", "Time Finance",
+    "Ultimate Finance", "Uncapped", "Wayflyer", "Wesleyan Bank", "White Oak", "Yes Growth",
+    "You Lend", "FinBiz", "NCO Europe", "Growise", "Edinburgh Alternative Finance Limited", "LSPD Capital",
+    "You Lend/ Shopify Capital", "The Buy Back Service", "MyCashline", "Momenta Finance", "Merchant Finance London Limited", "Haogen Technologies",
+    "MCL", "NCF Finance", "Morley Capital", "Go Cardless TCLUK", "Just Eat"
+]
+
 
 # month_map = {month: index for index, month in enumerate(calendar.month_abbr) if month}
 # def sort_key(item):
