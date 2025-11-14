@@ -1,5 +1,6 @@
 import base64
 import helper_apis.experian_info_extraction.get_non_true_keywords as get_non_true_keywords
+import helper_apis.experian_info_extraction.get_overdraft_limit as get_overdraft_limit
 import ast
 class Analyzer:
     def __init__(self):
@@ -39,9 +40,17 @@ class Analyzer:
                 error_message = "Failed To Extract Keywords "
                 FLAG = False
             print("Non-true keywords extracted successfully")
+
+            try:
+                overdraft_data = get_overdraft_limit.extract_overdraft_limits(pdf_bytes_list)
+                print("Overdraft limits extracted successfully")
+            except Exception as e:
+                print(f"Error in extracting overdraft limits: {e}", flush=True)
+                overdraft_data = {}
+
             result['ref_id'] = ref_id
             result['req_id'] = req_id
-            result['data'] = {"non_true_keywords": non_true_keywords}
+            result['data'] = {"non_true_keywords": non_true_keywords, "overdraft_data": overdraft_data}
             result['error_message'] = error_message
             result['success'] = FLAG
 
