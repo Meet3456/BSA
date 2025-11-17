@@ -68,6 +68,7 @@ async def cumulative_report(request: RequestModel):
         
         # Step 2: Organize into accounts
         accounts = find_multiple_accounts(ref_id, non_true_transactions)
+        # print(f"account: {accounts['72521032'].keys()}")
 
         if not accounts:
             log.warning(f"No accounts found in Non True Transactions for ref_id={ref_id}")

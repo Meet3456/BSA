@@ -70,7 +70,7 @@ def find_multiple_accounts(ref_id, non_true_transactions):
     log = logger.bind(req_id=ref_id)
     accounts = defaultdict(dict)
 
-    for transaction in non_true_transactions:
+    for index, transaction in enumerate(non_true_transactions):
         try:
             key, value = next(iter(transaction.items()))
             acc_number = value.get("basic_info", {}).get("Account Number", "UNKNOWN")
@@ -91,13 +91,13 @@ def find_multiple_accounts(ref_id, non_true_transactions):
                         continue
                     existing[k] = v
             else:
-                accounts[acc_number][key] = {
+                accounts[acc_number][f"{key}_{str(index)}"] = {
                     "transactions": list(value.get("transactions", [])),
                     "basic_info": value.get("basic_info", {})
                 }
                 for k, v in value.items():
                     if k not in ("transactions", "basic_info"):
-                        accounts[acc_number][key][k] = v
+                        accounts[acc_number][f"{key}_{str(index)}"][k] = v
 
         except Exception as e:
             log.error(f"Error processing transaction: {e}")

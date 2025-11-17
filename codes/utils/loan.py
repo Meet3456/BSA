@@ -24,7 +24,7 @@ def calculate_similarity(text1, text2):
     token_score = fuzz.token_set_ratio(text1, text2)
     partial_score = fuzz.partial_ratio(text1, text2)
     ratio_score = fuzz.ratio(text1, text2)
-    print(f"Token: {token_score}, Partial: {partial_score}, Ratio: {ratio_score}")
+    # print(f"Token: {token_score}, Partial: {partial_score}, Ratio: {ratio_score}")
     
     # Weighted average: ratio gets highest weight
     return (token_score * 0.2) + (partial_score * 0.8) + (ratio_score * 0)
@@ -37,7 +37,7 @@ def find_best_match(search_text, company_list, min_threshold=75):
 
     # Calculate scores for all companies
     scores = [calculate_similarity(cleaned_search, clean_text(company)) for company in company_list]
-    print(f"Scores for '{search_text}': {scores}")
+    # print(f"Scores for '{search_text}': {scores}")
     
     # Find best match
     best_index = max(range(len(scores)), key=lambda i: scores[i])
@@ -51,7 +51,7 @@ def find_best_match(search_text, company_list, min_threshold=75):
         best_score *= 0.5
 
     # Return match only if above threshold
-    print(f"Best score for '{search_text}' is {best_score} with company '{best_company}'")
+    # print(f"Best score for '{search_text}' is {best_score} with company '{best_company}'")
     if best_score >= min_threshold:
         return best_company, round(best_score, 2)
     return None, None
