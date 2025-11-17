@@ -112,7 +112,7 @@ def generate_cumulative_report(ref_id, input_json):
     # print(final_df.head(10))
 
     final_df = final_df.sort_values(by='date', kind='stable').reset_index(drop=True)
-    final_df = final_df.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first')
+    final_df = final_df.drop_duplicates(subset=['date', 'particulars', 'debit', 'credit', 'balance'], keep='first', ignore_index=True)
     log.success("Final sorting and duplicates dropping complete")
 
     final_df = standardizer_cols.standardizer_cols_main(final_df)
