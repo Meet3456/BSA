@@ -56,6 +56,24 @@ LOAN_LIST = [
 #     month_str,year_str = item[0].split()
 #     return (year_str, month_map[month_str])
 
+def remove_duplicate_statements(statements):
+    """Remove duplicate statements based on Statement Start and End dates"""
+    seen = set()
+    unique_statements = []
+    
+    for item in statements:
+        # Get the nested dictionary (first value)
+        statement = list(item.values())[0]
+        
+        # Create a unique key from start and end dates
+        key = (statement["Statement Start"], statement["Statement End"])
+        
+        if key not in seen:
+            seen.add(key)
+            unique_statements.append(item)
+    
+    return unique_statements
+
 def sort_key(item):
     # Sorting key for transactions by 'Month Year' format (e.g., 'Sep 2024').
     month_year = item[0]             
@@ -104,6 +122,9 @@ def generate_cumulative_report(ref_id, input_json):
         log.info("No transactions found in any month")
         final_df = pd.DataFrame()
     log.success("Concatenation of dataframe complete")
+
+    basic_information_list = remove_duplicate_statements(basic_information_list)
+    log.success("Removal of duplicate statements complete")
 
     final_df['date'] = pd.to_datetime(final_df['date'], errors='coerce')
     log.success("Conversion of date into datetime completed")
