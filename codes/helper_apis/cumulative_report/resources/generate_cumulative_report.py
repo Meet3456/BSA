@@ -94,7 +94,7 @@ def generate_cumulative_report(ref_id, input_json):
     # sorting transactions monthwise
     print(f"non_true_transactions keys: {non_true_transactions.keys()}")
     sorted_items = sorted(non_true_transactions.items(), key=sort_key)
-    print(f"sorted_items keys: {sorted_items.keys()}")  
+    print(f"sorted_items keys: {[item[0] for item in sorted_items]}")  
     log.success("Monthwise sorting of transactions completed")
 
     for month,data in sorted_items:
