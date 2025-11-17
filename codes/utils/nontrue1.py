@@ -90,6 +90,10 @@ def expand_keywords_with_tokens(keywords, min_len=3):
 def get_non_true_transactions(df, company_keywords, credit_only=True):
     try:
         """Main function: Find company matches in credit transactions"""
+        if "YL" in company_keywords:
+            company_keywords.remove("YL")
+            company_keywords.append("YouLend")
+
         # Copy relevant columns
         result_df = df[["date", "particulars", "debit", "credit", "balance"]].copy()
         
