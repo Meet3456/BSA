@@ -172,6 +172,7 @@ def get_true_balance(df):
         else:
             df.loc[0, "balance_true"] = df.loc[0, "balance"] - (df.loc[0, "credit"] if pd.notna(df.loc[0, "credit"]) else 0)
             
+        print(df)
         for i in range(1, len(df)):
             debit = df.loc[i, 'debit'] if pd.notna(df.loc[i, 'debit']) else 0
             credit = df.loc[i, 'credit_true'] if pd.notna(df.loc[i, 'credit_true']) else 0
