@@ -880,57 +880,8 @@ def solve_ocr_amt_bal_inconsistency(df):
     
     return df
 
-def split_rows_with_balance_forward1(df):
-    # find rows where particulars contain "BALANCE BROUGHT FORWARD" with extra text
-    mask = df['particulars'].astype(str).str.contains(
-        r'\bBALANCE BROUGHT FORWARD\b.+', case=False, regex=True
-    )
 
-    rows_to_insert = []
-
-    for idx in df[mask].index:
-        row = df.loc[idx].copy()
-
-        # condition: split only if debit OR credit is non-NaN and balance is present
-        if (not pd.isna(row.get('balance'))) and (
-            (not pd.isna(row.get('debit'))) or (not pd.isna(row.get('credit')))
-        ):
-            full_text = str(row['particulars'])
-            parts = full_text.split('BALANCE BROUGHT FORWARD', 1)
-
-            if len(parts) > 1:
-                after_text = parts[1].strip()
-                if after_text:
-                    print(f"Splitting at idx {idx}: {after_text}")
-
-                    # create new row above the current one
-                    new_row = row.copy()
-                    new_row['particulars'] = 'BALANCE BROUGHT FORWARD'
-                    new_row['debit'] = np.nan
-                    new_row['credit'] = np.nan
-                    new_row['balance'] = row['balance']
-
-                    # modify current (merged) row
-                    df.loc[idx, 'balance'] = np.nan
-                    df.loc[idx, 'particulars'] = after_text
-
-                    rows_to_insert.append((idx, new_row))
-
-    print(f"Rows to insert: {rows_to_insert}")
-    
-    # insert new rows in REVERSE order so indices remain valid
-    for idx, new_row in reversed(rows_to_insert):
-        upper = df.iloc[:idx]
-        lower = df.iloc[idx:]
-        df = pd.concat([upper, pd.DataFrame([new_row]), lower]).reset_index(drop=True)
-
-    return df
-
-
-
-
-
-def split_rows_with_balance_forward(df):
+def split_rows_with_balance_forward_old(df):
     df = df.copy()
     if "particulars" not in df.columns:
         return df
@@ -971,6 +922,77 @@ def split_rows_with_balance_forward(df):
         offset += 1
 
     return df
+
+def split_rows_with_balance_forward(df):
+    try:
+        df = df.copy()
+        df = df.reset_index(drop=True)
+        if "particulars" not in df.columns:
+            return df
+
+        parts_norm = df["particulars"].astype(str).str.replace("\xa0", " ", regex=False)
+
+        mask = parts_norm.str.contains(r'(?i)\bBALANCE\W*BROUGHT\W*FORWARD\b.+', regex=True)
+        
+        # Also include standalone FORWARD/CARRIED FORWARD patterns
+        forward_only_mask = parts_norm.str.contains(r'(?i)^(BALANCE\W*)?CARRIED\W*FORWARD$|^FORWARD$', regex=True)
+        mask = mask | forward_only_mask
+
+        print(f"Rows to split for BALANCE BROUGHT FORWARD: {df[mask].index.tolist()}")
+
+        rows_to_insert = []
+        for idx in df[mask].index:
+            row = df.loc[idx].copy()
+            if (not pd.isna(row.get("balance"))) and (
+                (not pd.isna(row.get("debit"))) or (not pd.isna(row.get("credit")))
+            ):
+                print(f"Processing row index {idx} with particulars: {row['particulars']}")
+                text = str(row["particulars"]).replace("\xa0", " ")
+                m = re.search(r'(?i)\bBALANCE\W*BROUGHT\W*FORWARD\b\s*(.+)', text)
+                if m:
+                    after_text = re.sub(r"\s+", " ", m.group(1)).strip()
+                    if after_text:
+                        new_row = row.copy()
+                        new_row["particulars"] = "BALANCE BROUGHT FORWARD"
+                        new_row["debit"] = np.nan
+                        new_row["credit"] = np.nan
+                        new_row["balance"] = row["balance"]
+
+                        df.loc[idx, "balance"] = np.nan
+                        df.loc[idx, "particulars"] = after_text
+
+                        rows_to_insert.append((idx, new_row))
+                else:
+                    # Handle standalone FORWARD/CARRIED FORWARD cases
+                    new_row = row.copy()
+                    new_row["particulars"] = text.strip()
+                    new_row["debit"] = np.nan
+                    new_row["credit"] = np.nan
+                    new_row["balance"] = row["balance"]
+
+                    df.loc[idx, "balance"] = np.nan
+                    df.loc[idx, "particulars"] = "###"
+
+                    rows_to_insert.append((idx, new_row))
+        
+        # display(df)
+
+        rows_to_insert.sort(key=lambda x: df.index.get_loc(x[0]))
+        # print(f"rows_to_insert: {rows_to_insert}")
+        # print("="*50)
+        offset = 0
+        for idx, new_row in rows_to_insert:
+            pos = df.index.get_loc(idx) + offset
+            upper = df.iloc[:pos]
+            lower = df.iloc[pos:]
+            df = pd.concat([upper, pd.DataFrame([new_row], columns=df.columns), lower], ignore_index=True)
+            offset += 1
+            # display(df)
+            # print("="*50)
+        return df
+    except Exception as e:
+        print(f"Error in split_rows_with_balance_forward: {e}")
+        return df
 
 def split_and_reverse_revolut(df):
     try:
