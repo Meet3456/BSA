@@ -179,6 +179,7 @@ def get_true_balance(df):
         return df
     except Exception as e:
         print(f"Error in get_true_balance: {e}")
+        traceback.print_exc()
         return df
 
 
