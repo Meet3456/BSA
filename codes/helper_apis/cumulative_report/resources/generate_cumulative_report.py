@@ -76,7 +76,7 @@ def remove_duplicate_statements(statements):
 
 def sort_key(item):
     # Sorting key for transactions by 'Month Year' format (e.g., 'Sep 2024').
-    month_year = item[0]             
+    month_year = item[0].split('_')[0]         
     month_str, year_str = month_year.split()
     year = int(year_str)
     month = list(calendar.month_abbr).index(month_str)
