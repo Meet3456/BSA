@@ -151,11 +151,12 @@ def generate_cumulative_report(ref_id, input_json):
     log.success('Basic Information extraction complete')
 
     # AI Summary
-    ai_summary_string = ai_summary.get_gpt_response(final_df, bsa_json["Basic Information"]["Statement Start"],
-                                                    bsa_json["Basic Information"]["Statement End"])
-    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
-    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
-    bsa_json["AI Summary"] = summary_text
+    # ai_summary_string = ai_summary.get_gpt_response(final_df, bsa_json["Basic Information"]["Statement Start"],
+    #                                                 bsa_json["Basic Information"]["Statement End"])
+    # summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
+    # summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
+    # bsa_json["AI Summary"] = summary_text
+    bsa_json["AI Summary"] = ""
     log.success('AI summary generation complete')
 
     # Account Summary

@@ -1,6 +1,10 @@
 import openai
 import pandas as pd
+import requests
+import time
+import json
 import re
+import traceback
 from dateparser import parse
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
@@ -9,6 +13,9 @@ from loguru import logger
 import utils.config as config
 import data_standardization.date_handler as date_handler
 import data_standardization.period_split as period_split
+
+openapi_url = "https://arya-openai.openai.azure.com/openai/deployments/bsa-maxcap/chat/completions?api-version=2025-01-01-preview"
+openapi_key = "b8a35357dd9548f1b189810f4048dd1e"
 
 def check_if_year_in_start_date(start_date):
     # Function to check if the year is present in the start date
@@ -276,7 +283,7 @@ def extract_information1(text):
 
     return results
 
-def extract_bank_name(result):
+def extract_bank_name1(result):
     text = get_personal_details_from_openai(result)
     print("text for bank name extraction:", text)
 
@@ -335,6 +342,110 @@ def extract_bank_name(result):
         return results
     except:
         return {"bank_name": ""}
+    
+
+
+GENERIC_ERROR_MSG = "Error: Temporary issue in Arya.ai extraction service. Please try again later."    
+PROMPT_TEMPLATE_BANK_NAME = """You extract structured data from bank statement text.
+
+From the text below, extract exactly these four fields:
+1) Bank Name
+
+General rules:
+- Read only the header or summary section that appears BEFORE the transaction table.
+- The transaction area starts when you see headings like "Transactions", "Transaction Details", "Statement of Transactions", or a row with columns like "Date  Description/Narration  Debit  Credit  Balance". Completely ignore all text from that point onward.
+- Use only information that is explicitly present in the text. Do not guess or infer any value.
+- If a field is not present, set it to an empty string.
+
+Field-specific rules:
+
+- Bank Name:
+  - Return the full legal name of the bank that issued the statement, taken from the header/summary (e.g. names containing "BANK", "BANKING", "PLC", "LIMITED", "CORPORATION").
+  - Do not take names from transaction rows, merchant/payee names, product names, or branch names.
+  - If you cannot find a valid bank name, return "".
+
+Output format:
+Return exactly one JSON object, strictly minified, with no extra text, no explanation, no trailing commas.
+
+{"bank_name":"<string>"}
+
+Now process this bank-statement text:
+{TEXT}"""
+ 
+
+
+
+def build_payload_bank_name(text: str):
+    prompt = PROMPT_TEMPLATE_BANK_NAME.replace("{TEXT}", text)
+    return {
+        "messages": [
+            {"role": "system", "content": "You extract structured fields from bank statements and always respond with a single valid JSON object and nothing else."},
+            {"role": "user", "content": prompt}
+        ],
+        "max_tokens": 100,
+        "temperature": 0,
+        "top_p": 1
+    }
+
+
+
+
+def post_with_retries(payload, retries=2, timeout=15):
+    # print(f"Posting to OpenAI with payload: {payload}")
+    headers = {"Content-Type": "application/json", "api-key": openapi_key}
+    for attempt in range(1, retries + 1):
+        try:
+            resp = requests.post(openapi_url, headers=headers, json=payload, timeout=timeout)
+            print(f"Response status code: {resp.status_code}")
+            if resp.status_code == 200:
+                return resp.json()
+            if 500 <= resp.status_code < 600 and attempt < retries:
+                time.sleep(1.5 ** attempt)
+                continue
+            raise RuntimeError("Upstream error")
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == retries:
+                raise
+            time.sleep(1.5 ** attempt)
+    raise RuntimeError("Failed after retries")
+
+
+def extract_json_block(text: str):
+    text = text.strip()
+    if text.startswith("{") and text.endswith("}"):
+        return text
+    m = re.search(r"\{.*\}", text, flags=re.DOTALL)
+    if not m:
+        raise ValueError("No JSON found")
+    return m.group(0)
+
+def parse_and_validate(content: str):
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError:
+        data = json.loads(extract_json_block(content))
+    # if not isinstance(data, dict) or "director_name" not in data or "company_name" not in data:
+    #     raise ValueError("Missing required keys")
+    return data
+
+
+def extract_bank_name(result):
+    text = get_personal_details_from_openai(result)
+    print("text for bank name extraction:", text)
+
+    if "AccountScore" in text or "Account Score" in text:
+        return {"bank_name": "AccountScore"}
+    
+    try:
+        payload = build_payload_bank_name(text)
+        api_json = post_with_retries(payload)
+        choice = api_json["choices"][0]["message"]["content"]
+        return parse_and_validate(choice)
+    except Exception:
+        traceback.print_exc()
+        return {"error": GENERIC_ERROR_MSG}
+    
+
 
 def extract_information(text):
     prompt = "Extract the following information from the text. If a specific piece of information is not present, leave that attribute blank:\n"
@@ -480,7 +591,10 @@ def bse_extract_all(df, result):
     bse_extracted_fields["statement_period"] = get_year_month_days(df, result)
     return bse_extracted_fields
 
-def bse_app_extract_all_json(df, result):
+
+
+
+def bse_app_extract_all_json1(df, result):
     """
     The extracted fields with the None type are specefically for the json format.
     """
@@ -522,6 +636,144 @@ def bse_app_extract_all_json(df, result):
         bse_extracted_fields["Overdraft Limit"] = float(re.sub(r"[^\d.]", "",bse_extracted_fields["Overdraft Limit"]))
     # logger.info("Basic bank details extracted successfully")
     return bse_extracted_fields
+
+
+
+
+
+PROMPT_TEMPLATE_BASIC_INFO = """You extract structured data from bank statement text.
+
+From the text below, extract exactly these four fields:
+1) Bank Name
+2) Account No
+3) Account Name
+4) Overdraft Limit
+
+General rules:
+- Read only the header or summary section that appears BEFORE the transaction table.
+- The transaction area starts when you see headings like "Transactions", "Transaction Details", "Statement of Transactions", or a row with columns like "Date  Description/Narration  Debit  Credit  Balance". Completely ignore all text from that point onward.
+- Use only information that is explicitly present in the text. Do not guess or infer any value.
+- If a field is not present, set it to an empty string, except Overdraft Limit which must be 0.
+
+Field-specific rules:
+
+- Bank Name:
+  - Return the full legal name of the bank that issued the statement, taken from the header/summary (e.g. names containing "BANK", "BANKING", "PLC", "LIMITED", "CORPORATION").
+  - Do not take names from transaction rows, merchant/payee names, product names, or branch names.
+  - If you cannot find a valid bank name, return "".
+
+- Account No:
+  - Return the customer’s own account number from the header/summary area only.
+  - Prefer values near labels like "Account number", "Account No", "A/c No", "A/C No", or "Sort code".
+  - Accept 9–19 digit sequences, possibly containing spaces or dashes.
+  - Ignore IFSC, MICR, CIF/Customer ID, phone numbers, PAN, Aadhaar, cheque/reference/UPI IDs, or any IDs from the transaction rows.
+  - If only a masked form appears (e.g. "XXXX1234") and no full number is present, return the masked form.
+  - If you cannot find a valid account number, return "".
+
+- Account Name:
+  - Return the name of the account holder (person or organisation) from the header/summary.
+  - Accept both personal names (e.g. "Rahul Kumar") and entity names (e.g. "ABC Traders Pvt Ltd", "CLUB XS LEISURE LIMITED").
+  - Prefer the line within 6 lines above or below any of these labels or the account number: "Account Name", "Customer Name", "Account Holder", "Name of Account Holder", "Entity Name", "Proprietor", "Customer name of staff A/C".
+  - Strong organisation cues include suffixes such as "Ltd", "LLP", "Inc", "LLC", "GmbH", "PLC", "BV", "Pvt Ltd".
+  - Exclude:
+    - The bank’s own name/logo
+    - Product headers
+    - Branch names
+    - Address lines (with road/street/city/postcode patterns)
+    - Names that appear only in transaction rows (UPI/NEFT/IMPS/merchant descriptions)
+  - If you cannot find a valid account name, return "".
+
+- Overdraft Limit:
+  - Look only in the header/summary area for phrases such as "Overdraft Limit", "OD Limit", or "O/D Limit".
+  - Do NOT use values from "Credit Limit" or "Cash Limit".
+  - Extract the numeric value only, without currency symbols and without commas.
+  - If not present, return 0.
+
+Output format:
+Return exactly one JSON object, strictly minified, with no extra text, no explanation, no trailing commas, and keys in this order:
+
+{"bank_name":"<string>","account_no":"<string>","account_name":"<string>","overdraft_limit":<number>}
+
+Now process this bank-statement text:
+{TEXT}"""
+ 
+
+
+def build_payload_basic_info(text: str):
+    prompt = PROMPT_TEMPLATE_BASIC_INFO.replace("{TEXT}", text)
+    return {
+        "messages": [
+            {"role": "system", "content": "You extract structured fields from bank statements and always respond with a single valid JSON object and nothing else."},
+            {"role": "user", "content": prompt}
+        ],
+        "max_tokens": 100,
+        "temperature": 0,
+        "top_p": 1
+    }
+ 
+
+def bse_app_extract_all_json(df, result):
+    """
+    The extracted fields with the None type are specefically for the json format.
+    """
+    temp_date_str = get_year_month_days(df,result)
+    temp_date_str = temp_date_str.replace('From', '')
+    start_date, end_date = [pd.to_datetime(x.strip()) for x in temp_date_str.split('to')]
+    
+    text = get_personal_details_from_openai(result)
+    # print("="*100)
+    # print("Text for basic info extraction:", text)
+    # SAVE TEXT TO FILE FOR DEBUGGING
+    # with open("natwest_text.txt", "w", encoding="utf-8") as f:
+    #     f.write(text)
+    print("No of words in text:", len(text.split()))
+    # print("="*100)
+
+    payload = build_payload_basic_info(text)
+    print("No of tokens in payload messages:", sum(len(message['content'].split()) for message in payload['messages']))
+    # print("="*100)
+    # print("Payload for basic info extraction:", payload)
+    # print("="*100)
+    api_json = post_with_retries(payload)
+    choice = api_json["choices"][0]["message"]["content"]
+    personal_details = parse_and_validate(choice)
+
+    
+    bse_extracted_fields = {}
+    try:
+        try:
+            bse_extracted_fields["Account Holder's Name"] = personal_details['account_name']
+        except:
+            bse_extracted_fields["Account Holder's Name"] = None
+        try:
+            bse_extracted_fields["Account Number"] = personal_details['account_no']
+        except:
+            bse_extracted_fields["Account Number"] = None
+        try:
+            bse_extracted_fields["Bank Name"] = personal_details['bank_name']
+        except:
+            bse_extracted_fields["Bank Name"] = None
+        try:
+            bse_extracted_fields["Overdraft Limit"] = personal_details['overdraft_limit']
+        except:
+            bse_extracted_fields["Overdraft Limit"] = None
+    except:
+        bse_extracted_fields["Account Holder's Name"] = None #accountholders name
+        bse_extracted_fields["Account Number"] = None
+        bse_extracted_fields["Bank Name"] = None
+        bse_extracted_fields["Overdraft Limit"] = None
+        
+    bse_extracted_fields["Statement Start"] = start_date.strftime(format="%d %b %Y")
+    bse_extracted_fields["Statement End"] = end_date.strftime(format="%d %b %Y")
+
+    if bse_extracted_fields["Overdraft Limit"]:
+        bse_extracted_fields["Overdraft Limit"] = float(re.sub(r"[^\d.]", "",bse_extracted_fields["Overdraft Limit"]))
+    # logger.info("Basic bank details extracted successfully")
+    return bse_extracted_fields
+
+
+
+
 
 def bse_app_extract_all_json_cumulative(df, basic_info):
     """
