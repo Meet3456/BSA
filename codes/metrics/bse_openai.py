@@ -665,7 +665,7 @@ Field-specific rules:
 - Account No:
   - Return the customer’s own account number from the header/summary area only.
   - Prefer values near labels like "Account number", "Account No", "A/c No" or "A/C No". 
-  - You may sometimes see text like "International Bank Account Number GB43HBUK40180091103822 Branch Identifier Code HBUKGB4194O Sortcode Account Number Sheet Number 40-18-00 91103822 38", in which case the account number is "91103822".
+  - You may sometimes see text like "International Bank Account Number GB43HBUK40180091103822 Branch Identifier Code HBUKGB4194O Sortcode Account Number Sheet Number 40-18-00 91103822 38", in which case the International Bank Account Number is GB43HBUK40180091103822 and the Account Number is "91103822". You need to return the Account Number which is 91103822.
   - Accept 9–19 digit sequences, possibly containing spaces or dashes.
   - Ignore IFSC, MICR, CIF/Customer ID, phone numbers, PAN, Aadhaar, cheque/reference/UPI IDs, or any IDs from the transaction rows.
   - If only a masked form appears (e.g. "XXXX1234") and no full number is present, return the masked form.
@@ -701,6 +701,7 @@ Now process this bank-statement text:
 
 
 def build_payload_basic_info(text: str):
+    print(f"text {text}")
     prompt = PROMPT_TEMPLATE_BASIC_INFO.replace("{TEXT}", text)
     return {
         "messages": [
