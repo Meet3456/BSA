@@ -766,8 +766,8 @@ def bse_app_extract_all_json(df, result):
     bse_extracted_fields["Statement Start"] = start_date.strftime(format="%d %b %Y")
     bse_extracted_fields["Statement End"] = end_date.strftime(format="%d %b %Y")
 
-    if bse_extracted_fields["Overdraft Limit"]:
-        bse_extracted_fields["Overdraft Limit"] = float(re.sub(r"[^\d.]", "",bse_extracted_fields["Overdraft Limit"]))
+    # if bse_extracted_fields["Overdraft Limit"]:
+    #     bse_extracted_fields["Overdraft Limit"] = float(re.sub(r"[^\d.]", "",bse_extracted_fields["Overdraft Limit"]))
     # logger.info("Basic bank details extracted successfully")
     return bse_extracted_fields
 
