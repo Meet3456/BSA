@@ -10,6 +10,12 @@ import metrics.metrics_account_summary as metrics_account_summary
 import metrics.metrics_inflow_outflow as metrics_inflow_outflow
 import metrics.metrics_overview as metrics_overview
 from typing import List, Dict, Tuple, Union, Any
+import requests
+import time
+import re
+
+openapi_url = "https://arya-openai.openai.azure.com/openai/deployments/bsa-maxcap/chat/completions?api-version=2025-01-01-preview"
+openapi_key = "b8a35357dd9548f1b189810f4048dd1e"
 
 
 ## ------------------------------------------- Incomes/Inflows ---------------------------------------------------------------------------------------
@@ -620,12 +626,19 @@ def create_gpt_prompt(json_data):
     Returns:
         str: A prompt for the GPT model.
     """
-    prompt_prefix = "Functioning as a reporter of an SME’s financial behaviours, compile a concise, factual summary suitable for an underwriter’s review based on observed patterns. Describe debt-servicing consistency, trends in total liabilities and leverage, and credit-facility utilization patterns. Detail liquidity reserves or retained-earnings activity, noting contribution regularity and balance trends. Characterize revenue and cash-flow stability and seasonality, qualitatively noting primary revenue sources or customer concentration if identifiable. Present these observations objectively in a single paragraph using only qualitative descriptions—omit all figures, percentages, and currency symbols. Strictly avoid subjective judgments, interpretations, or opinion words (e.g., ‘good’, ‘responsible’, ‘healthy’); report only neutral, observed patterns to support underwriting risk assessment."
+    prompt_prefix = "Functioning as a reporter of an SME’s financial behaviours," \
+    " compile a concise, factual summary suitable for an underwriter’s review based on observed patterns. " \
+    "Describe debt-servicing consistency, trends in total liabilities and leverage, and credit-facility utilization patterns. " \
+    "Detail liquidity reserves or retained-earnings activity, noting contribution regularity and balance trends. " \
+    "Characterize revenue and cash-flow stability and seasonality, qualitatively noting primary revenue sources or customer concentration if identifiable. " \
+    "Present these observations objectively in a single paragraph using only qualitative descriptions—omit all figures, percentages, and currency symbols. " \
+    "Strictly avoid subjective judgments, interpretations, or opinion words (e.g., ‘good’, ‘responsible’, ‘healthy’);" \
+    " report only neutral, observed patterns to support underwriting risk assessment."
     gpt_prompt = prompt_prefix + json.dumps(json_data)
     return gpt_prompt
 
 
-def get_gpt_response(df, statement_start, statement_end):
+def get_gpt_response1(df, statement_start, statement_end):
     """
     Get a response from the GPT model based on the given transaction data and AI analysis results.
 
@@ -657,3 +670,123 @@ def get_gpt_response(df, statement_start, statement_end):
     except openai.error.InvalidRequestError as e:
         print(f"Error: {e}")
         return "An error occurred while generating the AI response."
+    
+
+
+PROMPT_TEMPLATE_AI_SUMMARY = """You act as a reporter of an SME’s financial behaviours.
+
+From the JSON input below, generate a **single-paragraph**, **objective**, **qualitative** summary suitable for an underwriter’s review.
+
+Describe only the following behavioural patterns:
+
+1) Debt-servicing consistency  
+   - Note repayment regularity, timing patterns, or irregularities.
+
+2) Total liabilities and leverage trends  
+   - Describe whether they appear stable, rising, declining, or fluctuating.
+
+3) Credit-facility utilisation patterns  
+   - Mention usage regularity, reliance patterns, or shifts over time.
+
+4) Liquidity reserves or retained-earnings activity  
+   - Describe contribution frequency, withdrawal behaviour, and balance stability.
+
+5) Revenue and cash-flow stability and seasonality  
+   - Qualitatively describe stability, volatility, periodicity, and any stated dependence on major revenue sources or customer concentration.
+
+Strict prohibitions:
+- No subjective or evaluative terms (e.g., “good”, “strong”, “weak”, “healthy”, “responsible”).
+- No advice or interpretations.
+- No numbers, values, or currency markers of any kind.
+- No multi-paragraph output.
+
+Output format:
+Return exactly one JSON object, strictly minified, with no extra text, no explanation, no trailing commas, and keys in this order:
+{"ai_summary":"<string>"}
+
+Now process this analysis:
+{JSON_DATA}"""
+
+
+def build_payload_ai_summary(ai_json):
+    print(f"ai_json {ai_json}")
+    prompt = PROMPT_TEMPLATE_AI_SUMMARY.replace("{JSON_DATA}", ai_json)
+    return {
+        "messages": [
+            {"role": "system", "content": "You produce a single-paragraph qualitative summary of an SME’s financial behaviours based only on the input JSON. Always respond with exactly one minified JSON object and nothing else, with no numbers, dates, symbols, or subjective language."},
+            {"role": "user", "content": prompt}
+        ],
+        "max_tokens": 250,
+        "temperature": 0,
+        "top_p": 1
+    }
+
+def post_with_retries(payload, retries=2, timeout=15):
+    # print(f"Posting to OpenAI with payload: {payload}")
+    headers = {"Content-Type": "application/json", "api-key": openapi_key}
+    for attempt in range(1, retries + 1):
+        try:
+            resp = requests.post(openapi_url, headers=headers, json=payload, timeout=timeout)
+            print(f"Response status code: {resp.status_code}")
+            if resp.status_code == 200:
+                return resp.json()
+            if 500 <= resp.status_code < 600 and attempt < retries:
+                time.sleep(1.5 ** attempt)
+                continue
+            raise RuntimeError("Upstream error")
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == retries:
+                raise
+            time.sleep(1.5 ** attempt)
+    raise RuntimeError("Failed after retries")
+
+def extract_json_block(text: str):
+    text = text.strip()
+    if text.startswith("{") and text.endswith("}"):
+        return text
+    m = re.search(r"\{.*\}", text, flags=re.DOTALL)
+    if not m:
+        raise ValueError("No JSON found")
+    return m.group(0)
+
+def parse_and_validate(content: str):
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError:
+        data = json.loads(extract_json_block(content))
+    # if not isinstance(data, dict) or "director_name" not in data or "company_name" not in data:
+    #     raise ValueError("Missing required keys")
+    return data
+
+def get_gpt_response(df, statement_start, statement_end):
+    """
+    Get a response from the GPT model based on the given transaction data and AI analysis results.
+
+    Args:
+        df (pd.DataFrame): DataFrame containing transaction data.
+        result (Any): The result of the AI analysis.
+
+    Returns:
+        str: A response from the GPT model.
+    """
+    try:
+        ai_json = create_ai_json(df, statement_start, statement_end)
+        ai_json = json.dumps(ai_json)
+
+        print(f"ai_json: {ai_json}")
+
+        payload = build_payload_ai_summary(ai_json)
+
+        api_json = post_with_retries(payload)
+        choice = api_json["choices"][0]["message"]["content"]
+        print(f"choice: {choice}")
+        ai_summary_json = parse_and_validate(choice)
+        print("test1")
+        print(type(ai_summary_json))
+        print(f"ai_summary_json: {ai_summary_json}")
+
+        return ai_summary_json["ai_summary"]
+    except Exception as e:
+        print(f"Got exception while generating AI Summary")
+        return ""
+
