@@ -440,7 +440,10 @@ def extract_bank_name(result):
         payload = build_payload_bank_name(text)
         api_json = post_with_retries(payload)
         choice = api_json["choices"][0]["message"]["content"]
-        return parse_and_validate(choice)
+        output_json = parse_and_validate(choice)
+        if not output_json["bank_name"] and "Wise Payments Ltd." in text[:50]:
+            return {"bank_name": "Wise"}
+        return output_json
     except Exception:
         traceback.print_exc()
         return {"error": GENERIC_ERROR_MSG}
