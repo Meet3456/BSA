@@ -578,7 +578,7 @@ def swap_debit_credit1(df):
         pass
     return df
 
-def swap_debit_credit(df):
+def swap_debit_credit(df, bank_name=None):
     """
     Computes amount balance inconsistency, and if swapping debit and credit values 
     for inconsistent rows fixes the inconsistency, then swaps those rows. 
@@ -589,6 +589,94 @@ def swap_debit_credit(df):
         # Drop rows with 'BROUGHT FORWARD' in particulars
         if 'particulars' in df.columns:
             # df = df[~df['particulars'].str.contains('BROUGHT FORWARD', case=False, na=False)].copy()
+            if bank_name and bank_name.lower() == 'hsbc uk':
+                brought_forward_mask = df['particulars'].str.contains(
+                    r'BROUGHT FORWARD|BALANCE CARRIED FORWARD', 
+                    case=False, 
+                    na=False
+                )
+                
+                for idx in df[brought_forward_mask].index:
+                    # Check if this row has no debit/credit values
+                    if pd.isna(df.loc[idx, 'debit']) and pd.isna(df.loc[idx, 'credit']):
+                        # Check if there's a next row
+                        if idx + 1 < len(df):
+                            # Transfer date if current row has date and next row doesn't
+                            if pd.notna(df.loc[idx, 'date']) and pd.isna(df.loc[idx + 1, 'date']):
+                                df.loc[idx + 1, 'date'] = df.loc[idx, 'date']
+                            
+                            # Transfer additional particulars (everything except BROUGHT FORWARD text)
+                            current_particulars = str(df.loc[idx, 'particulars'])
+                            # Remove the BROUGHT FORWARD text and clean up
+                            cleaned_particulars = re.sub(
+                                r'BALANCE\s+BROUGHT\s+FORWARD|BROUGHT\s+FORWARD|BALANCE\s+CARRIED\s+FORWARD',
+                                '',
+                                current_particulars,
+                                flags=re.IGNORECASE
+                            ).strip()
+                            
+                            # If there's additional text, prepend it to next row's particulars
+                            if cleaned_particulars:
+                                next_particulars = str(df.loc[idx + 1, 'particulars'])
+                                if pd.isna(df.loc[idx + 1, 'particulars']) or next_particulars == 'nan':
+                                    df.loc[idx + 1, 'particulars'] = cleaned_particulars
+                                else:
+                                    df.loc[idx + 1, 'particulars'] = f"{cleaned_particulars} {next_particulars}"
+            
+            mask = (
+            df['particulars'].str.contains(r'BROUGHT FORWARD|BALANCE CARRIED FORWARD', case=False, na=False)
+            & df['debit'].isna()
+            & df['credit'].isna()
+            )
+            df = df[~mask].copy()
+        
+        # Reset index after dropping rows
+        df = df.reset_index(drop=True)
+        
+        # Fill NaN values with 0 for calculation
+        df['excel_amt'] = df['credit'].fillna(0) - df['debit'].fillna(0)
+        df['comp_with_bal'] = round((df['balance'].shift(1).fillna(0) + df['excel_amt']), 2)
+        df['balance'] = round(df['balance'], 2)
+        
+        # Find inconsistent rows
+        inconsistent_df = df[df['balance'] != df['comp_with_bal']]
+        
+        if len(inconsistent_df) > 0:
+            inconsistent_amt = round(abs(inconsistent_df['comp_with_bal'] - inconsistent_df['balance']), 2)
+            
+            # Find swappable rows
+            swappable_mask = (
+                (inconsistent_df['debit'].fillna(0) * 2 == inconsistent_amt) | 
+                (inconsistent_df['credit'].fillna(0) * 2 == inconsistent_amt)
+            )
+            swappable_indices = inconsistent_df[swappable_mask].index
+            
+            # Swap debit and credit values where required
+            if len(swappable_indices) > 0:
+                df.loc[swappable_indices, ['debit', 'credit']] = df.loc[swappable_indices, ['credit', 'debit']].values
+        
+        # Recompute column values after swapping
+        df['excel_amt'] = df['credit'].fillna(0) - df['debit'].fillna(0)
+        df['comp_with_bal'] = round((df['balance'].shift(1).fillna(0) + df['excel_amt']), 2)
+        df['inconsistent'] = df['comp_with_bal'] - df['balance']
+        
+    except Exception as e:
+        print(f"Error in swap_debit_credit1: {e}")
+        pass
+    return df
+
+def swap_debit_credit2(df):
+    """
+    Computes amount balance inconsistency, and if swapping debit and credit values 
+    for inconsistent rows fixes the inconsistency, then swaps those rows. 
+    Helps when OCR has misread debit value into credit column or vice versa.
+    Drops rows containing 'BROUGHT FORWARD' in particulars.
+    """
+    try:
+        # Drop rows with 'BROUGHT FORWARD' in particulars
+        if 'particulars' in df.columns:
+            # df = df[~df['particulars'].str.contains('BROUGHT FORWARD', case=False, na=False)].copy()
+            
             mask = (
             df['particulars'].str.contains(r'BROUGHT FORWARD|BALANCE CARRIED FORWARD', case=False, na=False)
             & df['debit'].isna()
@@ -1112,7 +1200,7 @@ def generalised_postprocess_main(df, bank_name, result=None):
     df = compute_balance(df)
     # display(df)
 
-    df = swap_debit_credit(df) #in case of amt-bal inconsistency, tries swapping dr and cr
+    df = swap_debit_credit(df, bank_name) #in case of amt-bal inconsistency, tries swapping dr and cr
     # display(df)
     
     df, drop_dict = merge_multiline_main(df, drop_dict) #tries to merge and solve ocr read inconsistencies
