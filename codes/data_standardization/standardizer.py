@@ -817,6 +817,11 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
             if "Danske".upper() in bank_name.strip().upper():
                 txt = re.sub(r'\s*:unselected:\s*', '', txt).strip()
 
+            # Rare hardcoding for HSBC stmt
+            if "HSBC UK" in bank_name.strip().upper():
+                if txt == "14 Oct 2024 5:":
+                    txt = "14 Oct 2024"
+
             if row in [0, 1]: 
                 cell_content_lower = txt.lower().strip()
                 if cell_content_lower == "your hsbc kinetic current account details" or cell_content_lower == "your business current account details":
