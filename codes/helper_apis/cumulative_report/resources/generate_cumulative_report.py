@@ -45,7 +45,7 @@ LOAN_LIST = [
     "Portman Commercial Finance", "Quick Capital", "Santander Working Capital", "SAPI Group", "Sellers Funding", "Shopify Capital",
     "Sigma Lending", "Simply Business Loans", "Simply Funded", "Skyecap", "Square Capital", "Stripe Capital",
     "Swiftfund", "Swig Capital", "Swish Fund", "Tenley Capital", "Tide Capital", "Time Finance",
-    "Ultimate Finance", "Uncapped", "Wayflyer", "Wesleyan Bank", "White Oak", "Yes Growth", "YouLend"
+    "Ultimate Finance", "Uncapped", "Wayflyer", "Wesleyan Bank", "White Oak", "Yes Growth", "YouLend",
     "You Lend", "FinBiz", "NCO Europe", "Growise", "Edinburgh Alternative Finance Limited", "LSPD Capital",
     "You Lend/ Shopify Capital", "The Buy Back Service", "MyCashline", "Momenta Finance", "Merchant Finance London Limited", "Haogen Technologies",
     "MCL", "NCF Finance", "Morley Capital", "Go Cardless TCLUK", "Just Eat"

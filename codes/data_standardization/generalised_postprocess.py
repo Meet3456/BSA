@@ -1187,6 +1187,66 @@ def split_last_row_if_merged(df: pd.DataFrame) -> pd.DataFrame:
     except Exception as e:
         print(f"Error occured in splitting last row, {e}")
         return df
+    
+def fix_multiline_particulars(df):
+    try:
+    # make a copy of the current df:
+        df = df.copy()
+
+        BALANCE_KEYWORDS = [
+            "BALANCE BROUGHT FORWARD",
+            "BALANCE CARRIED FORWARD"
+        ]
+
+        # Iterate through all the index(rows) of df:
+        for idx in df.index:
+            print(f"Processing index: {idx}")
+
+            # Check if the current row is a transaction (any of the one debit or credit is not NaN)
+            # debit - true , credit - False = and =  False -> not(False) = True so we enter the if condition  , similarly vice versa
+            if not (pd.isna(df.loc[idx, 'debit']) and pd.isna(df.loc[idx, 'credit'])):
+                combined_parts = []
+
+                # previous index:
+                prev = idx - 1
+                print(f"Checking previous rows starting from index: {prev}")
+
+                # walk bakcwards(upward in df) and if for the given backward row if debit and credit both are Nan , then combine the particular in the current row
+                while prev in df.index:
+                    # particular value at previous index:
+                    prev_particular = str(df.at[prev , "particulars"]).strip()
+
+                    if any(k in prev_particular.upper() for k in BALANCE_KEYWORDS):
+                        print(f"Encountered BALANCE BROUGHT/CARRIED FORWARD keyword at index {prev}, stopping merge.")
+                        break
+
+                    # If both debit and credit are NaN:
+                    # Then add the particulars value to combined_parts list
+
+                    if pd.isna(df.at[prev, 'debit']) and pd.isna(df.at[prev, 'credit']):
+                        
+                        if prev_particular:
+                            combined_parts.append(prev_particular)
+
+                        # move to previous row
+                        prev -= 1
+                    else:
+                        break
+
+                # Merge the collected particulars in reverse order (to maintain original sequence)
+                if combined_parts:
+                    combined_parts.reverse()
+
+                    # Update the particulars of the current transaction row 
+                    # curr particular = Combined particulars reversed + current particulars
+                    df.at[idx,'particulars'] = " ".join(
+                        combined_parts + [str(df.at[idx, 'particulars']).strip()]
+                    )
+        return df
+    
+    except Exception as e:
+        print(f"Error in fix_multiline_particulars: {e}")
+        return df
 
 def generalised_postprocess_main(df, bank_name, result=None):
     #Takes as input the outputs from find_col_indices()
@@ -1257,6 +1317,9 @@ def generalised_postprocess_main(df, bank_name, result=None):
         df.debit = abs(df.debit)
         df.credit = abs(df.credit)
     # display(df)
+
+    if "HSBC UK" in bank_name.strip().upper():
+        df = fix_multiline_particulars(df)
     
     df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
     df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
