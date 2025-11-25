@@ -1158,7 +1158,7 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
                 print("Entering HSBC, HSBC BANK, and HSBC Bank plc hardcoding")
                 temp_col_indices = {'date':4,'particulars':1,'debit':6,'credit':5,'balance':9}
 
-            if "Danske".upper() in bank_name.strip().upper():
+            if "Danske".upper() in bank_name.strip().upper() or "Northern Bank Limited".upper() in bank_name.strip().upper():
                 if temp_col_indices == {'date': 0, 'amt': 3, 'balance': 4}:
                     print("Entering Danske hardcoding for non particulars header")
                     temp_col_indices = {'date': 0, 'particulars': 2, 'amt': 3, 'balance': 4}
