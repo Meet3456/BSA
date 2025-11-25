@@ -23,6 +23,16 @@ def cais(azure_json):
     # Extract all CAIS account blocks
     parser = entities_parser.Parser()
     blocks = parser.extract_cais_blocks(lines)
+
+    if len(blocks) == 0:
+        ent_data = {
+            'credit_limit': None,
+            'overdraft_detected': False,
+            'is_unique': False,
+            'total_accounts_found': len(blocks),
+            'message': 'No overdraft limit detected in CAIS report'
+        }
+        return ent_data
     
     # Filter for unique Bank + Current Account
     credit_limit, is_unique = parser.filter_bank_current_accounts(blocks)
@@ -31,17 +41,19 @@ def cais(azure_json):
     if is_unique:
         ent_data = {
             'credit_limit': credit_limit,
+            'overdraft_detected': True,
             'is_unique': True,
             'total_accounts_found': len(blocks),
-            'message': 'Unique Bank + Current Account found'
+            'message': 'Unique Overdraft limit detected in CAIS report'
         }
         
     else:
         ent_data = {
             'credit_limit': None,
+            'overdraft_detected': True,
             'is_unique': False,
             'total_accounts_found': None,
-            'message': 'Unique Bank + Current Account not found'
+            'message': 'Multiple Overdraft limits detected in CAIS report'
         }
     return ent_data
 
