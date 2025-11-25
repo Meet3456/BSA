@@ -27,6 +27,7 @@ import utils.nontrue1 as nontrue1
 import utils.mca as mca
 import utils.loan as loan
 import utils.hmrc as hmrc
+import utils.collections as collections
 import output_generators.bsa_json_app as bsa_json_app
 from collections import defaultdict
 
@@ -44,11 +45,32 @@ LOAN_LIST = [
     "Portman Commercial Finance", "Quick Capital", "Santander Working Capital", "SAPI Group", "Sellers Funding", "Shopify Capital",
     "Sigma Lending", "Simply Business Loans", "Simply Funded", "Skyecap", "Square Capital", "Stripe Capital",
     "Swiftfund", "Swig Capital", "Swish Fund", "Tenley Capital", "Tide Capital", "Time Finance",
-    "Ultimate Finance", "Uncapped", "Wayflyer", "Wesleyan Bank", "White Oak", "Yes Growth",
+    "Ultimate Finance", "Uncapped", "Wayflyer", "Wesleyan Bank", "White Oak", "Yes Growth", "YouLend"
     "You Lend", "FinBiz", "NCO Europe", "Growise", "Edinburgh Alternative Finance Limited", "LSPD Capital",
     "You Lend/ Shopify Capital", "The Buy Back Service", "MyCashline", "Momenta Finance", "Merchant Finance London Limited", "Haogen Technologies",
     "MCL", "NCF Finance", "Morley Capital", "Go Cardless TCLUK", "Just Eat"
 ]
+COLLECTION_LIST = [
+    "LCS",
+    "Advantis Credit Ltd",
+    "Akinika Debt Recovery Ltd",
+    "Apex Credit Management Ltd",
+    "Bluestone Credit Management Ltd",
+    "CCS Collect",
+    "Commercial Collection Services Ltd",
+    "Drydensfairfax Solicitors",
+    "Fidélité Credit Management",
+    "Fredrickson International Ltd",
+    "Moorcroft",
+    "Past Due Credit Solutions",
+    "PDCS",
+    "Rossendales Ltd",
+    "Walker Love",
+    "Dukes Bailiffs",
+    "Debit Recovery Plus",
+    "BPO Collections"
+]
+
 
 
 # month_map = {month: index for index, month in enumerate(calendar.month_abbr) if month}
@@ -224,6 +246,14 @@ def generate_cumulative_report(ref_id, input_json):
         "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_loan_txns)
     }
     log.success('Loan Transactions generation complete')
+
+    # Collection Transactions
+    df_collection_txns = collections.get_collection_transactions(final_df, COLLECTION_LIST)
+    bsa_json["Collection Transactions"] = {
+        "companies_list": bsa_json_app.extract_matched_mca_companies(df_collection_txns),
+        "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_collection_txns)
+    }
+    log.success('Collection Transactions generation complete')
 
     # HMRC Transactions
     df_hmrc_txns = hmrc.get_hmrc_transactions(final_df)

@@ -1113,11 +1113,87 @@ def split_and_reverse_revolut(df):
         print(f"Error in split_and_reverse_revolut: {e}")
         return df
 
+def split_last_row_if_merged(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Checks only the last row and splits it if it contains merged data.
+    Returns the dataframe with last row split if needed, otherwise returns unchanged.
+    
+    Args:
+        df: DataFrame with columns like 'date', 'type', 'description', 'debit', 'credit', 'balance'
+    
+    Returns:
+        DataFrame with last row split if it was merged
+    """
+    try:
+        if df.empty:
+            return df
+        
+        last_idx = df.index[-1]
+        last_row = df.iloc[-1]
+        
+        # Check if last row has multiple values in credit or balance (indicating merge)
+        credit = str(last_row.get('credit', ''))
+        balance = str(last_row.get('balance', ''))
+        
+        # Look for multiple numbers separated by spaces
+        credit_values = re.findall(r'\d+(?:,\d{3})*(?:\.\d{2})?', credit)
+        balance_values = re.findall(r'\d+(?:,\d{3})*(?:\.\d{2})?', balance)
+        
+        # If no merge detected, return original dataframe
+        if len(credit_values) <= 1 and len(balance_values) <= 1:
+            return df
+        
+        # Split the last row
+        description = str(last_row.get('description', ''))
+        debit = str(last_row.get('debit', ''))
+        debit_values = re.findall(r'\d+(?:,\d{3})*(?:\.\d{2})?', debit)
+        
+        # Create new rows
+        new_rows = []
+        
+        # Row 1: Transaction (no debit, only credit and balance)
+        row1 = last_row.copy()
+        row1['debit'] = ''  # First row has no debit
+        row1['credit'] = credit_values[0] if credit_values else ''
+        row1['balance'] = balance_values[0] if balance_values else ''
+        
+        # Clean description - keep only first line
+        desc_lines = [line.strip() for line in description.split('\n') if line.strip()]
+        row1['description'] = desc_lines[0] if desc_lines else description
+        new_rows.append(row1)
+        
+        # Row 2: Totals (has debit and credit)
+        row2 = last_row.copy()
+        row2['description'] = 'Totals'
+        row2['type'] = ''
+        row2['debit'] = debit_values[0] if debit_values else ''
+        row2['credit'] = credit_values[1] if len(credit_values) > 1 else ''
+        row2['balance'] = balance_values[1] if len(balance_values) > 1 else ''
+        new_rows.append(row2)
+        
+        # Row 3: End of Report Ledger Balance (only balance, no debit/credit)
+        row3 = last_row.copy()
+        row3['description'] = 'End of Report Ledger Balance'
+        row3['type'] = ''
+        row3['debit'] = ''
+        row3['credit'] = ''
+        row3['balance'] = balance_values[-1] if balance_values else ''
+        new_rows.append(row3)
+        
+        # Create result dataframe: all rows except last + new split rows
+        result_df = pd.concat([df.iloc[:-1], pd.DataFrame(new_rows)], ignore_index=True)
+        
+        return result_df
+    except Exception as e:
+        print(f"Error occured in splitting last row, {e}")
+        return df
 
 def generalised_postprocess_main(df, bank_name, result=None):
     #Takes as input the outputs from find_col_indices()
     #Runs several processes on the dataframe and makes it into a standardized form.
-    # display(df)
+    if "BANK OF SCOTLAND".upper() in bank_name.strip().upper():
+        df = split_last_row_if_merged(df)
+
     df['og_indices'] = df.index #column to keep track of indices from original (raw) dataframe
     drop_dict = {} #to keep track of dropped rows, along with reason for dropping
     

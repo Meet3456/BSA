@@ -21,7 +21,7 @@ def find_match(particulars, company_list):
     
     return None
 
-def get_loan_transactions(df, company_keywords, debit_only=True):
+def get_loan_transactions(df, company_keywords, debit_only=False):
     """Main function: Find company matches in credit transactions"""
     # Copy relevant columns
     result_df = df[["date", "particulars", "debit", "credit", "balance"]].copy()
