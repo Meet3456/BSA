@@ -113,6 +113,7 @@ def generate_cumulative_report(ref_id, input_json):
 
     combined_df = []
     basic_information_list = []
+    overall_credits_list = []
     # sorting transactions monthwise
     print(f"non_true_transactions keys: {non_true_transactions.keys()}")
     sorted_items = sorted(non_true_transactions.items(), key=sort_key)
@@ -132,6 +133,9 @@ def generate_cumulative_report(ref_id, input_json):
             # Example processing: Count transactions
             transaction_count = len(df)
             log.info(f"Month: {month}, Transaction Count: {transaction_count}")
+
+            overall_credits = round(df['credit'].sum())
+            overall_credits_list.append(overall_credits)
             combined_df.append(df)
         else:
             log.info(f"No transactions found for month: {month}")
@@ -241,6 +245,8 @@ def generate_cumulative_report(ref_id, input_json):
 
     # Loan Transactions
     df_loan_txns = loan.get_loan_transactions(final_df, LOAN_LIST)
+    bsa_json["Loan Transactions Automation"] = bsa_json_app.get_loan_automation_transactions(df_loan_txns)
+
     bsa_json["Loan Transactions"] = {
         "companies_list": bsa_json_app.extract_matched_mca_companies(df_loan_txns),
         "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_loan_txns)
@@ -257,6 +263,8 @@ def generate_cumulative_report(ref_id, input_json):
 
     # HMRC Transactions
     df_hmrc_txns = hmrc.get_hmrc_transactions(final_df)
+    bsa_json["HMRC Transactions Automation"] = bsa_json_app.get_hmrc_automation_transactions(df_hmrc_txns)
+
     bsa_json["HMRC Transactions"] = {
         "monthly_summary": bsa_json_app.monthly_mca_balances_json(df_hmrc_txns)
     }
@@ -271,6 +279,10 @@ def generate_cumulative_report(ref_id, input_json):
     # Overdraft Limit List
     bsa_json["Basic Information Monthwise"] = basic_information_list
     log.success('Overdraft Limits generation complete')
+
+    # Average Monthly Credits
+    bsa_json["Average Monthly Credits"] = round(sum(overall_credits_list) / len(overall_credits_list), 2) if overall_credits_list else 0
+    log.success('Average Monthly Credits generation complete')
 
     # Sanitized JSON
     sanitized_bsa_json = bsa_json_app.sanitize_for_json(bsa_json)

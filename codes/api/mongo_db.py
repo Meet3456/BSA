@@ -33,6 +33,23 @@ def update_db_record(ref_id, request_id, log, final_results):
         document_cumulative = collection.find_one({"ref_id": ref_id, "reqIds": "cumulative"})
 
         if document_cumulative:
+            #------------------------------------------------------ update total and working statements ------------------------------------------------------
+            total_statements_db = document_cumulative.get("total_statements", 0)
+            working_statements_db = document_cumulative.get("working_statements", 0)
+
+            total_statements = len(final_results) - 1
+            working_statements = 0
+            for idxx,error_check in enumerate(final_results):
+                if idxx==total_statements:
+                    break
+                elif error_check['result']['error_message']=="":
+                    working_statements+=1
+
+            total_statements += total_statements_db
+            working_statements += working_statements_db
+            #------------------------------------------------------ update total and working statements ------------------------------------------------------
+
+
             # Update existing cumulative report
             log.info(f"Cumulative report found for ref_id: {ref_id}")
             transactions_prev = document_cumulative.get("combined_transactions", {}).get("result", {}).get("data", {}).get("Non True Transactions", [])
@@ -50,7 +67,11 @@ def update_db_record(ref_id, request_id, log, final_results):
             }
 
             # update the document with the cumulative_final_json
-            collection.update_one({"ref_id": ref_id, "reqIds": "cumulative"}, {"$set": {"combined_transactions": combined_response}})
+            #------------------------------------------------------ update total and working statements ------------------------------------------------------
+            collection.update_one({"ref_id": ref_id, "reqIds": "cumulative"}, {"$set": {"combined_transactions": combined_response,
+                                                                                        "total_statements": total_statements,
+                                                                                        "working_statements": working_statements}})
+            #------------------------------------------------------ update total and working statements ------------------------------------------------------
             log.success("Cumulative report updated successfully")
         else:
             # No cumulative report exists, create a new report
@@ -62,6 +83,15 @@ def update_db_record(ref_id, request_id, log, final_results):
             # non_true_transactions_sorted = dict(sorted(non_true_transactions.items(), key=sort_key))
             # combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions_sorted
             combined_response["result"]["data"]["Non True Transactions"] = non_true_transactions
+            
+            #------------------------------------------------------ update total and working statements ------------------------------------------------------
+            total_statements = len(final_results) - 1
+            working_statements = 0
+            for idxx,error_check in enumerate(final_results):
+                if idxx==total_statements:
+                    break
+                elif error_check['result']['error_message']=="":
+                    working_statements+=1
 
             collection.insert_one({
                         "ref_id": ref_id,
@@ -70,7 +100,11 @@ def update_db_record(ref_id, request_id, log, final_results):
                         "sesId": f"{ref_id}_cumulative",
                         "username": username,
                         "accountHolderName": account_holder,
+                        "total_statements": total_statements,
+                        "working_statements": working_statements
+
                     })
+            #------------------------------------------------------ update total and working statements ------------------------------------------------------
             log.success("Cumulative report inserted successfully")
     except Exception as e:
         log.error(f"Error fetching from MongoDB: {e}")

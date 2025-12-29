@@ -582,6 +582,48 @@ def get_returned_transactions(df: pd.DataFrame) -> dict:
         logger.error(f"Error filtering Returned Transactions: {str(e)}")
         traceback.print_exc()
         return {}
+    
+def get_loan_automation_transactions(df: pd.DataFrame) -> dict:
+    """
+    Filter DataFrame for Loan Transaction type and return as dict with only specific columns.
+    """
+    try:
+        # Filter for returned transactions
+        loan_df = df.copy()
+        if loan_df.empty:
+            logger.info("No Loan Transactions found")
+            return {"message": "No Loan Transactions found"}
+        
+        # Convert date column to string format
+        loan_df["date"] = loan_df["date"].dt.strftime("%d %b %Y")
+        
+        logger.success("Returned Transactions filtered successfully")
+        return loan_df.to_dict(orient="records")
+    except Exception as e:
+        logger.error(f"Error filtering Returned Transactions: {str(e)}")
+        traceback.print_exc()
+        return {}
+    
+def get_hmrc_automation_transactions(df: pd.DataFrame) -> dict:
+    """
+    Filter DataFrame for Loan Transaction type and return as dict with only specific columns.
+    """
+    try:
+        # Filter for returned transactions
+        hmrc_df = df.copy()
+        if hmrc_df.empty:
+            logger.info("No HMRC Transactions found")
+            return {"message": "No HMRC Transactions found"}
+        
+        # Convert date column to string format
+        hmrc_df["date"] = hmrc_df["date"].dt.strftime("%d %b %Y")
+        
+        logger.success("HMRC Transactions filtered successfully")
+        return hmrc_df.to_dict(orient="records")
+    except Exception as e:
+        logger.error(f"Error filtering HMRC Transactions: {str(e)}")
+        traceback.print_exc()
+        return {}
  
  
 def get_transfer_transactions(df: pd.DataFrame) -> dict:
