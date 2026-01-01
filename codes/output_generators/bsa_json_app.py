@@ -3,6 +3,7 @@ import re
 import calendar
 from typing import Dict, List, Any, Union
 import utils.config_logger as config_logger
+import utils.match_balances as match_balances
 from loguru import logger
 import math
 import numpy as np
@@ -766,10 +767,26 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
     log.success('Non True Transactions DF generation complete')
     print(f"date_ranges: {date_ranges}")
 
+    balances = match_balances.extract_balances(result_ocr)
+    print(f"length of balances : {len(balances)}")
+    print(f"opening balance list : {balances[0]}")
+    print(f"closing balance list : {balances[1]}")
+
+    matches_balance = match_balances.match_balance_with_df(df_non_true_txns, balances) # (True, True)
+
     # Non True Transactions rangewise
     bsa_json["Non True Transactions"] = rangewise_seperation.non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, date_ranges)
     # bsa_json["Non True Transactions"] = non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, date_ranges)
     log.success('Non True Transactions JSON conversion complete')
+
+    logger.info(f"Balance Matching Result: {matches_balance}")
+
+    # 8. Assign Verification Results to JSON
+    bsa_json["Opening balance match"] = matches_balance[0]
+    bsa_json["Closing balance match"] = matches_balance[1]
+
+    print(f"Opening balance match: ", matches_balance[0])
+    print(f"Closing balance match: ", matches_balance[1])
 
     # # MCA Transactions
     # df_mca_txns = mca.get_mca_transactions(df, MCA_LIST)
@@ -880,14 +897,32 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
 def get_combined_transactions(final_results):
     # Combines 'Non True Transactions' from all results into a single dictionary.
     combined_nontrue_transactions_json = {"Non True Transactions": []}
+    opening_balances_check = []
+    closing_balances_check = []
 
     for individual_result in final_results:
         transactions = individual_result.get("result", {}).get("data", {}).get("Non True Transactions", {})
+
+        opening_balance_check = individual_result.get("result", {}).get("data", {}).get("Opening balance match", False)
+        closing_balance_check = individual_result.get("result", {}).get("data", {}).get("Closing balance match", False)
+
+        opening_balances_check.append(opening_balance_check)
+        closing_balances_check.append(closing_balance_check)
         # print("transactions:", transactions.keys())
         # append each period separately
         for period, details in transactions.items():
             combined_nontrue_transactions_json["Non True Transactions"].append({period: details})
         # combined_nontrue_transactions_json["Non True Transactions"].append(transactions)
+
+    print(f"opening_balances_check: {opening_balances_check}")
+    print(f"closing_balances_check: {closing_balances_check}")
+    combined_balances = opening_balances_check + closing_balances_check
+    if any(x is None for x in combined_balances):
+        all_balances_check = None
+    else:
+        all_balances_check = all(combined_balances)
+    print(f"all_balances_check: {all_balances_check}")
+    combined_nontrue_transactions_json["all_balances_check"] = all_balances_check
 
     return combined_nontrue_transactions_json
 

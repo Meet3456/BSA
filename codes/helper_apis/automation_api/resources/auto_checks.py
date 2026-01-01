@@ -4,31 +4,8 @@ from loguru import logger
 from fastapi import HTTPException
 import pandas as pd
 import output_generators.bsa_json_app as bsa_json_app
-
-def fetch_document(ref_id):
-    #fetches document from transactions database
-    log = logger.bind(req_id=ref_id)
-    try:
-        # connecting with mongodb transactions db
-        client = MongoClient("mongodb://localhost:27017/")
-        db = client["bankStatement"]
-        collection_transaction = db["transactions"]
-        document = collection_transaction.find_one({"ref_id": ref_id , "reqIds" : "cumulative"})
-
-        # base document validation
-        if not document:
-            log.error(f"No document found with ref_id: {ref_id}")
-            raise HTTPException(status_code=404, detail=f"No document found with ref_id: {ref_id}")
-
-        non_true_transactions = document.get("combined_transactions", {}).get("result", {}).get("data", {}).get("Non True Transactions", [])
-        log.success(f"Document fetched from db for for ref_id={ref_id}")
-        return non_true_transactions
-    except Exception as e:
-        log.error(f"Error fetching document for ref_id={ref_id}: {e}", exc_info=True)
-        traceback.print_exc()
-        return {}
     
-def fetch_statements_count(ref_id):
+def fetch_document(ref_id):
     #fetches document from transactions database
     log = logger.bind(req_id=ref_id)
     try:
@@ -45,8 +22,10 @@ def fetch_statements_count(ref_id):
 
         total_statements = document.get("total_statements", 0)
         working_statements = document.get("working_statements", 0)
+        all_balances_check = document.get("all_balances_check", False)
+        non_true_transactions = document.get("combined_transactions", {}).get("result", {}).get("data", {}).get("Non True Transactions", [])
         log.success(f"Statements count fetched from db for for ref_id={ref_id}")
-        return {"total_statements": total_statements, "working_statements": working_statements}
+        return {"total_statements": total_statements, "working_statements": working_statements, "all_balances_check": all_balances_check, "non_true_transactions": non_true_transactions}
     except Exception as e:
         log.error(f"Error fetching document for ref_id={ref_id}: {e}", exc_info=True)
         traceback.print_exc()
@@ -738,57 +717,101 @@ def get_statements_count(statements_count):
             "working_statements": None,
             "all_stmts_reconciled_check": None
         }
+    
+def get_balances_check(statements_count):
+    """
+    Process statement counts and check if all statements are reconciled.
+    
+    Args:
+        statements_count: Dictionary containing total_statements and working_statements counts
+        
+    Returns:
+        dict: Contains total_statements, working_statements, and all_stmts_reconciled_check
+    """
+    try:
+        if not statements_count:
+            return False
+        
+        all_balances_check = statements_count.get("all_balances_check", False)
+        if all_balances_check is None:
+            all_balances_check = "No opening/closing balances found in statement"
+        print(f"all_balances_check: {all_balances_check}")
+        
+        return all_balances_check
+    except Exception as e:
+        logger.error(f"Error in get_balances_check: {e}")
+        return False
 
 def send_auto_json(ref_id):
     # Simulated function to generate a automated checks response based on ref_id
+    log = logger.bind(req_id=ref_id)
     result_json = {}
-    non_true_transactions = fetch_document(ref_id)
-    cumulative_report_docs = fetch_cumulative_report(ref_id)
-    statements_count = fetch_statements_count(ref_id)
 
+    transactions_data = fetch_document(ref_id)
+    cumulative_report_docs = fetch_cumulative_report(ref_id)
+
+    if not transactions_data or not cumulative_report_docs:
+        raise ValueError("No document with ref_id found in db")
+
+    non_true_transactions = transactions_data.get("non_true_transactions", [])
     # Account number consistency
     result_json['Account Number Consistency'] = get_account_number_consistency(non_true_transactions)
+    log.success("Account Number Consistency computed successfully")
 
     # All bank statements reconciled
-    result_json['All Statements Reconciled'] = get_statements_count(statements_count)
+    result_json['All Statements Reconciled'] = get_statements_count(transactions_data)
+    log.success("All Statements Reconciled computed successfully")
 
     # Starting/Ending balance matches
-    result_json['Starting/Ending Balance Matches'] = True  # Placeholder value
+    result_json['Starting/Ending Balance Matches'] = get_balances_check(transactions_data)
+    log.success("Starting/Ending Balance Matches computed successfully")
 
     # # Company name validation
     result_json['Company Name Validation'] = get_company_name_validation(non_true_transactions)
+    log.success("Company Name Validation computed successfully")
 
     # # Minimum monthly average turnover
     result_json['Minimum Monthly Average Turnover'] = get_monthly_average_turnover(cumulative_report_docs)
+    log.success("Minimum Monthly Average Turnover computed successfully")
 
     # # Minimum average daily balance
     result_json['Minimum Average Daily Balance'] = get_monthly_average_daily_balance(cumulative_report_docs)
+    log.success("Minimum Average Daily Balance computed successfully")
 
     # # Maximum negative days
     result_json['Maximum Negative Days'] = get_negative_days(cumulative_report_docs)
+    log.success("Maximum Negative Days computed successfully")
 
     # # Account Numbers
     result_json["Account Numbers"] = result_json.get("Account Number Consistency", {}).get("Account Numbers", [])
+    log.success("Account Numbers computed successfully")
 
     # # Overdraft Limits
     result_json["Overdraft Limits"] = get_overdraft_limits(cumulative_report_docs)
+    log.success("Overdraft Limits computed successfully")
 
     # # Loans
     result_json["Loans Info"] = get_loans_transactions_info(cumulative_report_docs, transaction_type="credit")
+    log.success("Loans Info computed successfully")
 
     # # Loan Repayments
     result_json["Loans Repayment Info"] = get_loans_transactions_info(cumulative_report_docs, transaction_type="debit")
+    log.success("Loans Repayment Info computed successfully")
 
     # # HMRC Payments
     result_json["HMRC Payments Info"] = get_hmrc_payments_info(cumulative_report_docs)
+    log.success("HMRC Payments Info computed successfully")
 
     # # Bounced Transactions
     result_json["Bounced Transactions Info"] = get_bounced_transactions_info(cumulative_report_docs)
+    log.success("Bounced Transactions Info computed successfully")
 
     # # Negative days
     result_json["Negative Days Info"] = get_negative_days_info(cumulative_report_docs)
+    log.success("Negative Days Info computed successfully")
 
     # # Sanitize response
     result_json = bsa_json_app.sanitize_for_json(result_json)
+    log.success('Sanitized JSON generation complete')
 
     return result_json

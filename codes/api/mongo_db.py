@@ -54,6 +54,7 @@ def update_db_record(ref_id, request_id, log, final_results):
             log.info(f"Cumulative report found for ref_id: {ref_id}")
             transactions_prev = document_cumulative.get("combined_transactions", {}).get("result", {}).get("data", {}).get("Non True Transactions", [])
             transactions_latest = final_results[-1].get("result", {}).get("data", {}).get("Non True Transactions", [])
+            all_balances_check = final_results[-1].get("result", {}).get("data", {}).get("all_balances_check", False)
             
             # transactions_combined = {**transactions_prev, **transactions_latest}
             transactions_combined = transactions_prev + transactions_latest
@@ -70,7 +71,8 @@ def update_db_record(ref_id, request_id, log, final_results):
             #------------------------------------------------------ update total and working statements ------------------------------------------------------
             collection.update_one({"ref_id": ref_id, "reqIds": "cumulative"}, {"$set": {"combined_transactions": combined_response,
                                                                                         "total_statements": total_statements,
-                                                                                        "working_statements": working_statements}})
+                                                                                        "working_statements": working_statements,
+                                                                                        "all_balances_check": all_balances_check}})
             #------------------------------------------------------ update total and working statements ------------------------------------------------------
             log.success("Cumulative report updated successfully")
         else:
@@ -78,6 +80,7 @@ def update_db_record(ref_id, request_id, log, final_results):
             log.info(f"No cumulative report found for ref_id: {ref_id}, creating a new one")
             combined_response = final_results[-1]
             non_true_transactions = combined_response.get("result", {}).get("data", {}).get("Non True Transactions", [])
+            all_balances_check = combined_response.get("result", {}).get("data", {}).get("all_balances_check", False)
             nttxn_account_holder = non_true_transactions[0]
             account_holder = nttxn_account_holder[next(iter(nttxn_account_holder))].get("basic_info", {}).get("Account Holder's Name", "")
             # non_true_transactions_sorted = dict(sorted(non_true_transactions.items(), key=sort_key))
@@ -101,7 +104,8 @@ def update_db_record(ref_id, request_id, log, final_results):
                         "username": username,
                         "accountHolderName": account_holder,
                         "total_statements": total_statements,
-                        "working_statements": working_statements
+                        "working_statements": working_statements,
+                        "all_balances_check": all_balances_check
 
                     })
             #------------------------------------------------------ update total and working statements ------------------------------------------------------

@@ -20,6 +20,9 @@ class Generic:
             try:
                 response_data = send_auto_json(ref_id)
                 result["data"] = response_data
+            except ValueError as e:
+                FLAG = False
+                error_message = str(e)
             except Exception as e:
                 print(f"Error in generating automated response: {e}")
                 FLAG = False
