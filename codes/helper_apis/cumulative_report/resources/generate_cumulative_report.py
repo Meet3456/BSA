@@ -27,6 +27,7 @@ import utils.nontrue1 as nontrue1
 import utils.mca as mca
 import utils.loan as loan
 import utils.hmrc as hmrc
+import utils.cash_deposits as cash_deposits
 import utils.collections as collections
 import output_generators.bsa_json_app as bsa_json_app
 from collections import defaultdict
@@ -176,13 +177,13 @@ def generate_cumulative_report(ref_id, input_json):
     bsa_json["Basic Information"] = bse_openai.bse_app_extract_all_json_cumulative(final_df, basic_info)
     log.success('Basic Information extraction complete')
 
-    # AI Summary
-    ai_summary_string = ai_summary.get_gpt_response(final_df, bsa_json["Basic Information"]["Statement Start"],
-                                                    bsa_json["Basic Information"]["Statement End"])
-    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
-    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
-    bsa_json["AI Summary"] = summary_text
-    log.success('AI summary generation complete')
+    # # AI Summary
+    # ai_summary_string = ai_summary.get_gpt_response(final_df, bsa_json["Basic Information"]["Statement Start"],
+    #                                                 bsa_json["Basic Information"]["Statement End"])
+    # summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
+    # summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
+    # bsa_json["AI Summary"] = summary_text
+    # log.success('AI summary generation complete')
 
     # Account Summary
     bsa_json["Account Summary"] = bsa_json_app.account_summary_json(final_df, final_df)
@@ -283,6 +284,24 @@ def generate_cumulative_report(ref_id, input_json):
     # Average Monthly Credits
     bsa_json["Average Monthly Credits"] = round(sum(overall_credits_list) / len(overall_credits_list), 2) if overall_credits_list else 0
     log.success('Average Monthly Credits generation complete')
+
+    cash_deposit_perc = cash_deposits.calculate_cash_deposit_ratio(final_df)
+    loan_uniform_debits = loan.check_uniform_debits(df_loan_txns)
+    returned_txn_count = len(bsa_json["Returned Transactions"]) if bsa_json["Returned Transactions"] != {"message": "No Returned Transactions found"} else 0
+    daily_balances = bsa_json["Daily balances"]
+    negative_days_cnt = cash_deposits.calculate_negative_days(daily_balances)
+    has_one_source = cash_deposits.check_single_revenue_source(final_df)
+
+
+     # AI Summary
+    ai_summary_string = ai_summary.get_gpt_response(final_df, bsa_json["Basic Information"]["Statement Start"],
+                                                    bsa_json["Basic Information"]["Statement End"], cash_deposit_perc,
+                                                    loan_uniform_debits, returned_txn_count, 
+                                                    negative_days_cnt, has_one_source)
+    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
+    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
+    bsa_json["AI Summary"] = summary_text
+    log.success('AI summary generation complete')
 
     # Sanitized JSON
     sanitized_bsa_json = bsa_json_app.sanitize_for_json(bsa_json)

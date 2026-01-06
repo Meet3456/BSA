@@ -51,3 +51,23 @@ def get_loan_transactions(df, company_keywords, debit_only=False):
     except Exception as e:
         print(f"Error getting while calculating loan transactions {e}")
         return result_df
+    
+def check_uniform_debits(df_loan_txns):
+    try:
+        """
+        Check if all debit transaction amounts are the same.
+        
+        Parameters:
+        df_loan_txns: DataFrame with 'debit' column
+        
+        Returns:
+        bool: True if all debit values are identical, False otherwise
+        """
+        # Filter for debit transactions only
+        debits = df_loan_txns[df_loan_txns['debit'].notna()]['debit']
+        
+        # Check if there's only 1 unique value
+        return debits.nunique() == 1
+    except Exception as e:
+        print(f"Error while checking uniform debits {e}")
+        return True
