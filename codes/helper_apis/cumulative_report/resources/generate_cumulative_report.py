@@ -105,6 +105,18 @@ def sort_key(item):
     month = list(calendar.month_abbr).index(month_str)
     return (year, month)
 
+def final_df_json_analysis(final_df):
+    try:
+        final_df = final_df[["date", "particulars", "debit", "credit", "balance", "type"]]
+        final_df["date"] = final_df["date"].dt.strftime("%d %b %Y")
+        final_df = final_df.to_dict(orient="records")
+
+        # logger.info("Non True Transactions JSON generated successfully")
+        return final_df
+    except Exception as e:
+        logger.error(f"Error generating Non True Transactions JSON analysis: {str(e)}")
+        return {}
+
 def generate_cumulative_report(ref_id, input_json):
     # generates cumulative report from all transactions in transactions database
     start_time = time.time()
@@ -227,6 +239,8 @@ def generate_cumulative_report(ref_id, input_json):
     # Returned Transactions
     bsa_json["Returned Transactions"] = bsa_json_app.get_returned_transactions(final_df)
     log.success('Returned Transactions generation complete')
+
+    bsa_json["final_df_json"] = final_df_json_analysis(final_df)
 
     # Transfer Transactions
     bsa_json["Transfer Transaction"] = bsa_json_app.get_transfer_transactions(final_df)
