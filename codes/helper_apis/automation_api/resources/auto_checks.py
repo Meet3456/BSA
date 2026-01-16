@@ -459,7 +459,7 @@ def get_company_wise_loan_analysis(df, transaction_type="credit"):
             print("No matched companies found in the filtered DataFrame inside get_company_wise_loan_analysis")
             return {}
 
-        matched_company_wise_analysis = {}
+        matched_company_wise_analysis = []
 
         # getting the overall statemnet date range
         statement_start = df_filtered["date"].min()
@@ -486,11 +486,12 @@ def get_company_wise_loan_analysis(df, transaction_type="credit"):
             )
 
             # Company name as key
-            matched_company_wise_analysis[company] = {
+            matched_company_wise_analysis.append({
+                "companyName": company,
                 "latestTransactionDate": latest_date.strftime("%d %b %Y"),
                 "latestTransactionAmount": round(float(latest_amount), 2),
                 "frequency": frequency,
-            }
+            })
 
         return matched_company_wise_analysis
 
@@ -506,10 +507,10 @@ def get_loans_data(loans_data, transaction_type="credit"):
     
     if loans_data == message:
         print("No Loan Transactions found")
-        return loans_data
+        return None
     
     if not loans_data:
-        return message
+        return None
     
     loans_data_df = pd.DataFrame(loans_data)
     loans_data_df["date"] = pd.to_datetime(loans_data_df["date"])
@@ -518,7 +519,7 @@ def get_loans_data(loans_data, transaction_type="credit"):
     
     if loans_data_df.empty:
         print("Loans data DataFrame is empty after filtering")
-        return message
+        return None
     
     return get_company_wise_loan_analysis(loans_data_df, transaction_type)
 
@@ -612,7 +613,11 @@ def get_hmrc_data(total_txns):
 
     # Create dictionary with month_and_year as keys and True/False as values
     hmrc_dict = result_df.groupby("month_and_year",sort=False)["is_matched"].any().to_dict()
-    return hmrc_dict
+
+    # Convert to list of dictionaries
+    hmrc_list = [{"month": month, "isPresent": is_present} for month, is_present in hmrc_dict.items()]
+
+    return hmrc_list
 
 def get_bounced_data(final_df):
     final_df = pd.DataFrame(final_df)
@@ -621,7 +626,11 @@ def get_bounced_data(final_df):
     result_df["month_and_year"] = (result_df.date.dt.month_name().str.slice(stop=3) + " " + result_df.date.dt.year.astype(str))
 
     returned_dict = result_df.groupby("month_and_year",sort=False).apply(lambda x: (x["type"].str.lower() == "returned transaction").sum()).to_dict()
-    return returned_dict
+
+    # Convert to list of dictionaries
+    returned_list = [{"month": month, "bouncedCount": bounced_count} for month, bounced_count in returned_dict.items()]
+
+    return returned_list
 
 def get_hmrc_payments_info(cumulative_report_docs):
     """
@@ -658,23 +667,6 @@ def get_hmrc_payments_info(cumulative_report_docs):
         logger.error(f"Error in get_hmrc_payments_info: {e}")
         traceback.print_exc()
         return {}
-    
-def monthly_bounced_txns_json(df_mca_txns):
-    try:
-        df_mca_txns["month_and_year"] = (
-                    df_mca_txns.date.dt.month_name().str.slice(stop=3) + " " + df_mca_txns.date.dt.year.astype(str))
-        monthly_mca_json = {}
-        for month_year, month_data in df_mca_txns.groupby("month_and_year", sort=False):
-            total_transactions = len(month_data)
-            monthly_mca_json[month_year] = {
-                "total_transactions": total_transactions,
-            }
-        return monthly_mca_json
-    except Exception as e:
-        logger.error(f"Error generating monthly MCA balances JSON: {str(e)}")
-        return {}
-    
-
 
 def get_bounced_transactions_info(cumulative_report_docs):
     """
@@ -996,8 +988,10 @@ def send_auto_json(ref_id):
     # # Combined metrics
     if len(cumulative_report_docs) > 1:
         combined_metrics = get_combined_metrics(metrics_data)
-        result_json["combinedMetrics"] = combined_metrics
-        log.success("Combined Metrics computed successfully")
+    else:
+        combined_metrics = None
+    result_json["combinedMetrics"] = combined_metrics
+    log.success("Combined Metrics computed successfully")
 
     # # Sanitize response
     result_json = bsa_json_app.sanitize_for_json(result_json)
