@@ -330,7 +330,7 @@ def drop_footer_rows(df, drop_dict):
     # "www.",
     # ".com",
     # ".net",
-    "iban",
+    # "iban",
     "bic",
     # "swift",
     "heading",
