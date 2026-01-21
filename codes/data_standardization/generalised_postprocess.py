@@ -1248,6 +1248,45 @@ def fix_multiline_particulars(df):
         print(f"Error in fix_multiline_particulars: {e}")
         return df
 
+def assign_brought_forward_dates(df):
+    """
+    For rows where 'particulars' contains 'BROUGHT FORWARD' and has a non-empty date,
+    assign that date to the next row if the next row's date is empty.
+    
+    Parameters:
+    df : pandas DataFrame with 'date' and 'particulars' columns
+    
+    Returns:
+    pandas DataFrame with updated dates
+    """
+    try:
+        # Create a copy to avoid modifying the original
+        df_copy = df.copy()
+        
+        # Iterate through rows (excluding the last one since it has no next row)
+        for i in range(len(df_copy) - 1):
+            # Check if current row meets the conditions
+            current_particulars = str(df_copy.iloc[i]['particulars'])
+            current_date = df_copy.iloc[i]['date']
+            next_date = df_copy.iloc[i + 1]['date']
+            
+            # Check conditions:
+            # 1. particulars contains "BROUGHT FORWARD"
+            # 2. current date is not empty (not NaT, not NaN, not empty string)
+            # 3. next row date is empty (NaT, NaN, or empty string)
+            if ('BROUGHT FORWARD' in current_particulars and 
+                pd.notna(current_date) and 
+                current_date != '' and
+                (pd.isna(next_date) or next_date == '' or next_date == 'NaT')):
+                
+                # Assign current date to next row
+                df_copy.at[i + 1, 'date'] = current_date
+        
+        return df_copy
+    except Exception as e:
+        print(f"Error in assign_brought_forward_dates: {e}")
+        return df
+
 def generalised_postprocess_main(df, bank_name, result=None):
     #Takes as input the outputs from find_col_indices()
     #Runs several processes on the dataframe and makes it into a standardized form.
@@ -1338,6 +1377,9 @@ def generalised_postprocess_main(df, bank_name, result=None):
 
     df = compute_balance(df)
     # display(df)
+
+    if 'National Westminster Bank Plc.'.lower() in bank_name.strip().lower() or 'NatWest'.lower() in bank_name.strip().lower():
+        df = assign_brought_forward_dates(df)
 
     df = swap_debit_credit(df, bank_name) #in case of amt-bal inconsistency, tries swapping dr and cr
     # display(df)
