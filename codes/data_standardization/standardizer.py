@@ -1102,10 +1102,12 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
             ignore_tables = [
                 ['Sortcode', 'Account Number', 'Sheet Number'],  
                 ['Sortcode', 'Account Number Sheet Number'],
-                ['Sortcode', 'Account', 'Number', 'Sheet Number']
+                ['Sortcode', 'Account', 'Number', 'Sheet Number'],
+                ['Account No', 'Sort Code', 'Page No']
             ]
             
             if should_ignore_table(temp_df, ignore_tables):
+                print("Ignoring table based on master ignore list.")
                 continue
 
             if "Monzo".upper() in bank_name.strip().upper():
