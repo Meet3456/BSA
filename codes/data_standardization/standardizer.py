@@ -1121,7 +1121,7 @@ def find_col_indices_3(result, bank_name, fill_spanned_with_blank=True):
             # Append " OD" to second last column if last column contains "OD" for NatWest statements
             # print("temp_col_indices before coord check:", temp_col_indices)
             
-            if "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper():
+            if "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper() or 'Royal Bank of Scotland plc'.upper() in bank_name.strip().upper():
                 temp_df.iloc[:, -2] = temp_df.apply(
                 lambda x: f"{x.iloc[-2]} OD"
                 if str(x.iloc[-1]).strip() in ["OD", "OD :unselected:"]
