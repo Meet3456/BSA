@@ -1298,7 +1298,7 @@ def generalised_postprocess_main(df, bank_name, result=None):
     
 
     df, drop_dict = drop_headers_in_rows(df, drop_dict) #drops rows with headers as values, usually at every new page of bank statement
-    df = date_handler.date_handler_main(df, result) #parses dates of various types with complex logic
+    df = date_handler.date_handler_main(df, result, bank_name) #parses dates of various types with complex logic
     # display(df)
     
     df, drop_dict = remove_extreme_date_values(df, drop_dict) #removes extreme dates, usually ocr misreads

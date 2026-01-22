@@ -179,6 +179,121 @@ def extract_statement_period_from_first_page(text):
     except Exception as e:
         print(f"[ERROR] extract_statement_period(): {str(e)}")
         return None, None
+    
+def extract_statement_period_from_second_page(text):
+    try:
+        # Regex patterns for different statement formats
+        check0 = re.compile(r"\b\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\s+(?:to|and|–|-|:)\s+\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\b", re.I)
+        check1 = re.compile(r"\d+(\.| |-|/|,)\d+(\.| |-|/|,)\d+ (to|and|-|:| )+ \d+(\.| |-|/|,)\d+(\.| |-|/|,)\d+", re.I)
+        check2 = re.compile(r"\d+(\.| |-|/|,)[a-z]+(\.| |-|/|,)\d+ (to|and|-|:| |\| to date :) \d+(\.| |-|/|,)[a-z]+(\.| |-|/|,)\d+", re.I)
+        check3 = re.compile(r"[a-z]+(\.| |-|/|,)\d+(\.| |-|/|,| )+\d+ (to|and|-|:| ) [a-z]+(\.| |-|/|,)\d+(\.| |-|/|,| )+\d+", re.I)
+        check4 = re.compile(r"\d{1,2} [a-zA-Z]{3,9} ?- ?\d{1,2} [a-zA-Z]{3,9} \d{4}", re.I)
+        check5 = re.compile(r"\d{1,2}-[A-Z]{3}-\d{2}\s*(to|and|-|:|To:)\s*\d{1,2}-[A-Z]{3}-\d{2}", re.I)
+        check6 = re.compile(r"\b\d{1,2}\s+[A-Za-z]{3,9}\s+(?:to|and|-|–)\s+\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\b", re.I)
+        check7 = re.compile(r"\d{1,2}\s*-\s*\d{1,2}\s+[a-zA-Z]{3,9}\s+\d{4}", re.I)
+
+        all_checks = [check0, check1, check2, check3, check4, check5, check6, check7]
+
+        for check in all_checks:
+            found = check.search(text)
+            if not found:
+                continue
+            
+            matched_text = found.group(0)
+            out = period_split.normalize_period(matched_text)
+            start_date = out["start_raw"]
+            end_date = out["end_raw"]
+
+            print(f"start_date: {start_date}")
+            print(f"end_date: {end_date}")
+
+            # Check if year is present in start date (4 digits)
+            has_year_in_start = bool(re.search(r'\d{4}', start_date))
+            
+            print(f"has_year_in_start: {has_year_in_start}")
+
+            # If year is missing in start date, construct it from end date
+            if not has_year_in_start:
+                # Parse end date first
+                end_date_obj = None
+                for fmt in ("%d %B %Y", "%d %b %Y"):
+                    try:
+                        end_date_obj = datetime.strptime(end_date, fmt)
+                        break
+                    except ValueError:
+                        pass
+
+                if end_date_obj is None:
+                    continue  # Skip if end date can't be parsed
+
+                # Check if month is present in start date
+                has_month_in_start = any(month in start_date.lower() for month in [
+                    'jan', 'feb', 'mar', 'apr', 'may', 'jun', 
+                    'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+                    'january', 'february', 'march', 'april', 'may', 'june',
+                    'july', 'august', 'september', 'october', 'november', 'december'
+                ])
+                
+                if has_month_in_start:
+                    # Case: start has month but no year (e.g., "15 January" from "15 January to 20 March 2024")
+                    # Use existing logic: append end year and correct if needed
+                    start_try = None
+                    for fmt in ("%d %B %Y", "%d %b %Y"):
+                        try:
+                            start_try = datetime.strptime(f"{start_date} {end_date_obj.year}", fmt)
+                            break
+                        except ValueError:
+                            pass
+
+                    if start_try is None:
+                        continue
+
+                    corrected_year = end_date_obj.year - 1 if start_try > end_date_obj else end_date_obj.year
+                    start_date = f"{start_date} {corrected_year}"
+                    
+                else:
+                    # Case: start has no month and no year (e.g., "01" from "01 - 28 Nov 2025")
+                    # Extract just the day from start_date
+                    day_match = re.search(r'\d{1,2}', start_date)
+                    if not day_match:
+                        continue
+                    
+                    start_day = day_match.group(0)
+                    
+                    # Construct start date with same month and year as end date
+                    start_date = f"{start_day} {end_date_obj.strftime('%B')} {end_date_obj.year}"
+                    
+                    # Parse and check if we need to go back one month
+                    start_date_obj = None
+                    for fmt in ("%d %B %Y", "%d %b %Y"):
+                        try:
+                            start_date_obj = datetime.strptime(start_date, fmt)
+                            break
+                        except ValueError:
+                            pass
+                    
+                    if start_date_obj and start_date_obj > end_date_obj:
+                        # Go back one month
+                        if end_date_obj.month == 1:
+                            corrected_month = 12
+                            corrected_year = end_date_obj.year - 1
+                        else:
+                            corrected_month = end_date_obj.month - 1
+                            corrected_year = end_date_obj.year
+                        
+                        start_date_obj = start_date_obj.replace(month=corrected_month, year=corrected_year)
+                        start_date = start_date_obj.strftime("%d %B %Y")
+
+            # Final conversion using your standard date handler
+            start_date = date_handler.parse_dates(start_date)
+            end_date = date_handler.parse_dates(end_date)
+            
+            return start_date, end_date
+
+        return None, None
+    except Exception as e:
+        print(f"Error in extract_statement_period_from_first_page: {e}")
+        return None, None
 
 def find_start_date_manually(series):
     try:

@@ -205,8 +205,20 @@ def extract_text_from_first_page(result):
     except Exception as e:
         print(f"[ERROR] extract_text_from_first_page(): {str(e)}")
         return ""
+    
+def extract_text_from_second_page(result):
+    try:
+        first_page = result["analyzeResult"]["pages"][2]
+        text = ""
+        lines = first_page["lines"]
+        for line in lines:
+            text += line["content"] + " "
+        return text
+    except Exception as e:
+        print(f"[ERROR] extract_text_from_first_page(): {str(e)}")
+        return ""
 
-def date_handler_main(df, result):
+def date_handler_main(df, result, bank_name):
 
     #Converting wrong date to NaNs
     df.date = df.date.apply(lambda x: check_date_format(x))
@@ -217,6 +229,14 @@ def date_handler_main(df, result):
         start_date = bse_openai.extract_statement_period_from_first_page(text)[0] - relativedelta(days=1) #necessary for statements without year in date
     except:
         start_date = None
+
+    if start_date is None and "BARCLAYS".lower() in bank_name.strip().lower():
+        try:
+            text = extract_text_from_second_page(result)
+            start_date = bse_openai.extract_statement_period_from_second_page(text)[0] - relativedelta(days=1) #necessary for statements without year in date
+        except:
+            start_date = None
+
     if start_date is None:
         start_date = bse_openai.find_start_date_manually(df.date)
     # print("Start date identified as:", start_date)
