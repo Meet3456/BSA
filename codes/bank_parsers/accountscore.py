@@ -271,7 +271,7 @@ def postprocess_df(df):
     Post-process the DataFrame.
     """
     # display(df.head(300))
-    df = drop_invalid_date_rows(df)
+    # df = drop_invalid_date_rows(df)
     df = drop_rows_with_empty_particulars(df)
     # df = drop_invalid_numeric_rows(df)
     # display(df)
