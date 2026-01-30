@@ -1319,7 +1319,7 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
     log = logger.bind(req_id=req_id)
 
     #Trimming PDF to required pages
-    # source = pdf_trimmer.trim_pdf_bytes(source, start_page, end_page)
+    source = pdf_trimmer.trim_pdf_bytes(source, start_page, end_page)
     # with open(f'output_{req_id}.pdf', 'wb') as f:
     #     f.write(source)
     # log.success('PDF trimmed to required pages')
