@@ -12,7 +12,7 @@ from data_standardization import pdf_trimmer
 from data_standardization import no_headers
 from data_standardization import generalised_postprocess
 from data_standardization import main_2, test_21
-from bank_parsers import starling,barclays
+from bank_parsers import starling, accountscore, lloyds, bank_of_scotland, barclays
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1378,6 +1378,15 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         df = barclays.postprocess_df(df)
         log.success('Barclays parser executed successfully')
     
+
+    if "Accountscore".lower().strip() in bank_name.lower().strip():
+        df = accountscore.postprocess_df(df)
+
+    if "Lloyds".lower().strip() in bank_name.lower().strip():
+        df = lloyds.postprocess_df(df)
+
+    if "Bank of Scotland".lower().strip() in bank_name.lower().strip():
+        df = bank_of_scotland.postprocess_df(df)
 
     df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, bank_name, payload)
     log.success('Generalised postprocess complete, standardized df obtained')

@@ -87,8 +87,9 @@ headers_lookup = {
     "money in £": "credit",
     "Date (UTC)": "date",
 
-
-    
+    "description opening balance": "particulars",
+    "Created on" : "date",
+    "Value date" : "date"
 }
 
 class TableExtractError(Exception):
