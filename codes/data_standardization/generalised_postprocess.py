@@ -333,8 +333,8 @@ def drop_footer_rows(df, drop_dict):
     # "iban",
     # "bic",
     # "swift",
-    "heading",
-    "column",
+    # "heading",
+    # "column",
     # "unlimited",
     "information about our interest rates",
     ]

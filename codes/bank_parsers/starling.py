@@ -1,17 +1,6 @@
 import pandas as pd
-import numpy as np
-
-import pandas as pd
 import re
 
-import pandas as pd
-import re
-
-# Define regex pattern for valid date formats
-# Pattern matches: "DD MMM YYYY" or "DD MMM"
-# DD: 1-2 digits
-# MMM: 3 letter month abbreviation (JAN, FEB, MAR, APR, MAY, JUN, JUL, AUG, SEP, OCT, NOV, DEC)
-# YYYY: 4 digits (optional)
 DATE_PATTERN = r'^\d{1,2}\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}$'
 
 def is_valid_date(val):
@@ -105,13 +94,7 @@ def drop_rows_with_empty_particulars(df):
     
     return df_filtered
 
-import pandas as pd
-import re
-
-# Define regex pattern for valid numeric format
-# Matches formats like: 6,000.00, 18.00, 162.59, 1,234,567.89
-# Optional comma-separated thousands, required decimal with 2 digits
-NUMERIC_PATTERN = r'^\d{1,3}(,\d{3})*\.\d{2}$'
+NUMERIC_PATTERN = r'^£\s*\d+(\.\d{2})?$'
 
 def is_valid_numeric(val):
     """
@@ -120,7 +103,7 @@ def is_valid_numeric(val):
     Valid formats:
     - NaN/null
     - Empty string
-    - Numbers like: 6,000.00, 18.00, 162.59
+    - Numbers like: £144.00, £ 900.00, £55.00, £4.99, £12345.67
     """
     # Check for NaN
     if pd.isna(val):
@@ -176,20 +159,20 @@ def drop_invalid_numeric_rows(df):
     dropped_count = len(df) - len(df_filtered)
     if dropped_count > 0:
         print(f"Dropped {dropped_count} rows with invalid credit/debit/balance format")
-        
+
         # # Show which rows had issues
-        # invalid_rows = df[~all_valid_mask]
-        # if len(invalid_rows) > 0:
-        #     # print("\nInvalid values found:")
-        #     if not credit_valid.all():
-        #         invalid_credits = df[~credit_valid]['credit'].unique()
-        #         print(f"  Invalid credits: {invalid_credits}")
-        #     if not debit_valid.all():
-        #         invalid_debits = df[~debit_valid]['debit'].unique()
-        #         print(f"  Invalid debits: {invalid_debits}")
-        #     if not balance_valid.all():
-        #         invalid_balances = df[~balance_valid]['balance'].unique()
-        #         print(f"  Invalid balances: {invalid_balances}")
+        invalid_rows = df[~all_valid_mask]
+        if len(invalid_rows) > 0:
+            # print("\nInvalid values found:")
+            if not credit_valid.all():
+                invalid_credits = df[~credit_valid]['credit'].unique()
+                print(f"  Invalid credits: {invalid_credits}")
+            if not debit_valid.all():
+                invalid_debits = df[~debit_valid]['debit'].unique()
+                print(f"  Invalid debits: {invalid_debits}")
+            if not balance_valid.all():
+                invalid_balances = df[~balance_valid]['balance'].unique()
+                print(f"  Invalid balances: {invalid_balances}")
     
     return df_filtered
 
@@ -271,9 +254,9 @@ def postprocess_df(df):
     Post-process the DataFrame.
     """
     # display(df.head(300))
-    df = drop_invalid_date_rows(df)
-    df = drop_rows_with_empty_particulars(df)
-    # df = drop_invalid_numeric_rows(df)
+    # df = drop_invalid_date_rows(df)
+    # df = drop_rows_with_empty_particulars(df)
+    df = drop_invalid_numeric_rows(df)
     # display(df)
     # df = merge_empty_rows(df)
     return df

@@ -12,6 +12,7 @@ from data_standardization import pdf_trimmer
 from data_standardization import no_headers
 from data_standardization import generalised_postprocess
 from data_standardization import main_2, test_21
+from bank_parsers import starling
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1367,7 +1368,12 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
     else:
         log.info('No headers detected in statement')
         # df = no_headers.find_col_indices_no_headers(result)
-        log.success('Dataframe created with the required cols')
+        # log.success('Dataframe created with the required cols')
+
+    # calling parsers for each bank
+    if "Starling Bank".lower().strip() in bank_name.lower().strip():
+        df = starling.postprocess_df(df)
+        log.success('Starling parser executed successfully')
 
     df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, bank_name, payload)
     log.success('Generalised postprocess complete, standardized df obtained')
