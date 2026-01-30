@@ -11,6 +11,7 @@ import json
 from data_standardization import pdf_trimmer
 from data_standardization import no_headers
 from data_standardization import generalised_postprocess
+from data_standardization import main_2, test_21
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1317,41 +1318,63 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
     log = logger.bind(req_id=req_id)
 
     #Trimming PDF to required pages
-    source = pdf_trimmer.trim_pdf_bytes(source, start_page, end_page)
+    # source = pdf_trimmer.trim_pdf_bytes(source, start_page, end_page)
     # with open(f'output_{req_id}.pdf', 'wb') as f:
     #     f.write(source)
-    log.success('PDF trimmed to required pages')
-    # source = convert_pdf_to_300dpi_bytes(source)
-    log.success('PDF preprocessed to 300 DPI')
+    # log.success('PDF trimmed to required pages')
 
-    result = azure_ocr_new_africa(source)
+    # result = azure_ocr_new_africa(source)
     # with open("result_ocr.json", "r") as f:
     #     result = json.load(f)
-    log.success('New OCR read complete')
+    # log.success('New OCR read complete')
 
     #Checking if headers are present in the statement
     # is_headers = no_headers.is_headers_present(result)    # commenting out for now, as there are no statements without headers in our current dataset
     is_headers = True                                       # assuming headers are always present for now   
     log.success('Headers detection complete')
 
-    bank_name = bse_openai.extract_bank_name(result)["bank_name"]
-    log.success('Bank name extracted successfully')
+    # bank_name = bse_openai.extract_bank_name(result)["bank_name"]
+    # log.success('Bank name extracted successfully')
 
     if is_headers:
         log.info('Headers detected in statement')
-        df, raw_df, initial_dropped_df = find_col_indices_3(result, bank_name)
+        post_url = config.post_url
+        apim_key = config.apim_key
+
+        content_type = 'application/pdf'
+        s = test_21._session(60)
+
+        op_url = test_21._post_analyze(s, post_url, apim_key, source, content_type)
+        payload = test_21._poll(s, op_url, apim_key, 1.2, 240)
+
+        bank_name = bse_openai.extract_bank_name(payload)["bank_name"]
+        print('Extracted bank name:', bank_name)
+        log.success('Bank name extracted successfully')
+
+        ar = payload.get("analyzeResult")
+        tables = ar.get("tables")
+        header_page, header_table_idx, header_row_idx, header_bottom_y, cols, header_xs = main_2._find_best_header(tables)
+        rows = main_2._extract_rows_only_below_header(tables, header_page, header_table_idx, header_row_idx, header_bottom_y, cols, header_xs)
+        df = main_2._write_dataframe(rows, cols)
+
+
+
+
+
+        # df, raw_df, initial_dropped_df = find_col_indices_3(result, bank_name)
         log.success('Dataframe created with the required cols')
-        df = impute_nan_particulars(df, raw_df)
+        # df = impute_nan_particulars(df, raw_df)
     else:
         log.info('No headers detected in statement')
-        df = no_headers.find_col_indices_no_headers(result)
+        # df = no_headers.find_col_indices_no_headers(result)
         log.success('Dataframe created with the required cols')
 
-    df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, bank_name, result)
+    df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, bank_name, payload)
     log.success('Generalised postprocess complete, standardized df obtained')
     
     if get_dropped_df:
-        drop_df = get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict)
-        return df, drop_df, result
+        pass
+        # drop_df = get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict)
+        # return df, drop_df, result
 
-    return df, result
+    return df, payload
