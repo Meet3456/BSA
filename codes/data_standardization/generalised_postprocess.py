@@ -285,7 +285,7 @@ def drop_footer_rows(df, drop_dict):
     "help and support",
     "contact details",
     "registered in",
-    "registered office",
+    # "registered office",
     "registered number",
     "regulated by the financial conduct authority",
     "authorised by the prudential regulation authority",
@@ -1360,8 +1360,10 @@ def generalised_postprocess_main(df, bank_name, result=None):
     if "HSBC UK" in bank_name.strip().upper():
         df = fix_multiline_particulars(df)
     
+    # display(df)
     df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
     df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
+    # display(df)
     df, drop_dict = drop_footer_rows_manually(df, drop_dict)
 
     df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols

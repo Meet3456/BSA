@@ -227,13 +227,23 @@ def date_handler_main(df, result, bank_name):
     try:
         text = extract_text_from_first_page(result)
         start_date = bse_openai.extract_statement_period_from_first_page(text)[0] - relativedelta(days=1) #necessary for statements without year in date
+        print("Start date extracted from first page", start_date)
     except:
+        print("Could not extract start date from first page")
         start_date = None
 
     if start_date is None and "BARCLAYS".lower() in bank_name.strip().lower():
         try:
             text = extract_text_from_second_page(result)
             start_date = bse_openai.extract_statement_period_from_second_page(text)[0] - relativedelta(days=1) #necessary for statements without year in date
+        except:
+            start_date = None
+
+    if start_date is None and "BARCLAYS".lower() in bank_name.strip().lower():
+        try:
+            text = extract_text_from_first_page(result)
+            start_date = bse_openai.extract_statement_period_from_second_page(text)[0] - relativedelta(days=1) #necessary for statements without year in date
+            print("Start date extracted from first page using second page function", start_date)
         except:
             start_date = None
 
