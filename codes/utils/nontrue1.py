@@ -2,6 +2,7 @@ import pandas as pd
 import re
 from rapidfuzz import fuzz
 from utils.config_keywords import default_company_keywords
+from utils.config_keywords import non_true_exception_keywords
 
 # Company suffix words to ignore during matching
 COMPANY_STOPWORDS = {
@@ -104,6 +105,9 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
         default_companies = []
         if default_company_keywords:
             default_companies = [comp.strip().lower() for comp in default_company_keywords if comp.strip()]
+
+        if non_true_exception_keywords:
+            exception_companies = [comp.strip().lower() for comp in non_true_exception_keywords if comp.strip()]
         
         # Initialize result columns
         result_df["matched_company"] = None
@@ -125,6 +129,18 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
                 particulars = result_df.at[idx, "particulars"]
                 particulars_clean = particulars.lower() if particulars else ""
 
+                # Skip if matches any exception keywords
+                for exc_company in exception_companies:
+                    if exc_company in particulars_clean:
+                        exc_keyword_matched = True
+                        result_df.at[idx, "matched_company"] = None
+                        result_df.at[idx, "similarity_score"] = None
+                        result_df.at[idx, "is_matched"] = False
+                        break
+
+                if exc_keyword_matched:
+                    continue
+                    
                 # First, check against default companies using substring match
                 default_match = None
                 for default_company in default_companies:
