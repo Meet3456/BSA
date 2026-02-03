@@ -132,6 +132,7 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
                 # Skip if matches any exception keywords
                 for exc_company in exception_companies:
                     if exc_company in particulars_clean:
+                        print(f"Detected exception keyword match: {exc_company} in '{particulars}'")
                         exc_keyword_matched = True
                         result_df.at[idx, "matched_company"] = None
                         result_df.at[idx, "similarity_score"] = None
