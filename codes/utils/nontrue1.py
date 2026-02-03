@@ -128,6 +128,7 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
             for idx in result_df[rows_to_process].index:
                 particulars = result_df.at[idx, "particulars"]
                 particulars_clean = particulars.lower() if particulars else ""
+                exc_keyword_matched = False
 
                 # Skip if matches any exception keywords
                 for exc_company in exception_companies:
