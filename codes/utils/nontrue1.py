@@ -145,10 +145,33 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
                     
                 # First, check against default companies using substring match
                 default_match = None
+                # for default_company in default_companies:
+                #     if default_company in particulars_clean:
+                #         default_match = default_company
+                #         break
+
+                particulars_words = particulars_clean.split()  # Split into individual words
+
                 for default_company in default_companies:
-                    if default_company in particulars_clean:
-                        default_match = default_company
-                        break
+                    default_company_clean = clean_text(default_company)
+                    if not default_company_clean:
+                        continue
+                    
+                    # Check if default_company is a single word
+                    default_company_words = default_company_clean.split()
+                    
+                    if len(default_company_words) == 1:
+                        # For single-word companies, check against individual words in particulars
+                        if default_company_clean in particulars_words:
+                            default_match = default_company
+                            break
+                    else:
+                        # For multi-word companies, use substring matching as before
+                        if default_company_clean in particulars_clean:
+                            default_match = default_company
+                            break
+
+
 
                 if default_match:
                     # Exact match found in default companies

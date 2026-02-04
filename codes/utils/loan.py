@@ -7,19 +7,48 @@ def clean_text(text):
         return ""
     return re.sub(r'[^\w\s]', '', text.lower().strip())
 
+# def find_match(particulars, company_list):
+#     """Simple substring matching - check if any company name appears in particulars"""
+#     if not particulars:
+#         return None
+    
+#     particulars_clean = clean_text(particulars)
+    
+#     for company in company_list:
+#         company_clean = clean_text(company)
+#         if company_clean and company_clean in particulars_clean:
+#             return company
+    
+    
+#     return None
+
 def find_match(particulars, company_list):
     """Simple substring matching - check if any company name appears in particulars"""
     if not particulars:
         return None
     
     particulars_clean = clean_text(particulars)
+    particulars_words = particulars_clean.split()  # Split into individual words
     
     for company in company_list:
         company_clean = clean_text(company)
-        if company_clean and company_clean in particulars_clean:
-            return company
+        if not company_clean:
+            continue
+            
+        # Check if company is a single word
+        company_words = company_clean.split()
+        
+        if len(company_words) == 1:
+            # For single-word companies, check against individual words in particulars
+            if company_clean in particulars_words:
+                return company
+        else:
+            # For multi-word companies, use substring matching as before
+            if company_clean in particulars_clean:
+                return company
     
     return None
+
 
 def get_loan_transactions(df, company_keywords, debit_only=False):
     """Main function: Find company matches in credit transactions"""
