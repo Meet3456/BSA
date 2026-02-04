@@ -37,6 +37,11 @@ from output_generators.bsa_json_app import get_transfer_transactions
 from output_generators.bsa_json_app import sanitize_for_json
 
 from helper_apis.date_trim_api import helper_functions
+import utils.cash_deposits as cash_deposits
+import utils.loan as loan
+
+from helper_apis.cumulative_report.resources.generate_cumulative_report import LOAN_LIST
+
 
 
 def create_trimmed_json(request):
@@ -79,15 +84,7 @@ def create_trimmed_json(request):
         "monthly_summary": monthly_mca_balances_json(df_mca_txns)
     }
 
-    #AI Summary
-    ai_summary_string = ai_summary.get_gpt_response(df, trimmed_json["Basic Information"]["Statement Start"], trimmed_json["Basic Information"]["Statement End"])
-    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
-    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
-    trimmed_json["AI Summary"] = summary_text
 
-    #Account Summary
-    account_summary = account_summary_json(df, df_non_true_txns)    
-    trimmed_json["Account Summary"] = account_summary
 
     # Transactions
     transactions = all_transactions_json_analysis(df)
@@ -148,6 +145,34 @@ def create_trimmed_json(request):
 
     # Overdraft Limit List
     trimmed_json["Basic Information Monthwise"] = basic_information_list
+
+
+    df_loan_txns = loan.get_loan_transactions(df, LOAN_LIST)
+
+    cash_deposit_perc = cash_deposits.calculate_cash_deposit_ratio(df)
+    loan_uniform_debits = loan.check_uniform_debits(df_loan_txns)
+    returned_txn_count = len(trimmed_json["Returned Transactions"]) if trimmed_json["Returned Transactions"] != {"message": "No Returned Transactions found"} else 0
+    daily_balances = trimmed_json["Daily balances"]
+    negative_days_cnt = cash_deposits.calculate_negative_days(daily_balances)
+    has_one_source = cash_deposits.check_single_revenue_source(df)
+
+
+    #AI Summary
+    ai_summary_string = ai_summary.get_gpt_response(df, trimmed_json["Basic Information"]["Statement Start"], 
+                                                    trimmed_json["Basic Information"]["Statement End"],cash_deposit_perc,
+                                                    loan_uniform_debits, returned_txn_count, 
+                                                    negative_days_cnt, has_one_source)
+    summary_segments = re.split(r"\.(?![0-9])", ai_summary_string)
+    summary_text = [f"{segment.strip()}." for segment in summary_segments if segment.strip()]
+    trimmed_json["AI Summary"] = summary_text
+
+    #Account Summary
+    account_summary = account_summary_json(df, df_non_true_txns)    
+    trimmed_json["Account Summary"] = account_summary
+
+
+
+
 
     #Sanitized JSON
     sanitized_trimmed_json = sanitize_for_json(trimmed_json)
