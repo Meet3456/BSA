@@ -1352,7 +1352,10 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         print('Extracted bank name:', bank_name)
         log.success('Bank name extracted successfully')
 
-        if "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper():
+        if bank_name.strip().lower() == "hsbc plc".lower():
+            bank_name = "HSBC UK"
+        if "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper() or "HSBC UK" in bank_name.strip().upper() or "Wise".upper() in bank_name.strip().upper():
+            print('Using find_col_indices_3 for NatWest, HSBC UK, and Wise statements')
             df, raw_df, initial_dropped_df = find_col_indices_3(payload, bank_name)
         else:
             ar = payload.get("analyzeResult")
