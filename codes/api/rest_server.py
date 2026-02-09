@@ -22,6 +22,9 @@ from loguru import logger
 from api.mongo_db import update_db_record
 from output_generators.bsa_json_app import get_combined_transactions
 
+from utils.logs_webhook import update_logs
+import json
+
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
 
@@ -135,6 +138,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     num_pdfs = len(request_data.docs_base64)
     print(f"Total PDFs received: {num_pdfs}")
     
+    # print("logs_output",f"Total PDFs received: {num_pdfs}")
+    event_logs= f"Total PDFs received: {num_pdfs}"
+    update_logs(event_logs,ref_id)
+    
     all_pdfs_base64 = []   # To track valid base64 strings
     internal_ids = []      # To track the internal request IDs for each PDF
 
@@ -153,8 +160,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 print(f"Skipping invalid PDF {i+1}: {str(pdf_error)}")
                 continue
         print(f"Total PDFs to process: {len(all_pdfs_base64)}")
+
         
         # Schedule tasks concurrently
+
         loop = asyncio.get_running_loop()
         tasks = []
         start_time = time.time()
@@ -179,7 +188,18 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             ))
         
         results = await asyncio.gather(*tasks, return_exceptions=True)
+
         
+        processed_pdf_count = 0
+
+        for res in results:
+            if res.get("result", {}).get("success", False):
+                processed_pdf_count += 1
+        
+        # print("logs_output",f"Total PDFs processed: {processed_pdf_count}")
+        event_logs =  f"Total PDFs processed: {processed_pdf_count}"
+        update_logs(event_logs,ref_id)
+    
         # Build final response in the specified format
         final_results = []
         for idx, result in enumerate(results):
@@ -200,6 +220,8 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
             else:
                 item["result"] = {"data": "", "success": False, "error_message": "Unknown result type"}
             final_results.append(item)
+
+
         log.success('All PDFs processed successfully')
 
         log.info("Processing for combined transactions")
@@ -211,6 +233,13 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                     "success": True,
                     "error_message": "" 
                 }
+            
+            # print("logs_output","Combined report generated successfully")
+            event_logs =  f"Combined report generated successfully"
+            update_logs(event_logs,ref_id)
+    
+
+
             log.success("Combined report generated successfully")
         except Exception as e:
             log.error(f"Error in combined processing: {e}")
@@ -220,6 +249,10 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 "success": False,
                 "error_message": "Error while generating combined report"
             }
+            # print("logs_output","Error while generating combined report")
+            event_logs =  f"Error while generating combined report"
+            update_logs(event_logs,ref_id)
+    
         final_results.append(item_cumulative)
 
         success_flags = [result_['result']['success'] for result_ in final_results]
@@ -230,6 +263,8 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         if ref_id:
             if final_results[-1].get("result", {}).get("data", {}).get("Non True Transactions", {}):
                 update_db_record(ref_id, request_id, log, final_results)
+
+                
             else:
                 log.info("Did not update db record as Non Non True Transactions is empty")
 

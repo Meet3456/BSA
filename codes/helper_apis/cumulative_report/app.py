@@ -16,6 +16,10 @@ import asyncio
 import traceback
 import utils.config_logger as config_logger
 
+import requests
+from utils.logs_webhook import update_logs
+import json
+
 app = FastAPI()
 
 # CORS Configuration
@@ -51,10 +55,23 @@ async def cumulative_report(request: RequestModel):
         ref_id = request.ref_id
         log = logger.bind(req_id=ref_id)
 
+        # print("logs_output","Request received for report generation")
+
+        event_logs = "Request received for report generation"
+        update_logs(event_logs,ref_id)
+
         # Step 1: Fetch transactions
         non_true_transactions = fetch_document(ref_id)
         
+        # print("logs_output","Successfully fetched Transactions from database")
+        event_logs =  "Successfully fetched Transactions from database"
+        update_logs(event_logs,ref_id)
+
         if not non_true_transactions:
+            # print("logs_output","Failed to fetched Transactions from database")
+            event_logs =  "Failed to fetched Transactions from database"
+            update_logs(event_logs,ref_id)
+
             log.warning(f"No Non True Transactions found")
             return JSONResponse(
                 content={
@@ -98,6 +115,11 @@ async def cumulative_report(request: RequestModel):
         results = await asyncio.gather(*tasks, return_exceptions=True)
         log.info("Finished processing all accounts", extra={"ref_id": ref_id})
 
+        # print("logs_output","Finished processing report")
+        event_logs =  "Finished processing report"
+        update_logs(event_logs,ref_id)
+
+
         delete_cumulative_record(ref_id)
 
         # Step 4: Save results
@@ -107,10 +129,23 @@ async def cumulative_report(request: RequestModel):
                 acc_number = result["acc_number"]
                 result_ = {k:v for k,v in result.items() if k!="acc_number"}
                 mongo_operations(ref_id, acc_number, result_)
+
                 log.info(f"DB updated for account={acc_number}", extra={"ref_id": ref_id})
+
+                # print("logs_output","Finished updating report to database for account number "+str(acc_number))
+
+                event_logs = "Finished updating report to database for account number "+str(acc_number)
+                update_logs(event_logs,ref_id)
+
+
+
             else:
                 acc_number = result["acc_number"]
                 log.error(f"Skipping db entry as received error for account number {acc_number}")
+
+                # print("logs_output",f"Error while updating database for account number {acc_number}")
+                event_logs =  f"Error while updating database for account number {acc_number}"
+                update_logs(event_logs,ref_id)
 
             success_flags.append(result["success"])
             error_messages.append(result["error_message"])
@@ -122,6 +157,11 @@ async def cumulative_report(request: RequestModel):
         log.info(
             f"Completed cumulative report | success={final_success} | errors={len(error_messages)}"
         )
+
+        # print("logs_output",f"Completed report generation sucessfully")
+
+        event_logs =  "Completed report generation sucessfully"
+        update_logs(event_logs,ref_id)
 
         return JSONResponse(
             content={

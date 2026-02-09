@@ -146,7 +146,7 @@ def get_date_ranges(result):
         lines = page["lines"]
         text = ""
         for line in lines:
-            print("line content:", line["content"].strip())
+            # print("line content:", line["content"].strip())
             if "Rates effective from" in line["content"].strip() or "Rate effective from" in line["content"].strip() or "within ten working days from" in line["content"].strip():
                 continue
             text += line["content"] + " "

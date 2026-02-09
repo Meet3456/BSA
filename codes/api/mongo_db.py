@@ -3,6 +3,10 @@ import traceback
 from pymongo import MongoClient
 from fastapi import HTTPException
 
+# import logs_url.py file
+from utils.logs_webhook import update_logs
+
+
 def sort_key(item):
     # Sorting key for transactions by 'Month Year' format (e.g., 'Sep 2024').
     month_year = item[0]             
@@ -109,7 +113,16 @@ def update_db_record(ref_id, request_id, log, final_results):
 
                     })
             #------------------------------------------------------ update total and working statements ------------------------------------------------------
+            
+            # print("logs_output","DB record updated with combined report results")
+            
+            event_logs = "DB record updated with combined report results"
+            update_logs(event_logs,ref_id)
             log.success("Cumulative report inserted successfully")
     except Exception as e:
         log.error(f"Error fetching from MongoDB: {e}")
+        # print("logs_output","Error while updating report to database")
+
+        event_logs = "Error while updating report to database"
+        update_logs(event_logs,ref_id)
         traceback.print_exc()
