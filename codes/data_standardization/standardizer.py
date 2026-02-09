@@ -1352,15 +1352,17 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         print('Extracted bank name:', bank_name)
         log.success('Bank name extracted successfully')
 
-        ar = payload.get("analyzeResult")
-        tables = ar.get("tables")
-        header_page, header_table_idx, header_row_idx, header_bottom_y, cols, header_xs = main_2._find_best_header(tables)
-        rows = main_2._extract_rows_only_below_header(tables, header_page, header_table_idx, header_row_idx, header_bottom_y, cols, header_xs)
-        df = main_2._write_dataframe(rows, cols)
-
-
-
-
+        if bank_name.strip().lower() == "hsbc plc".lower():
+            bank_name = "HSBC UK"
+        if "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper() or "HSBC UK" in bank_name.strip().upper() or "Wise".upper() in bank_name.strip().upper():
+            print('Using find_col_indices_3 for NatWest, HSBC UK, and Wise statements')
+            df, raw_df, initial_dropped_df = find_col_indices_3(payload, bank_name)
+        else:
+            ar = payload.get("analyzeResult")
+            tables = ar.get("tables")
+            header_page, header_table_idx, header_row_idx, header_bottom_y, cols, header_xs = main_2._find_best_header(tables)
+            rows = main_2._extract_rows_only_below_header(tables, header_page, header_table_idx, header_row_idx, header_bottom_y, cols, header_xs)
+            df = main_2._write_dataframe(rows, cols)
 
         # df, raw_df, initial_dropped_df = find_col_indices_3(result, bank_name)
         log.success('Dataframe created with the required cols')

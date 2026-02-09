@@ -32,7 +32,7 @@ import utils.collections as collections
 import output_generators.bsa_json_app as bsa_json_app
 from collections import defaultdict
 
-MCA_LIST = ["365 Business Finance", "Liberis", "Shopify Capital", "SqCap", "Square Capital", "Stripe Capital"]
+MCA_LIST = ["365 Business Finance", "Liberis", "Shopify Capital", "SqCap", "Square Capital", "Stripe Capital", "YouLend"]
 LOAN_LIST = [
     "365 Business Finance", "Access Commercial Finance", "Amazon Lending", "Amigo", "Amplifi Capital", "Asto",
     "Bizcap UK", "Bizlend", "Boost Capital", "Capify", "Capital on Tap", "Catalyst",
@@ -49,7 +49,7 @@ LOAN_LIST = [
     "Ultimate Finance", "Uncapped", "Wayflyer", "Wesleyan Bank", "White Oak", "Yes Growth", "YouLend",
     "You Lend", "FinBiz", "NCO Europe", "Growise", "Edinburgh Alternative Finance Limited", "LSPD Capital",
     "You Lend/ Shopify Capital", "The Buy Back Service", "MyCashline", "Momenta Finance", "Merchant Finance London Limited", "Haogen Technologies",
-    "MCL", "NCF Finance", "Morley Capital", "Go Cardless TCLUK", "Just Eat"
+    "MCL", "NCF Finance", "Morley Capital", "Go Cardless TCLUK", "Just Eat", "YL"
 ]
 COLLECTION_LIST = [
     "LCS",
