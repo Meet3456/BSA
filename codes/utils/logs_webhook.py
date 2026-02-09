@@ -1,5 +1,6 @@
 import requests, json
-LOGS_URL = "http://localhost:8000/webhook"
+# LOGS_URL = "http://localhost:8000/webhook"
+LOGS_URL = "https://maxcap--qa.sandbox.my.salesforce-sites.com/services/apexrest/aryasso/webhook"
 logs_headers = {
     "Content-Type": "application/json"
 }
