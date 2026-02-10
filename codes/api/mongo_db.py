@@ -116,7 +116,7 @@ def update_db_record(ref_id, request_id, log, final_results):
             
             # print("logs_output","DB record updated with combined report results")
             
-            event_logs = "DB record updated with combined report results"
+            event_logs = "Database record updated with combined report results"
             update_logs(event_logs,ref_id)
             log.success("Cumulative report inserted successfully")
     except Exception as e:
