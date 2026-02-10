@@ -298,7 +298,7 @@ def drop_footer_rows(df, drop_dict):
     "legal information",
     "disclaimer",
     "terms and conditions",
-    "notice",
+    # "notice",
     "privacy policy",
     "generated on",
     "produced on",
