@@ -1,0 +1,140 @@
+{
+  "DirectorNumber": "D12188184",
+  "DirectorSecretaryFlag": "B",
+  "ForeignAddressFlag": "N",
+  "DirectorCompanyFlag": "N",
+  "DirectorDetails": {
+    "Name": {
+      "Prefix": "MR",
+      "Forename": "FRANK",
+      "Surname": "O'GRADY"
+    },
+    "DateOfBirth": "1970-08-27",
+    "Location": {
+      "HouseNumber": "5",
+      "Street": "ROSSLYN ROAD",
+      "Town": "MANCHESTER",
+      "Postcode": "M16 0FY",
+      "RMC": "2018300"
+    },
+    "Nationality": "IRISH"
+  },
+  "PreviousAddresses": [
+    {
+      "ForeignAddressFlag": "N",
+      "DateChanged": "2022-02-17",
+      "Location": {
+        "HouseName": "TRAFALGAR HOUSE",
+        "HouseNumber": "110",
+        "Street": "MANCHESTER ROAD",
+        "Town": "ALTRINCHAM",
+        "County": "CHESHIRE",
+        "Postcode": "WA141NU",
+        "RMC": "2046000"
+      }
+    },
+    {
+      "ForeignAddressFlag": "N",
+      "DateChanged": "2015-04-17",
+      "Location": {
+        "HouseName": "SURCON HOUSE",
+        "Street": "COPSON STREET",
+        "Town": "MANCHESTER",
+        "Postcode": "M20 3HE",
+        "RMC": "2018300"
+      }
+    },
+    {
+      "ForeignAddressFlag": "N",
+      "DateChanged": "2010-07-29",
+      "Location": {
+        "HouseNumber": "5",
+        "Street": "EGERTON CRESCENT",
+        "Town": "MANCHESTER",
+        "Postcode": "M20 4PN",
+        "RMC": "2018300"
+      }
+    }
+  ],
+  "Directorships": {
+    "CurrentDirector": [
+      {
+        "AppointmentDate": "2017-02-10",
+        "AppointmentIndicator": "E",
+        "DirectorshipLength": 99,
+        "LatestReturns": "2025-01-27",
+        "Occupation": "CIVIL ENGINEERING CONTRACTOR",
+        "CommercialDetail": {
+          "Name": "PRESTIGE UTILITIES LIMITED",
+          "RegNumber": "10614111"
+        }
+      },
+      {
+        "AppointmentDate": "2021-01-27",
+        "AppointmentIndicator": "E",
+        "DirectorshipLength": 52,
+        "LatestReturns": "2025-01-25",
+        "Occupation": "UTILITY CONTRACTOR",
+        "Shares": "1 ORD £1",
+        "CommercialDetail": {
+          "Name": "PRESTIGE PLANT & GRAB HIRE LTD",
+          "RegNumber": "13163143"
+        }
+      }
+    ],
+    "PreviousDirector": [
+      {
+        "AppointmentDate": "2009-05-13",
+        "AppointmentIndicator": "E",
+        "ResignationDate": "2016-04-03",
+        "ResignationIndicator": "E",
+        "DirectorshipLength": 82,
+        "LatestReturns": "2025-03-31",
+        "Occupation": "CIVIL ENGINEERING CONTRACTOR",
+        "CommercialDetail": {
+          "Name": "F & J O'GRADY (UTILITIES) LIMITED",
+          "RegNumber": "06904814"
+        }
+      }
+    ],
+    "CurrentDissolvedDirector": [
+      {
+        "AppointmentDate": "2015-04-09",
+        "AppointmentIndicator": "E",
+        "DissolutionDate": "2018-06-19",
+        "DirectorshipLength": 121,
+        "LatestReturns": "2017-04-09",
+        "Occupation": "CIVIL ENGINEERING CONTRACTOR",
+        "Shares": "100 ORD £1",
+        "CommercialDetail": {
+          "Name": "KILLASSER CONSTRUCTION LIMITED",
+          "RegNumber": "09532844"
+        }
+      }
+    ]
+  },
+  "Secretaryships": {
+    "PreviousSecretary": [
+      {
+        "AppointmentDate": "2009-05-13",
+        "AppointmentIndicator": "E",
+        "ResignationDate": "2016-04-03",
+        "ResignationIndicator": "E",
+        "SecretaryshipLength": 82,
+        "LatestReturns": "2025-03-31",
+        "CommercialDetail": {
+          "Name": "F & J O'GRADY (UTILITIES) LIMITED",
+          "RegNumber": "06904814"
+        }
+      }
+    ]
+  },
+  "NoticeOfCorrection": {
+    "NumCorrections": 0
+  },
+  "SummaryDirectorCIFAS": [
+    {
+      "NumCifasRecs": 0
+    }
+  ]
+}

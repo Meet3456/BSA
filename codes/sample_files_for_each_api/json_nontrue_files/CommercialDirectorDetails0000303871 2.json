@@ -1,0 +1,137 @@
+{
+  "DirectorNumber": "D15314516",
+  "DirectorSecretaryFlag": "B",
+  "ForeignAddressFlag": "N",
+  "DirectorCompanyFlag": "N",
+  "DirectorDetails": {
+    "Name": {
+      "Prefix": "MR",
+      "Forename": "STUART",
+      "Surname": "HUNTER"
+    },
+    "DateOfBirth": "1988-02-14",
+    "Location": {
+      "HouseName": "TRAFALGAR HOUSE",
+      "HouseNumber": "110",
+      "Street": "MANCHESTER ROAD",
+      "Town": "ALTRINCHAM",
+      "County": "CHESHIRE",
+      "Postcode": "WA141NU",
+      "RMC": "2046000"
+    }
+  },
+  "PreviousAddresses": [
+    {
+      "ForeignAddressFlag": "N",
+      "DateChanged": "2021-06-19",
+      "Location": {
+        "HouseNumber": "1A",
+        "Street": "WOODROW WAY",
+        "District": "IRLAM",
+        "Town": "MANCHESTER",
+        "Postcode": "M44 6NN",
+        "RMC": "2018300"
+      }
+    },
+    {
+      "ForeignAddressFlag": "N",
+      "DateChanged": "2018-12-08",
+      "Location": {
+        "HouseNumber": "71",
+        "Street": "COBURG HOUSE",
+        "District": "71 MARKET STREET ATHERTON",
+        "Town": "MANCHESTER",
+        "Postcode": "M46 0DA",
+        "RMC": "2018300"
+      }
+    },
+    {
+      "ForeignAddressFlag": "N",
+      "DateChanged": "2017-10-31",
+      "Location": {
+        "HouseNumber": "5",
+        "Street": "ROSSLYN ROAD",
+        "District": "OLD TRAFFORD",
+        "Town": "MANCHESTER",
+        "Postcode": "M16 0FY",
+        "RMC": "2018300"
+      }
+    },
+    {
+      "ForeignAddressFlag": "N",
+      "DateChanged": "2017-06-15",
+      "Location": {
+        "HouseNumber": "64",
+        "Street": "EASTON ROAD",
+        "District": "DROYLSDEN",
+        "Town": "MANCHESTER",
+        "County": "LANCS",
+        "Postcode": "M43 6WH",
+        "RMC": "2018300"
+      }
+    },
+    {
+      "ForeignAddressFlag": "N",
+      "DateChanged": "2014-06-05",
+      "Location": {
+        "HouseName": "SURCON HOUSE",
+        "Street": "COPSON STREET",
+        "Town": "MANCHESTER",
+        "Postcode": "M20 3HE",
+        "RMC": "2018300"
+      }
+    }
+  ],
+  "Directorships": {
+    "CurrentDirector": [
+      {
+        "AppointmentDate": "2017-07-01",
+        "AppointmentIndicator": "E",
+        "DirectorshipLength": 95,
+        "LatestReturns": "2025-01-27",
+        "Occupation": "DIRECTOR",
+        "Shares": "100 ORD A £1",
+        "CommercialDetail": {
+          "Name": "PRESTIGE UTILITIES LIMITED",
+          "RegNumber": "10614111"
+        }
+      },
+      {
+        "AppointmentDate": "2016-11-01",
+        "AppointmentIndicator": "E",
+        "DirectorshipLength": 103,
+        "LatestReturns": "2017-03-31",
+        "LatestEvent": "2018-10-16",
+        "LatestEventCode": "80",
+        "Occupation": "CIVIL ENGINEER",
+        "CommercialDetail": {
+          "Name": "HUNTMAC UTILITIES LIMITED",
+          "RegNumber": "09070366"
+        }
+      }
+    ]
+  },
+  "Secretaryships": {
+    "CurrentSecretary": [
+      {
+        "AppointmentDate": "2017-03-24",
+        "AppointmentIndicator": "E",
+        "SecretaryshipLength": 98,
+        "LatestReturns": "2025-01-27",
+        "Shares": "100 ORD A £1",
+        "CommercialDetail": {
+          "Name": "PRESTIGE UTILITIES LIMITED",
+          "RegNumber": "10614111"
+        }
+      }
+    ]
+  },
+  "NoticeOfCorrection": {
+    "NumCorrections": 0
+  },
+  "SummaryDirectorCIFAS": [
+    {
+      "NumCifasRecs": 0
+    }
+  ]
+}

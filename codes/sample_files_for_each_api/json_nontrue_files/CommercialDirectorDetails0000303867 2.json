@@ -1,0 +1,91 @@
+{
+  "DirectorNumber": "D13388253",
+  "DirectorSecretaryFlag": "D",
+  "ForeignAddressFlag": "N",
+  "DirectorCompanyFlag": "N",
+  "DirectorDetails": {
+    "Name": {
+      "Prefix": "MR",
+      "Forename": "RICHARD",
+      "MiddleNames": "PATRICK",
+      "Surname": "CONNAUGHTON"
+    },
+    "DateOfBirth": "1968-04-14",
+    "Location": {
+      "HouseName": "TRAFALGAR HOUSE",
+      "HouseNumber": "110",
+      "Street": "MANCHESTER ROAD",
+      "Town": "ALTRINCHAM",
+      "County": "CHESHIRE",
+      "Postcode": "WA141NU",
+      "RMC": "2046000"
+    },
+    "Nationality": "BRITISH"
+  },
+  "PreviousAddresses": [
+    {
+      "ForeignAddressFlag": "N",
+      "DateChanged": "2011-06-28",
+      "Location": {
+        "HouseName": "BO",
+        "HouseNumber": "17-21",
+        "Street": "CHORLTON STREET",
+        "Town": "MANCHESTER",
+        "Postcode": "M1 3HY",
+        "RMC": "2018300"
+      }
+    }
+  ],
+  "Directorships": {
+    "CurrentDirector": [
+      {
+        "AppointmentDate": "2023-03-01",
+        "AppointmentIndicator": "E",
+        "DirectorshipLength": 27,
+        "LatestReturns": "2025-01-27",
+        "Occupation": "DIRECTOR",
+        "Shares": "100 ORD A £1",
+        "CommercialDetail": {
+          "Name": "PRESTIGE UTILITIES LIMITED",
+          "RegNumber": "10614111"
+        }
+      }
+    ],
+    "CurrentDissolvedDirector": [
+      {
+        "AppointmentDate": "2012-05-04",
+        "AppointmentIndicator": "E",
+        "DissolutionDate": "2013-11-19",
+        "DirectorshipLength": 156,
+        "Occupation": "MANAGER",
+        "CommercialDetail": {
+          "Name": "CBU (NW) LIMITED",
+          "RegNumber": "08058000"
+        }
+      },
+      {
+        "AppointmentDate": "2011-06-27",
+        "AppointmentIndicator": "E",
+        "DissolutionDate": "2017-07-19",
+        "DirectorshipLength": 167,
+        "LatestReturns": "2012-06-27",
+        "LatestEvent": "2012-08-24",
+        "LatestEventCode": "10",
+        "Occupation": "MANAGER",
+        "Shares": "1 ORD £1",
+        "CommercialDetail": {
+          "Name": "CBU LIMITED",
+          "RegNumber": "07682875"
+        }
+      }
+    ]
+  },
+  "NoticeOfCorrection": {
+    "NumCorrections": 0
+  },
+  "SummaryDirectorCIFAS": [
+    {
+      "NumCifasRecs": 0
+    }
+  ]
+}

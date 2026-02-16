@@ -1,0 +1,20 @@
+[{
+    "req_id": "1234",
+    "ref_id": "abc",
+    "json_owner_info": []
+},
+
+
+{
+    "req_id": "1234",
+    "ref_id": "abc",
+    "success": true,
+    "data": [
+        "RICHARD CONNAUGHTON",
+        "PRESTIGE UTILITIES LIMITED",
+        "CBU (NW) LIMITED",
+        "CBU LIMITED"
+    ],
+    "error_message": ""
+}
+]

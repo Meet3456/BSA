@@ -1,0 +1,655 @@
+[{
+    "req_id": "1234",
+    "app_id": "",
+    "ref_id": "",
+    "start_date": "DD-MM-YYYY",
+    "end_date": "DD-MM-YYYY",
+    "full_response": {"take from database":""}
+},
+
+
+
+
+
+
+{
+    "req_id": "1234",
+    "ref_id": "",
+    "success": true,
+    "data": {
+        "Basic Information": {
+            "Account Holder's Name": "Harlequin Teamwear Limited",
+            "Account Number": "40076868",
+            "Bank Name": "Lloyds Bank plc",
+            "Statement Start": "04 Aug 2025",
+            "Statement End": "05 Aug 2025"
+        },
+        "Non True Transactions": [
+            {
+                "date": "04 Aug 2025",
+                "particulars": "SHELL ASTONFIELDS CD 2714 02AUG25",
+                "debit": 75.21,
+                "credit": null,
+                "balance": 83885.65,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "SHELL ECCLESHALL CD 4767 02AUG25",
+                "debit": 58.37,
+                "credit": null,
+                "balance": 83827.28,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "SUMUP PAYMENTS ACC MF3 PID874651",
+                "debit": null,
+                "credit": 6031.22,
+                "balance": 89858.5,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "CO-OP GROUP 108299 CD 4767 03AUG25",
+                "debit": 19.15,
+                "credit": null,
+                "balance": 89839.35,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "CO-OP GROUP 108299 CD 4767 03AUG25",
+                "debit": 23.9,
+                "credit": null,
+                "balance": 89815.45,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "CO-OP GROUP 310023 CD 4767 03AUG25",
+                "debit": 34.59,
+                "credit": null,
+                "balance": 89780.86,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "The Mowden CD 4767 03AUG25",
+                "debit": 190.55,
+                "credit": null,
+                "balance": 89590.31,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "SUMUP PAYMENTS ACC MF3 PID875883",
+                "debit": null,
+                "credit": 11891.92,
+                "balance": 101482.23,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "STRIPE PAYMENTS UK STRIPE XP0963564461860418 185008",
+                "debit": null,
+                "credit": 35.25,
+                "balance": 101517.48,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "FORGN PYT240702757",
+                "debit": 20000.0,
+                "credit": null,
+                "balance": 81517.48,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "OUR CHARGE FT281068295271 FP24070275778898",
+                "debit": 15.0,
+                "credit": null,
+                "balance": 81502.48,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "KNOCK HILL CIRCUIT 100000001597274692",
+                "debit": 810.0,
+                "credit": null,
+                "balance": 80692.48,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "STAFFORD R DLP S HAR0598 RP4659988512827000 208100",
+                "debit": null,
+                "credit": 180.0,
+                "balance": 80872.48,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "RYAN MONE TEAMWEAR 00158193632BKTZKBQ 090129",
+                "debit": null,
+                "credit": 416.4,
+                "balance": 81288.88,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "04 Aug 2025",
+                "particulars": "CTR CREATIVE 400000001611536363 CTR001",
+                "debit": 125.0,
+                "credit": null,
+                "balance": 81163.88,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "05 Aug 2025",
+                "particulars": "LOAN - 04262404BBL",
+                "debit": 425.61,
+                "credit": null,
+                "balance": 80738.27,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "05 Aug 2025",
+                "particulars": "UPS LTD J9A481",
+                "debit": 74.11,
+                "credit": null,
+                "balance": 80664.16,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "05 Aug 2025",
+                "particulars": "STRIPE PAYMENTS UK STRIPE XP1732210444624324 185008",
+                "debit": null,
+                "credit": 294.32,
+                "balance": 80958.48,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "05 Aug 2025",
+                "particulars": "STAFFORD R DLP S INVOICE HAR0599 RP4659988640719200",
+                "debit": null,
+                "credit": 1422.0,
+                "balance": 82380.48,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "05 Aug 2025",
+                "particulars": "Dropbox*6R2T6S75X9 CD 2714",
+                "debit": 9.99,
+                "credit": null,
+                "balance": 82370.49,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "05 Aug 2025",
+                "particulars": "ALDI STORES CD 4767",
+                "debit": 12.99,
+                "credit": null,
+                "balance": 82357.5,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "05 Aug 2025",
+                "particulars": "XERO UK INV-250162 CD 4767",
+                "debit": 39.6,
+                "credit": null,
+                "balance": 82317.9,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "05 Aug 2025",
+                "particulars": "TIP-TOP MEDIA CO. CD 2714",
+                "debit": 234.0,
+                "credit": null,
+                "balance": 82083.9,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            },
+            {
+                "date": "05 Aug 2025",
+                "particulars": "JOHN EVANS & CO EN HAR0554 300000001610625517",
+                "debit": null,
+                "credit": 320.0,
+                "balance": 82403.9,
+                "matched_company": null,
+                "similarity_score": null,
+                "is_matched": false
+            }
+        ],
+        "MCA Transactions": {
+            "companies_list": [
+                "Stripe Capital"
+            ],
+            "monthly_summary": {
+                "Aug 2025": {
+                    "transactions": [
+                        {
+                            "date": "04 Aug 2025",
+                            "particulars": "STRIPE PAYMENTS UK STRIPE XP0963564461860418 185008",
+                            "credit": 35.25,
+                            "debit": null,
+                            "balance": 101517.48
+                        },
+                        {
+                            "date": "05 Aug 2025",
+                            "particulars": "STRIPE PAYMENTS UK STRIPE XP1732210444624324 185008",
+                            "credit": 294.32,
+                            "debit": null,
+                            "balance": 80958.48
+                        }
+                    ],
+                    "total_transactions": 2,
+                    "total_credit": 329.57,
+                    "total_debit": 0.0
+                }
+            }
+        },
+        "Account Summary": {
+            "Opening Balance": 83960.86,
+            "Closing Balance": 82403.9,
+            "Average Balance": 85121.24,
+            "Overall Debits": 22148.07,
+            "Overall Credits": 20591.11,
+            "No. of Debit Txns": 16,
+            "No. of Credit Txns": 8,
+            "Debit:Credit Ratio": 1.08,
+            "Total Non True Credits": 0.0,
+            "No. of Non True Credits": 0
+        },
+        "Transactions": [
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "SHELL ASTONFIELDS CD 2714 02AUG25",
+                "Debit": 75.21,
+                "Credit": null,
+                "Balance": 83885.65
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "SHELL ECCLESHALL CD 4767 02AUG25",
+                "Debit": 58.37,
+                "Credit": null,
+                "Balance": 83827.28
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "SUMUP PAYMENTS ACC MF3 PID874651",
+                "Debit": null,
+                "Credit": 6031.22,
+                "Balance": 89858.5
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "CO-OP GROUP 108299 CD 4767 03AUG25",
+                "Debit": 19.15,
+                "Credit": null,
+                "Balance": 89839.35
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "CO-OP GROUP 108299 CD 4767 03AUG25",
+                "Debit": 23.9,
+                "Credit": null,
+                "Balance": 89815.45
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "CO-OP GROUP 310023 CD 4767 03AUG25",
+                "Debit": 34.59,
+                "Credit": null,
+                "Balance": 89780.86
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "The Mowden CD 4767 03AUG25",
+                "Debit": 190.55,
+                "Credit": null,
+                "Balance": 89590.31
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "SUMUP PAYMENTS ACC MF3 PID875883",
+                "Debit": null,
+                "Credit": 11891.92,
+                "Balance": 101482.23
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "STRIPE PAYMENTS UK STRIPE XP0963564461860418 185008",
+                "Debit": null,
+                "Credit": 35.25,
+                "Balance": 101517.48
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "FORGN PYT240702757",
+                "Debit": 20000.0,
+                "Credit": null,
+                "Balance": 81517.48
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "OUR CHARGE FT281068295271 FP24070275778898",
+                "Debit": 15.0,
+                "Credit": null,
+                "Balance": 81502.48
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "KNOCK HILL CIRCUIT 100000001597274692",
+                "Debit": 810.0,
+                "Credit": null,
+                "Balance": 80692.48
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "STAFFORD R DLP S HAR0598 RP4659988512827000 208100",
+                "Debit": null,
+                "Credit": 180.0,
+                "Balance": 80872.48
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "RYAN MONE TEAMWEAR 00158193632BKTZKBQ 090129",
+                "Debit": null,
+                "Credit": 416.4,
+                "Balance": 81288.88
+            },
+            {
+                "Date": "04 Aug 2025",
+                "Particulars": "CTR CREATIVE 400000001611536363 CTR001",
+                "Debit": 125.0,
+                "Credit": null,
+                "Balance": 81163.88
+            },
+            {
+                "Date": "05 Aug 2025",
+                "Particulars": "LOAN - 04262404BBL",
+                "Debit": 425.61,
+                "Credit": null,
+                "Balance": 80738.27
+            },
+            {
+                "Date": "05 Aug 2025",
+                "Particulars": "UPS LTD J9A481",
+                "Debit": 74.11,
+                "Credit": null,
+                "Balance": 80664.16
+            },
+            {
+                "Date": "05 Aug 2025",
+                "Particulars": "STRIPE PAYMENTS UK STRIPE XP1732210444624324 185008",
+                "Debit": null,
+                "Credit": 294.32,
+                "Balance": 80958.48
+            },
+            {
+                "Date": "05 Aug 2025",
+                "Particulars": "STAFFORD R DLP S INVOICE HAR0599 RP4659988640719200",
+                "Debit": null,
+                "Credit": 1422.0,
+                "Balance": 82380.48
+            },
+            {
+                "Date": "05 Aug 2025",
+                "Particulars": "Dropbox*6R2T6S75X9 CD 2714",
+                "Debit": 9.99,
+                "Credit": null,
+                "Balance": 82370.49
+            },
+            {
+                "Date": "05 Aug 2025",
+                "Particulars": "ALDI STORES CD 4767",
+                "Debit": 12.99,
+                "Credit": null,
+                "Balance": 82357.5
+            },
+            {
+                "Date": "05 Aug 2025",
+                "Particulars": "XERO UK INV-250162 CD 4767",
+                "Debit": 39.6,
+                "Credit": null,
+                "Balance": 82317.9
+            },
+            {
+                "Date": "05 Aug 2025",
+                "Particulars": "TIP-TOP MEDIA CO. CD 2714",
+                "Debit": 234.0,
+                "Credit": null,
+                "Balance": 82083.9
+            },
+            {
+                "Date": "05 Aug 2025",
+                "Particulars": "JOHN EVANS & CO EN HAR0554 300000001610625517",
+                "Debit": null,
+                "Credit": 320.0,
+                "Balance": 82403.9
+            }
+        ],
+        "Transaction Summary": {
+            "Aug 2025": {
+                "Total No. of Debit Transactions": 16.0,
+                "Total Amt. of Debit Transactions": 22148.07,
+                "Total No. of Credit Transactions": 8.0,
+                "Total Amt. of Credit Transactions": 20591.11,
+                "Max Debit Amount": 20000.0,
+                "Max Credit Amount": 11891.92,
+                "Debit:Credit Ratio": 1.08,
+                "Positivity (Credit > Debit)": "No"
+            },
+            "Total": {
+                "Total No. of Debit Transactions": 16.0,
+                "Total Amt. of Debit Transactions": 22148.07,
+                "Total No. of Credit Transactions": 8.0,
+                "Total Amt. of Credit Transactions": 20591.11,
+                "Max Debit Amount": 20000.0,
+                "Max Credit Amount": 11891.92,
+                "Debit:Credit Ratio": 1.08,
+                "Positivity (Credit > Debit)": "No"
+            }
+        },
+        "Balance Trends": {
+            "Aug 2025": {
+                "Opening Balance": 83960.86,
+                "Closing Balance": 82403.9,
+                "Highest Balance": 101517.48,
+                "Lowest Balance": 80664.16,
+                "Average Balance": 85121.24,
+                "Monthly Percent Change ": -1.85
+            }
+        },
+        "Daily balances": [
+            {
+                "date": "04 Aug 2025",
+                "open": null,
+                "close": 81163.88,
+                "close_true": 0.0,
+                "od_balance": 81163.88
+            },
+            {
+                "date": "05 Aug 2025",
+                "open": 81163.88,
+                "close": 82403.9,
+                "close_true": 0.0,
+                "od_balance": 82403.9
+            }
+        ],
+        "Monthly Top5 Transactions": {
+            "August 2025": [
+                {
+                    "Date": "04 Aug 2025",
+                    "Particulars": "SUMUP PAYMENTS ACC MF3 PID875883",
+                    "Amount": 11891.92,
+                    "Type": "Cr"
+                },
+                {
+                    "Date": "04 Aug 2025",
+                    "Particulars": "SUMUP PAYMENTS ACC MF3 PID874651",
+                    "Amount": 6031.22,
+                    "Type": "Cr"
+                },
+                {
+                    "Date": "04 Aug 2025",
+                    "Particulars": "RYAN MONE TEAMWEAR 00158193632BKTZKBQ 090129",
+                    "Amount": 416.4,
+                    "Type": "Cr"
+                },
+                {
+                    "Date": "04 Aug 2025",
+                    "Particulars": "FORGN PYT240702757",
+                    "Amount": 20000.0,
+                    "Type": "Dr"
+                },
+                {
+                    "Date": "04 Aug 2025",
+                    "Particulars": "KNOCK HILL CIRCUIT 100000001597274692",
+                    "Amount": 810.0,
+                    "Type": "Dr"
+                },
+                {
+                    "Date": "04 Aug 2025",
+                    "Particulars": "The Mowden CD 4767 03AUG25",
+                    "Amount": 190.55,
+                    "Type": "Dr"
+                },
+                {
+                    "Date": "05 Aug 2025",
+                    "Particulars": "STAFFORD R DLP S INVOICE HAR0599 RP4659988640719200",
+                    "Amount": 1422.0,
+                    "Type": "Cr"
+                },
+                {
+                    "Date": "05 Aug 2025",
+                    "Particulars": "JOHN EVANS & CO EN HAR0554 300000001610625517",
+                    "Amount": 320.0,
+                    "Type": "Cr"
+                },
+                {
+                    "Date": "05 Aug 2025",
+                    "Particulars": "LOAN - 04262404BBL",
+                    "Amount": 425.61,
+                    "Type": "Dr"
+                },
+                {
+                    "Date": "05 Aug 2025",
+                    "Particulars": "TIP-TOP MEDIA CO. CD 2714",
+                    "Amount": 234.0,
+                    "Type": "Dr"
+                }
+            ]
+        },
+        "Inflow Transactions": {
+            "message": "This statement period does not contain more inflow transactions"
+        },
+        "Outflow Transactions": {
+            "Co Op Group Cd Aug": [
+                {
+                    "date": "04 Aug 2025",
+                    "particulars": "CO-OP GROUP 108299 CD 4767 03AUG25",
+                    "amount": 19.15
+                },
+                {
+                    "date": "04 Aug 2025",
+                    "particulars": "CO-OP GROUP 108299 CD 4767 03AUG25",
+                    "amount": 23.9
+                },
+                {
+                    "date": "04 Aug 2025",
+                    "particulars": "CO-OP GROUP 310023 CD 4767 03AUG25",
+                    "amount": 34.59
+                }
+            ]
+        },
+        "Recurring Credits": {
+            "message": "This statement period does not contain any recurring credit transactions"
+        },
+        "Recurring Debits": {
+            "message": "This statement period does not contain any recurring debit transactions"
+        },
+        "Fraud Analysis": {
+            "message": "This statement period does not contain any anomalies"
+        },
+        "Returned Transactions": {
+            "message": "No Returned Transactions found"
+        },
+        "Transfers Transactions": {
+            "message": "No Transfer Transactions found"
+        },
+        "Basic Information Monthwise": [
+            {
+                "Aug 2025_0": {
+                    "Account Holder's Name": "Harlequin Teamwear Limited",
+                    "Account Number": "40076868",
+                    "Bank Name": "Lloyds Bank plc",
+                    "Overdraft Limit": 0,
+                    "Statement Start": "01 Aug 2025",
+                    "Statement End": "29 Aug 2025",
+                    "Total Credits": 81013.33,
+                    "Total Debits": 83140.51,
+                    "Opening Balance": 79288.66,
+                    "Closing Balance": 77161.48
+                }
+            }
+        ],
+        "AI Summary": [
+            "Loan repayment debits are non-uniform and reflect variability, indicating inconsistency in payment behaviour.",
+            "Cash deposits are classified as none, suggesting a lack of cash inflow through this channel.",
+            "There are no bounce transactions recorded, indicating that payment obligations are met consistently.",
+            "There are also no negative days, which reflects a stable account status without overdrawn periods.",
+            "The revenue source is multi-source, indicating diversification in income streams.",
+            "Balance behaviour shows instances where the balance was notably high, although the overall movement and volatility are not indicated."
+        ]
+    },
+    "error_message": ""
+}
+]

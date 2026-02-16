@@ -1,0 +1,167 @@
+[{
+    "req_id": "1234",
+    "non_true_transactions": ["take from database"],
+    "basic_information_list": ["take from database"] 
+},
+
+
+
+{
+    "req_id": "1234",
+    "success": true,
+    "data": {
+        "daily_balances_json": [
+            {
+                "date": "01 Aug 2025",
+                "open": null,
+                "close": 83960.86,
+                "close_true": 83960.86,
+                "od_balance": 83960.86
+            },
+            {
+                "date": "04 Aug 2025",
+                "open": 83960.86,
+                "close": 81163.88,
+                "close_true": 81163.88,
+                "od_balance": 81163.88
+            },
+            {
+                "date": "05 Aug 2025",
+                "open": 81163.88,
+                "close": 82403.9,
+                "close_true": 82403.9,
+                "od_balance": 82403.9
+            },
+            {
+                "date": "06 Aug 2025",
+                "open": 82403.9,
+                "close": 82908.1,
+                "close_true": 82908.1,
+                "od_balance": 82908.1
+            },
+            {
+                "date": "07 Aug 2025",
+                "open": 82908.1,
+                "close": 80843.67,
+                "close_true": 80843.67,
+                "od_balance": 80843.67
+            },
+            {
+                "date": "08 Aug 2025",
+                "open": 80843.67,
+                "close": 83132.54,
+                "close_true": 83132.54,
+                "od_balance": 83132.54
+            },
+            {
+                "date": "11 Aug 2025",
+                "open": 83132.54,
+                "close": 83470.31,
+                "close_true": 83470.31,
+                "od_balance": 83470.31
+            },
+            {
+                "date": "12 Aug 2025",
+                "open": 83470.31,
+                "close": 74934.29,
+                "close_true": 74934.29,
+                "od_balance": 74934.29
+            },
+            {
+                "date": "13 Aug 2025",
+                "open": 74934.29,
+                "close": 76240.45,
+                "close_true": 76240.45,
+                "od_balance": 76240.45
+            },
+            {
+                "date": "14 Aug 2025",
+                "open": 76240.45,
+                "close": 75398.06,
+                "close_true": 75398.06,
+                "od_balance": 75398.06
+            },
+            {
+                "date": "15 Aug 2025",
+                "open": 75398.06,
+                "close": 75315.39,
+                "close_true": 75315.39,
+                "od_balance": 75315.39
+            },
+            {
+                "date": "18 Aug 2025",
+                "open": 75315.39,
+                "close": 98891.2,
+                "close_true": 98891.2,
+                "od_balance": 98891.2
+            },
+            {
+                "date": "19 Aug 2025",
+                "open": 98891.2,
+                "close": 99877.04,
+                "close_true": 99877.04,
+                "od_balance": 99877.04
+            },
+            {
+                "date": "20 Aug 2025",
+                "open": 99877.04,
+                "close": 100923.99,
+                "close_true": 100923.99,
+                "od_balance": 100923.99
+            },
+            {
+                "date": "21 Aug 2025",
+                "open": 100923.99,
+                "close": 81478.83,
+                "close_true": 81478.83,
+                "od_balance": 81478.83
+            },
+            {
+                "date": "22 Aug 2025",
+                "open": 81478.83,
+                "close": 85889.63,
+                "close_true": 85889.63,
+                "od_balance": 85889.63
+            },
+            {
+                "date": "25 Aug 2025",
+                "open": 85889.63,
+                "close": 85889.63,
+                "close_true": 85889.63,
+                "od_balance": 85889.63
+            },
+            {
+                "date": "26 Aug 2025",
+                "open": 85889.63,
+                "close": 86521.11,
+                "close_true": 86521.11,
+                "od_balance": 86521.11
+            },
+            {
+                "date": "27 Aug 2025",
+                "open": 86521.11,
+                "close": 86338.43,
+                "close_true": 86338.43,
+                "od_balance": 86338.43
+            },
+            {
+                "date": "28 Aug 2025",
+                "open": 86338.43,
+                "close": 77198.19,
+                "close_true": 77198.19,
+                "od_balance": 77198.19
+            },
+            {
+                "date": "29 Aug 2025",
+                "open": 77198.19,
+                "close": 77161.48,
+                "close_true": 77161.48,
+                "od_balance": 77161.48
+            }
+        ],
+        "total_non_true_credits": 0.0,
+        "no_non_true_credits": 0
+    },
+    "error_message": null
+}
+]

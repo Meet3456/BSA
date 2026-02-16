@@ -1,0 +1,156 @@
+[{"ref_id": "test_tide_4-2-26"},
+
+
+{
+    "data": {
+        "accountNumberConsistency": {
+            "uniqueAccountFound": true,
+            "accountNumbers": [
+                "40076868"
+            ]
+        },
+        "allStatementsReconciled": {
+            "totalStatements": 1,
+            "workingStatements": 1,
+            "allStmtsReconciledCheck": true
+        },
+        "startingEndingBalanceMatches": false,
+        "companyNameValidation": true,
+        "minimumMonthlyAverageTurnover": {
+            "overallAverageMonthlyCredits": 81013.0,
+            "minimumMonthlyTurnoverCheck": true
+        },
+        "minimumAverageDailyBalance": {
+            "overallAverageDailyBalance": 83806.71,
+            "minimumAverageDailyBalanceCheck": true
+        },
+        "maximumNegativeDays": {
+            "negativeDaysinLast6Months": 0,
+            "negativeDaysCheck": true
+        },
+        "accountNumbers": [
+            "40076868"
+        ],
+        "overdraftLimits": [
+            {
+                "accountNumber": "40076868",
+                "month": "Aug 2025",
+                "overdraftLimit": 0.0
+            }
+        ],
+        "loansInfo": [
+            {
+                "accountNumber": "40076868",
+                "loansData": null
+            }
+        ],
+        "loansRepaymentInfo": [
+            {
+                "accountNumber": "40076868",
+                "loansData": null
+            }
+        ],
+        "hmrcPaymentsInfo": [
+            {
+                "accountNumber": "40076868",
+                "hmrcPaymentsData": [
+                    {
+                        "month": "Aug 2025",
+                        "isPresent": true
+                    }
+                ]
+            }
+        ],
+        "bouncedTransactionsInfo": [
+            {
+                "accountNumber": "40076868",
+                "bouncedTransactionsData": [
+                    {
+                        "month": "Aug 2025",
+                        "bouncedCount": 0
+                    }
+                ]
+            }
+        ],
+        "negativeDaysInfo": [
+            {
+                "accountNumber": "40076868",
+                "monthlyNegativeDays": [
+                    {
+                        "month": "Aug 2025",
+                        "negativeDays": 0
+                    }
+                ]
+            }
+        ],
+        "aiSummaryInfo": [
+            {
+                "accountNumber": "40076868",
+                "aiSummary": [
+                    "Loan repayment debits are non-uniform and reflect variability, indicating inconsistency in repayment behaviour.",
+                    "Cash deposit behaviour is characterized by none, suggesting a complete absence of cash deposits.",
+                    "There are no bounce transactions, indicating a consistent ability to meet payment obligations without issues.",
+                    "There are no negative days, reflecting a consistent maintenance of positive account balances.",
+                    "Revenue sources are multi-source, indicating diversification in income streams.",
+                    "Balance behaviour shows that the account has experienced fluctuations with several instances of high balances, while the monthly distribution of balance changes is not indicated."
+                ]
+            }
+        ],
+        "metricsData": [
+            {
+                "accountNumber": "40076868",
+                "metrics": {
+                    "statementsSummary": [
+                        {
+                            "trueCredits": 81013.33000000002,
+                            "nonTrueCredits": 0,
+                            "creditsSum": 81013.33000000002,
+                            "debitSum": 83140.50999999998,
+                            "grossProfit": -2127.179999999964,
+                            "transactionCount": 46,
+                            "avgBalance": 381849.05,
+                            "avgMonthlyRevenue": 2613.333225806452,
+                            "avgMonthlyTrueRevenue": 2613.333225806452,
+                            "avgMonthlyNonTrueRevenue": 0.0,
+                            "avgMonthlyExpenses": 2681.9519354838703,
+                            "avgGrossProfit": -68.61870967741834,
+                            "openingBalance": 79288.66,
+                            "endingBalance": 77161.48,
+                            "startDate": "01 Aug 2025",
+                            "startMonthYear": "Aug 2025",
+                            "negativeDays": 0,
+                            "endDate": "29 Aug 2025",
+                            "overdraftLimit": 0.0,
+                            "combinedDailyAvg": 83806.71333333333,
+                            "combinedTrueAvg": 83806.71333333333
+                        }
+                    ],
+                    "revenueStatistics": {
+                        "month": {
+                            "averageMonthlyRevenue": 81013.33000000002,
+                            "averageMonthlyTrue_Revenue": 81013.33000000002,
+                            "averageMonthlyNon_True_Revenue": 0.0,
+                            "averageMonthlyExpenses": 83140.50999999998,
+                            "averageGrossProfit": -2127.179999999964
+                        },
+                        "annual": {
+                            "averageMonthlyRevenue": 972159.9600000002,
+                            "averageMonthlyTrue_Revenue": 972159.9600000002,
+                            "averageMonthlyNon_True_Revenue": 0.0,
+                            "averageMonthlyExpenses": 997686.1199999998,
+                            "averageGrossProfit": -25526.159999999567
+                        },
+                        "combinedAverageDailyBalance": 83806.71333333333,
+                        "combinedAverageDailyTrueBalance": 83806.71333333333
+                    }
+                }
+            }
+        ],
+        "combinedMetrics": null
+    },
+    "ref_id": "test_tide_4-2-26",
+    "success": true,
+    "error_message": ""
+}
+
+]
