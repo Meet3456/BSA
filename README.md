@@ -3,12 +3,48 @@ Bank Statement Analyzer for UK
 
 database mongo 
     applications - output of cumulative report analysis
-    transations - output of standardizer
+    Transactions - output of standardizer
+
+terminologies
+        MCA_LIST - mca keyword transations 
+        LOAN_LIST - loan keyword match list
+        COLLECTION_LIST - collection transations
+        COMPANY_STOPWORDS - before nontrue is checked 
+        default_company_keywords - nontrue keywords
+        non_true_exception_keywords - dont consider it as nontrue
+        category_keywords - not in use
+        type_keywords - only Returned Transaction and Transfer Transaction inuse 
+        negation_keywords - not in use
+
+
+important api rules
+        merged pdf not allowed
+
 
 directory - "code" folder
 1 - main api - standardizer
         uvicorn api.rest_server:app --port 8720 --reload
         url - http://127.0.0.1:8720/api/v1/bank_analyzer
+
+        balance brough forward important for balance calculation
+        where balance is empty in some statments
+
+
+        folder name - codes
+
+
+        1 - gets input to /api/v1/bank_analyzer (function name "api")
+            used inputs - request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, app_id
+        
+        2 - iterates each pdf and processes in parallel using (process_pdf_sync function)
+        3 - return_type - only json_app in use 
+        4 - json_to_df.convert_df_to_json for dict input
+        5 - analyzer_v7.analyze convert pdf to dataframe
+
+
+
+
+
 
 2 - cumulative report analysis
         uvicorn helper_apis.cumulative_report.app:app --port 8725 --reload
@@ -22,62 +58,91 @@ directory - "code" folder
                 directly from database
         
         - Account Summary
-                from dataframe transations
+                from dataframe Transactions
         
         - Transactions
-                directly from transations merage with all months
+                directly from Transactions merage with all months
         
         - Transaction Summary
-                calculated using transations monthwise and then total
+                calculated using Transactions monthwise and then total
         
         - Balance Trends
-                balance related calculation (Monthly Percent Change??)
+                balance related calculation 
+                Monthly Percent Change is just chnage in debit and credit percent
 
         - Daily balances
-                datewise opening, closing balance and overdraft balance and close true??
+                datewise opening, closing balance and overdraft balance and closing balance of true Transactions
         
         - Daily balances without Non True
-                ???
+                not in use
         
         - Monthly Top5 Transactions
                 months wise top 5 credits and debits with amount and paticuler
         
         - Inflow Transactions
-                all credit transation with date, paticular and amount what is "Stripe Payments Uk Xp" ??
+                repeated Transaction of credit with a repeat thresthold 
         
         - Outflow Transactions
-                all debit transation with date, paticular and amount what is "Stripe Payments Uk Xp" ??
+                repeated Transaction of debit with a repeat thresthold
 
         - Recurring Credits
-                how is it identified??
+                monthly recurring credits
         
         - Recurring Debits
-                doubt
+                monthly recurring debits
         
         - Fraud Analysis
-                anomilies with debit credit balanace calculation right
+                anomilies with debit credit balance calculation 
 
         - Returned Transactions
-                keyword check returned transations
+                keyword check returned Transactions
         
         - final_df_json
-                ??
+                the whole table
         
         - Transfer Transaction
-                ?? keyword check 
+                made new column and then keyword check "transfer Transactions" 
         
         - Non True Transactions
-                explain ?
+                keyword check in (Non True Transactions) list
         
         - MCA Transactions
                 just mca keyword match
                 companies list and monthly summary
 
         - Loan Transactions Automation
-                
+                keyword match from loan list used for automation api
         
+        - Loan Transactions
+                keyword match from loan list
+        
+        - Collection Transactions
+                keyword match from collection list
 
+        - HMRC Transactions Automation
+                keyword match from hmrc list for automation api
+
+        - HMRC Transactions
+                keyword match from hmrc list
+                
+        - Balance Forecast Graph
+                graph forecast
         
+        - Balance Trends Graph
+                violin plot and summary of data frame monthly
+
+        - Transaction Summary Graph
+                total transaction summary and credit to debit ration pie plot
+                transation,amount with month graph
+
+        - Basic Information Monthwise
+                monthwise basic information
+        
+        - Average Monthly Credits
+                average over all months
+        
+        - AI Summary
+                basic llm summary
 
 
 3 - bsa automation
