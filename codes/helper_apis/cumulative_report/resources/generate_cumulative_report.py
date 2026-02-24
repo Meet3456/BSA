@@ -35,7 +35,7 @@ from collections import defaultdict
 MCA_LIST = ["365 Business Finance", "Liberis", "Shopify Capital", "SqCap", "Square Capital", "Stripe Capital", "YouLend"]
 LOAN_LIST = [
     "365 Business Finance", "Access Commercial Finance", "Amazon Lending", "Amigo", "Amplifi Capital", "Asto",
-    "Bizcap UK", "Bizlend", "Boost Capital", "Capify", "Capital on Tap", "Catalyst",
+    "Bizcap UK","Bizcap", "Bizlend", "Boost Capital", "Capify", "Capital on Tap", "Catalyst",
     "Clear Funder", "Credit 4", "Credit 4 Business", "Crowd2Fund", "Cube Funder", "DSL Business Finance",
     "Elect Capital", "Excel a Rate", "Fair Business Loans", "Fair Finance", "Federal Capital", "Ferratum",
     "Fibr", "Fleximize", "Funding 2 Day", "Funding Circle", "Funding Knight", "Go Business Loans",
