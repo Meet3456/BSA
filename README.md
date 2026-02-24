@@ -15,10 +15,13 @@ terminologies
         category_keywords - not in use
         type_keywords - only Returned Transaction and Transfer Transaction inuse 
         negation_keywords - not in use
-
+        CIAS, experian, shareholder, overdraft 
 
 important api rules
         merged pdf not allowed
+        only non true can be chaged after report generation 
+        config file is not on git repo of any bsa codes/utils/config.py
+
 
 
 directory - "code" folder
