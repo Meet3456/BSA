@@ -1,7 +1,7 @@
 import pandas as pd
 import re
 from rapidfuzz import fuzz
-from utils.config_keywords import default_company_keywords
+from utils.config_keywords import default_company_keywords, default_company_keywords_substring
 from utils.config_keywords import non_true_exception_keywords
 
 # Company suffix words to ignore during matching
@@ -127,6 +127,12 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
             # Find matches for each credit transaction
             for idx in result_df[rows_to_process].index:
                 particulars = result_df.at[idx, "particulars"]
+                matched_word = next((word for word in default_company_keywords_substring if word in particulars), None)
+                if matched_word:
+                    result_df.at[idx, "matched_company"] = matched_word
+                    result_df.at[idx, "similarity_score"] = 100
+                    result_df.at[idx, "is_matched"] = True
+                    continue
                 particulars_clean = particulars.lower() if particulars else ""
                 exc_keyword_matched = False
 
