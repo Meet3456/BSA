@@ -73,19 +73,21 @@ def expand_keywords_with_tokens(keywords, min_len=3):
         if filtered_keyword and filtered_keyword not in seen:
             expanded.append(filtered_keyword)
             seen.add(filtered_keyword)
+        
+        # print("org_expanded",expanded)
+        # # Add individual tokens
+        # norm = clean_text(kw)
+        # if not norm:
+        #     continue
 
-        # Add individual tokens
-        norm = clean_text(kw)
-        if not norm:
-            continue
-
-        for tok in norm.split():
-            tok_upper = tok.upper()
-            if len(tok) >= min_len and tok_upper not in COMPANY_STOPWORDS:
-                if tok_upper not in seen:
-                    expanded.append(tok_upper)
-                    seen.add(tok_upper)
-                    
+        # for tok in norm.split():
+        #     tok_upper = tok.upper()
+        #     if len(tok) >= min_len and tok_upper not in COMPANY_STOPWORDS:
+        #         if tok_upper not in seen:
+        #             expanded.append(tok_upper)
+        #             seen.add(tok_upper)
+        # print("org_individual_expanded",expanded)
+    # print("final_expanded",expanded)                
     return expanded
 
 def get_non_true_transactions(df, company_keywords, credit_only=True):
