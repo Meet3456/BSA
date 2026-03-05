@@ -13,6 +13,7 @@ from data_standardization import no_headers
 from data_standardization import generalised_postprocess
 from data_standardization import main_2, test_21
 from bank_parsers import starling, accountscore, lloyds, bank_of_scotland, barclays
+from bank_parsers import royal_bank_of_scotland
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1357,6 +1358,8 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         if "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper() or "HSBC UK" in bank_name.strip().upper() or "Wise".upper() in bank_name.strip().upper():
             print('Using find_col_indices_3 for NatWest, HSBC UK, and Wise statements')
             df, raw_df, initial_dropped_df = find_col_indices_3(payload, bank_name)
+        elif "Royal Bank of Scotland".lower().strip() in bank_name.lower().strip():
+            df = royal_bank_of_scotland.rboc_parser(payload)
         else:
             ar = payload.get("analyzeResult")
             tables = ar.get("tables")
@@ -1387,7 +1390,7 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
     if "Lloyds".lower().strip() in bank_name.lower().strip():
         df = lloyds.postprocess_df(df)
 
-    if "Bank of Scotland".lower().strip() in bank_name.lower().strip():
+    if ("Bank of Scotland".lower().strip() in bank_name.lower().strip()) and ("Royal Bank of Scotland".lower().strip() not in bank_name.lower().strip()):
         df = bank_of_scotland.postprocess_df(df)
 
     df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, bank_name, payload)

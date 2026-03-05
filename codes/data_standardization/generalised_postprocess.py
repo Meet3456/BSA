@@ -1302,7 +1302,7 @@ def generalised_postprocess_main(df, bank_name, result=None):
     df, drop_dict = drop_headers_in_rows(df, drop_dict) #drops rows with headers as values, usually at every new page of bank statement
     df = date_handler.date_handler_main(df, result, bank_name) #parses dates of various types with complex logic
     # display(df)
-    
+
     df, drop_dict = remove_extreme_date_values(df, drop_dict) #removes extreme dates, usually ocr misreads
     df, drop_dict = remove_edge_nat_dates(df, drop_dict) #removes NaT dates from start and end of statement
     df, drop_dict = remove_rows_with_all_nans(df, drop_dict) #removes all rows that have NaN or '' values in all columns
