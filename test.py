@@ -5,9 +5,9 @@ import glob, os
 
 url = "http://0.0.0.0:9030/api/v1/bank_analyzer"
 
-for pdf_path in glob.glob("/home/savio/savio/bsa_uk_imp_files/bankwise_files/Royal Bank of Scotland/*/*.pdf"):
+for pdf_path in glob.glob("/home/savio/savio/bsa_uk_imp_files/bankwise_files/Royal Bank of Scotland/006Pu00000RoL6XIAV/*.pdf"):
 
-  # pdf_path = "/home/savio/savio/bsa_uk_imp_files/bankwise_files/Royal Bank of Scotland/006Pu00000RoL6XIAV/069Pu00000K3iFVIAZ_0.pdf"
+  # pdf_path = "/home/savio/savio/bsa_uk_imp_files/bankwise_files/Royal Bank of Scotland/006Pu00000SLXc0IAH/069Pu00000KQaNhIAL_0.pdf"
 
   with open(pdf_path, "rb") as pdf_file:
       pdf_bytes = pdf_file.read()

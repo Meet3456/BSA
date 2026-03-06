@@ -158,6 +158,15 @@ def merge_split_rows(df):
 
     return pd.DataFrame(merged_rows).reset_index(drop=True)
 
+def standardize_date(date_str):
+    date_str = str(date_str).strip()
+    # Try parsing common formats
+    for fmt in ('%d %b %Y', '%b %Y %d', '%d %B %Y', '%B %Y %d'):
+        try:
+            return pd.to_datetime(date_str, format=fmt).strftime('%d %b %Y')
+        except ValueError:
+            continue
+    return date_str  # return as-is if no format matched
 
 def rboc_parser(payload):
 
@@ -179,6 +188,7 @@ def rboc_parser(payload):
         merged_rows = merge_continuation_rows(merged_rows)
 
         merged_rows = merged_rows.drop(columns=['page_no'])
+        merged_rows['date'] = merged_rows['date'].apply(standardize_date)
 
 
     else:
