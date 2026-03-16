@@ -99,12 +99,12 @@ def build_single_line_words(page, y_threshold=0.03):
     return single_line_words
 
 
-def add_single_line_words_to_json(input_json):
+def add_single_line_words_to_json(input_json,y_threshold=0.03):
     output = deepcopy(input_json)
 
     pages = output.get("analyzeResult", {}).get("pages", [])
     for page in pages:
-        page["single_line_words"] = build_single_line_words(page)
+        page["single_line_words"] = build_single_line_words(page,y_threshold)
 
     return output
 

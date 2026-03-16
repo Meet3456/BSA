@@ -3,45 +3,6 @@ import sys
 import argparse
 
 
-CONFIG = {   
-    "row_offset": 0.2,
-    "headers": [
-        "Date",
-        "Type",
-        "Description",
-        "in",
-        "out",
-        "Balance"
-    ],
-    "description_column": "Description",
-    "columns": {
-        "Date": [
-            0.5,
-            1.2
-        ],
-        "Type": [
-            0.2,
-            0.1
-        ],
-        "Description": [
-            0.2,
-            2.5
-        ],
-        "in": [
-            5,
-            0.2
-        ],
-        "out": [
-            2.5,
-            0.2
-        ],
-        "Balance": [
-            0.3,
-            0.2
-        ]
-
-    }
-}
 
 
 
@@ -112,15 +73,22 @@ def find_header_positions(lines, header_names):
         return None
 
     # Need at least a majority of headers to consider this a header row
-    if best_count < max(2, len(header_names) - 1):
+    # if best_count < max(2, len(header_names) - 1): # orginal code
+    if best_count < len(header_names):
         return None
 
     # Deduplicate: keep only one entry per header name
     avg_y = sum(g["y_center"] for g in best_group) / len(best_group)
+    # seen = {}   # orginal code
+    # for g in best_group:
+    #     name = g["name"]
+    #     if name not in seen or abs(g["y_center"] - avg_y) < abs(seen[name]["y_center"] - avg_y):
+    #         seen[name] = g
+
     seen = {}
     for g in best_group:
         name = g["name"]
-        if name not in seen or abs(g["y_center"] - avg_y) < abs(seen[name]["y_center"] - avg_y):
+        if name not in seen or g["x_center"] < seen[name]["x_center"]:
             seen[name] = g
 
     return seen
@@ -304,7 +272,8 @@ def extract_by_coordinates(CONFIG,data,table_filter=False):
         for row_elems in rows:
             # Sort elements in the row by snapped y and then x_center to preserve reading order
             # Snapping to 0.05 units helps keep words on the same line together despite minor y jitter
-            row_elems.sort(key=lambda e: (int(e["y"] / 0.05), e["x_center"]))
+            row_elems.sort(key=lambda e: e["x_center"])
+            # row_elems.sort(key=lambda e: (int(e["y"] / 0.05), e["x_center"]))   # orginal code
             row_data = {col: [] for col in header_names}
             description_elems = []
 

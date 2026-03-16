@@ -1302,7 +1302,6 @@ def generalised_postprocess_main(df, bank_name, result=None):
     df, drop_dict = drop_headers_in_rows(df, drop_dict) #drops rows with headers as values, usually at every new page of bank statement
     df = date_handler.date_handler_main(df, result, bank_name) #parses dates of various types with complex logic
     # display(df)
-
     df, drop_dict = remove_extreme_date_values(df, drop_dict) #removes extreme dates, usually ocr misreads
     df, drop_dict = remove_edge_nat_dates(df, drop_dict) #removes NaT dates from start and end of statement
     df, drop_dict = remove_rows_with_all_nans(df, drop_dict) #removes all rows that have NaN or '' values in all columns
@@ -1361,11 +1360,10 @@ def generalised_postprocess_main(df, bank_name, result=None):
 
     if "HSBC UK" in bank_name.strip().upper():
         df = fix_multiline_particulars(df)
-    
-    # display(df)
     df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
-    df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
-    # display(df)
+    if "HSBC UK" not in bank_name.strip().upper():
+        if "Lloyds".lower().strip() not in bank_name.lower().strip():
+            df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
     df, drop_dict = drop_footer_rows_manually(df, drop_dict)
 
     df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols

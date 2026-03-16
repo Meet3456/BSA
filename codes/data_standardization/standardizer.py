@@ -13,7 +13,7 @@ from data_standardization import no_headers
 from data_standardization import generalised_postprocess
 from data_standardization import main_2, test_21
 from bank_parsers import starling, accountscore, lloyds, bank_of_scotland, barclays
-from bank_parsers import royal_bank_of_scotland
+from bank_parsers import royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v2,metro_v2,revolut_v2
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1355,11 +1355,22 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
 
         if bank_name.strip().lower() == "hsbc plc".lower():
             bank_name = "HSBC UK"
-        if "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper() or "HSBC UK" in bank_name.strip().upper() or "Wise".upper() in bank_name.strip().upper():
+        # if 'National Westminster Bank'.upper() in bank_name.strip().upper() or "HSBC UK" in bank_name.strip().upper() or "Wise".upper() in bank_name.strip().upper():
+        if "HSBC UK" in bank_name.strip().upper() or "Wise".upper() in bank_name.strip().upper():
             print('Using find_col_indices_3 for NatWest, HSBC UK, and Wise statements')
             df, raw_df, initial_dropped_df = find_col_indices_3(payload, bank_name)
+        elif "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper():
+            df = natwest_v2.natwest_parser(payload)
         elif "Royal Bank of Scotland".lower().strip() in bank_name.lower().strip():
-            df = royal_bank_of_scotland.rboc_parser(payload)
+            df = royal_bank_of_scotland_v2.rboc_parser(payload)
+        elif "ClearBank".lower().strip() in bank_name.lower().strip():
+            df = tide_v2.tide_parser(payload)
+        elif "Lloyds".lower().strip() in bank_name.lower().strip():
+            df = lloyds_v2.lloyds_parser(payload)
+        elif "Revolut".lower().strip() in bank_name.lower().strip():
+            df = revolut_v2.revolut_parser(payload)
+        elif "Metro".lower().strip() in bank_name.lower().strip():
+            df = metro_v2.metro_parser(payload)
         else:
             ar = payload.get("analyzeResult")
             tables = ar.get("tables")
@@ -1386,9 +1397,6 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
 
     if "Accountscore".lower().strip() in bank_name.lower().strip():
         df = accountscore.postprocess_df(df)
-
-    if "Lloyds".lower().strip() in bank_name.lower().strip():
-        df = lloyds.postprocess_df(df)
 
     if ("Bank of Scotland".lower().strip() in bank_name.lower().strip()) and ("Royal Bank of Scotland".lower().strip() not in bank_name.lower().strip()):
         df = bank_of_scotland.postprocess_df(df)
