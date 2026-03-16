@@ -249,7 +249,8 @@ def remove_balance_rows(df: pd.DataFrame, narrative_col: str = "Narrative") -> p
     balance_keywords = [
         'BALANCE BROUGHT FORWARD',
         'CLOSING BALANCE',
-        'BALANCE CARRIED FORWARD'
+        'BALANCE CARRIED FORWARD',
+        'OPENING BALANCE'
     ]
  
     # Build a boolean mask for rows to REMOVE (case-insensitive match)
