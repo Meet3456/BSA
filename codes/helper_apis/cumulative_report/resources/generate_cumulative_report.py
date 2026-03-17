@@ -49,7 +49,7 @@ LOAN_LIST = [
     "Ultimate Finance", "Uncapped", "Wayflyer", "Wesleyan Bank", "White Oak", "Yes Growth", "YouLend",
     "You Lend", "FinBiz", "NCO Europe", "Growise", "Edinburgh Alternative Finance Limited", "LSPD Capital",
     "You Lend/ Shopify Capital", "The Buy Back Service", "MyCashline", "Momenta Finance", "Merchant Finance London Limited", "Haogen Technologies",
-    "MCL", "NCF Finance", "Morley Capital", "Go Cardless TCLUK", "Just Eat", "YL"
+    "MCL", "NCF Finance", "Morley Capital", "Go Cardless TCLUK", "YL"
 ]
 COLLECTION_LIST = [
     "LCS",
