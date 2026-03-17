@@ -10,6 +10,7 @@ services:
                          - ./run.sh:/scripts/run.sh
                          #- logs/bank_analyzer:/home/logs
                 network_mode: host
+                restart: always
                 logging:
                   driver: "json-file"
                   options:

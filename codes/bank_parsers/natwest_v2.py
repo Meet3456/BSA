@@ -148,7 +148,39 @@ CONFIG_TYPE4 = {
     }
 }
 
-
+CONFIG_TYPE5 = {   
+    "row_offset": 0.2,
+    "headers": [
+        "DATE",
+        "DESCRIPTION",
+        "IN",
+        "OUT",
+        "BALANCE"
+    ],
+    "description_column": "DESCRIPTION",
+    "columns": {
+        "DATE": [
+            0.1,
+            1.5
+        ],
+        "DESCRIPTION": [
+            0.2,
+            2.7
+        ],
+        "IN": [
+            5,
+            1
+        ],
+         "OUT": [
+            2.5,
+            0.5
+        ],
+        "BALANCE": [
+            0.2,
+            0.3
+        ]
+    }
+}
 
 def merge_continuation_rows(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
@@ -442,6 +474,17 @@ def natwest_parser(payload):
         }, inplace=True)
 
         final_merge = fill_missing_balances(final_merge)
+    
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE5,data,table_filter=True)
+    if len(extrated_rows_coordinates):
+        final_merge = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.2,not_merge=False)
+        final_merge.rename(columns={
+        "DATE": "date",
+        "DESCRIPTION": "particulars",
+        "IN": "credit",
+        "OUT": "debit",
+        "BALANCE": "balance"
+        }, inplace=True)
 
     return final_merge
 

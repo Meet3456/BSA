@@ -10,6 +10,7 @@ services:
                          - /home/arya/bsa_uk/codes/helper_apis/automation_api/run.sh:/scripts/run.sh
                          #- logs/bank_analyzer:/home/logs
                 network_mode: host
+                restart: always
                 logging:
                   driver: "json-file"
                   options:
