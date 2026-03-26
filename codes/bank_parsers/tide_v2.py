@@ -45,7 +45,7 @@ def tide_parser(payload):
 
     data = add_single_line_words_to_json(payload,y_threshold=0.05)
     extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
-    merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.22,not_merge=False)
+    merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.21,not_merge=False)
 
     merge_df.rename(columns={
         "Date": "date",

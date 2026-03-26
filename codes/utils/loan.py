@@ -27,6 +27,7 @@ def find_match(particulars, company_list):
     if not particulars:
         return None
     
+    particulars_words_extra_split = re.split(r'[.\s]+', particulars.lower())
     particulars_clean = clean_text(particulars)
     particulars_words = particulars_clean.split()  # Split into individual words
     
@@ -46,7 +47,10 @@ def find_match(particulars, company_list):
             # For multi-word companies, use substring matching as before
             if company_clean in particulars_clean:
                 return company
-    
+
+        if company_clean in particulars_words_extra_split:
+            return company
+
     return None
 
 
