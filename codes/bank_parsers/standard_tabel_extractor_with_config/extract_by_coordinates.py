@@ -147,7 +147,7 @@ def get_table_regions_for_page(analyze_result, page_number):
 
     return regions
 
-def extract_by_coordinates(CONFIG,data,table_filter=False):
+def extract_by_coordinates(CONFIG,data,table_filter=False,header_present=False,y_proximity=0.1):
 
 
     header_names = CONFIG.get("headers", [])
@@ -200,8 +200,13 @@ def extract_by_coordinates(CONFIG,data,table_filter=False):
             last_header_y_max = header_y_max
         else:
             # No headers on this page - use last known boundaries
-            column_boundaries = last_column_boundaries
-            header_y_max = None  # No header to skip on this page
+            if header_present:
+                column_boundaries = None
+
+            else:
+                column_boundaries = last_column_boundaries
+                header_y_max = None 
+                
 
         if column_boundaries is None:
             continue
@@ -261,7 +266,7 @@ def extract_by_coordinates(CONFIG,data,table_filter=False):
             current_row_y = elements[0]["y"]
 
             for elem in elements:
-                if abs(elem["y"] - current_row_y) < 0.1:
+                if abs(elem["y"] - current_row_y) < y_proximity:
                     current_row.append(elem)
                 else:
                     rows.append(current_row)

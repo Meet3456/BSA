@@ -115,7 +115,380 @@ class Parser:
 		return valid_dates
 	
 	@staticmethod
+	def extract_cais_blocks_old(lines):
+		"""
+		Extract ALL account blocks from CAIS document
+		Returns: List of account block dictionaries
+		"""
+		blocks = []
+		
+		print("Starting CAIS block extraction...", flush=True)
+		
+		lines = sorted(
+			lines,
+			key=lambda x: (
+				x.get('page', 0),
+				min(x.get('boundingBox', [0, 0, 0, 0])[1::2]) if x.get('boundingBox') else 0,
+				min(x.get('boundingBox', [0, 0, 0, 0])[0::2]) if x.get('boundingBox') else 0
+			)
+		)
+		
+		company_name_pattern = {'regex': [(r'Company Type', 1)]}
+		all_company_names = get_entities.get_all_entities(
+			lines,
+			anchor_patterns=company_name_pattern,
+			width_factor=5,
+			height_factor=1,
+			iou_threshold=0.1
+		)
+		
+		print(f"Found {len(all_company_names)} potential account blocks", flush=True)
+		
+		valid_blocks = []
+		for idx, (company_name_values, company_name_lines) in enumerate(all_company_names):
+			if len(company_name_lines) == 0:
+				continue
+			
+			anchor_y = min([
+				min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]
+				for line in company_name_lines
+			])
+			anchor_page = company_name_lines[0]['page']
+			
+			has_account_type = any(
+				(
+					line['page'] == anchor_page
+					and anchor_y <= (min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]) < anchor_y + 300
+					and 'account type' in line['content'].lower()
+				)
+				or
+				(
+					line['page'] == anchor_page + 1
+					and (min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]) < 200
+					and 'account type' in line['content'].lower()
+				)
+				for line in lines
+			)
+			
+			if has_account_type:
+				valid_blocks.append((idx, company_name_values, company_name_lines))
+		
+		print(f"Filtered to {len(valid_blocks)} valid CAIS account blocks", flush=True)
+		
+		for block_idx, (original_idx, company_name_values, company_name_lines) in enumerate(valid_blocks):
+			if len(company_name_lines) == 0:
+				continue
+			
+			anchor_y_start = min([
+				min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]
+				for line in company_name_lines
+			])
+			anchor_page = company_name_lines[0]['page']
+			
+			next_anchor_page = None
+			next_anchor_y = None
+			
+			if block_idx < len(valid_blocks) - 1:
+				next_company_lines = valid_blocks[block_idx + 1][2]
+				if len(next_company_lines) > 0:
+					next_anchor_page = next_company_lines[0]['page']
+					next_anchor_y = min([
+						min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]
+						for line in next_company_lines
+					])
+			
+			block_lines = []
+			
+			for line in lines:
+				line_page = line['page']
+				line_y = min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]
+				
+				include_line = False
+				
+				if next_anchor_page is None:
+					if line_page == anchor_page and line_y >= anchor_y_start:
+						include_line = True
+					elif line_page == anchor_page + 1:
+						include_line = True
+				else:
+					if next_anchor_page == anchor_page:
+						if line_page == anchor_page and anchor_y_start <= line_y < next_anchor_y:
+							include_line = True
+					elif next_anchor_page == anchor_page + 1:
+						if line_page == anchor_page and line_y >= anchor_y_start:
+							include_line = True
+						elif line_page == next_anchor_page and line_y < next_anchor_y:
+							include_line = True
+					else:
+						if line_page == anchor_page and line_y >= anchor_y_start:
+							include_line = True
+						elif anchor_page < line_page < next_anchor_page:
+							include_line = True
+						elif line_page == next_anchor_page and line_y < next_anchor_y:
+							include_line = True
+				
+				if include_line:
+					block_lines.append(line)
+			
+			print(f"\n{'='*80}", flush=True)
+			print(f"PROCESSING BLOCK {block_idx + 1}/{len(valid_blocks)}", flush=True)
+			print(f"{'='*80}", flush=True)
+			print(f"Anchor page={anchor_page}, anchor_y={anchor_y_start}", flush=True)
+			print(f"Next anchor page={next_anchor_page}, next_anchor_y={next_anchor_y}", flush=True)
+			print(f"Total lines in block: {len(block_lines)}", flush=True)
+			
+			print(f"\n--- BLOCK CONTENT (first 30 lines) ---", flush=True)
+			for i, line in enumerate(block_lines[:30]):
+				print(f"  Page {line['page']} | Line {i+1}: '{line['content']}'", flush=True)
+			if len(block_lines) > 30:
+				print(f"  ... ({len(block_lines) - 30} more lines)", flush=True)
+			
+			block = {}
+			
+			print(f"\n--- FIELD EXTRACTION ---", flush=True)
+			
+			print(f"\nSearching for 'Company Type'...", flush=True)
+			block['company_type'] = Parser.extract_field_value(block_lines, 'Company Type')
+			print(f"   Result: {block['company_type']}", flush=True)
+			
+			print(f"\nSearching for 'Account Type'...", flush=True)
+			block['account_type'] = Parser.extract_field_value(block_lines, 'Account Type')
+			print(f"   Result: {block['account_type']}", flush=True)
+			
+			print(f"\nSearching for 'Credit Limit'...", flush=True)
+			block['credit_limit'] = Parser.extract_field_value(block_lines, 'Credit Limit')
+			print(f"   Result: {block['credit_limit']}", flush=True)
+			
+			print(f"\nSearching for 'Current Balance'...", flush=True)
+			block['current_balance'] = Parser.extract_field_value(block_lines, 'Current Balance')
+			print(f"   Result: {block['current_balance']}", flush=True)
+			
+			company_type_lower = (block.get('company_type') or '').lower()
+			account_type_lower = (block.get('account_type') or '').lower()
+			
+			if 'bank' in company_type_lower and 'current' in account_type_lower:
+				print(f"\nPOTENTIAL MATCH IN BLOCK {block_idx + 1}!", flush=True)
+				print(f"   Company Type: {block.get('company_type')}", flush=True)
+				print(f"   Account Type: {block.get('account_type')}", flush=True)
+				print(f"   Credit Limit: {block.get('credit_limit')}", flush=True)
+			
+			print(f"\n--- BLOCK {block_idx + 1} SUMMARY ---", flush=True)
+			print(f"Company Type: {block.get('company_type')}", flush=True)
+			print(f"Account Type: {block.get('account_type')}", flush=True)
+			print(f"Credit Limit: {block.get('credit_limit')}", flush=True)
+			
+			blocks.append(block)
+		
+		print(f"\n{'='*80}", flush=True)
+		print(f"Total blocks extracted: {len(blocks)}", flush=True)
+		print(f"{'='*80}\n", flush=True)
+		return blocks
+
+	@staticmethod
 	def extract_cais_blocks(lines):
+		from collections import defaultdict
+
+		blocks = []
+
+		lines = sorted(
+			lines,
+			key=lambda x: (
+				x.get('page', 0),
+				min(x.get('boundingBox', [0, 0, 0, 0])[1::2]) if x.get('boundingBox') else 0,
+				min(x.get('boundingBox', [0, 0, 0, 0])[0::2]) if x.get('boundingBox') else 0
+			)
+		)
+
+		page_map = defaultdict(list)
+		for line in lines:
+			page_map[line['page']].append(line)
+
+		company_name_pattern = {'regex': [(r'Company Type', 1)]}
+		all_company_names = get_entities.get_all_entities(
+			lines,
+			anchor_patterns=company_name_pattern,
+			width_factor=5,
+			height_factor=1,
+			iou_threshold=0.1
+		)
+
+		valid_blocks = []
+		for idx, (company_name_values, company_name_lines) in enumerate(all_company_names):
+			if len(company_name_lines) == 0:
+				continue
+
+			anchor_y = min([
+				min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]
+				for line in company_name_lines
+			])
+			anchor_page = company_name_lines[0]['page']
+
+			has_account_type = False
+
+			for line in page_map.get(anchor_page, []):
+				line_y = min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]
+				if anchor_y <= line_y < anchor_y + 300 and 'account type' in line['content'].lower():
+					has_account_type = True
+					break
+
+			if not has_account_type:
+				for line in page_map.get(anchor_page + 1, []):
+					line_y = min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]
+					if line_y < 200 and 'account type' in line['content'].lower():
+						has_account_type = True
+						break
+
+			if has_account_type:
+				valid_blocks.append((idx, company_name_values, company_name_lines))
+
+		for block_idx, (original_idx, company_name_values, company_name_lines) in enumerate(valid_blocks):
+			if len(company_name_lines) == 0:
+				continue
+
+			anchor_y_start = min([
+				min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]
+				for line in company_name_lines
+			])
+			anchor_page = company_name_lines[0]['page']
+
+			next_anchor_page = None
+			next_anchor_y = None
+
+			if block_idx < len(valid_blocks) - 1:
+				next_company_lines = valid_blocks[block_idx + 1][2]
+				if len(next_company_lines) > 0:
+					next_anchor_page = next_company_lines[0]['page']
+					next_anchor_y = min([
+						min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]
+						for line in next_company_lines
+					])
+
+			block_lines = []
+
+			if next_anchor_page is None:
+				candidate_pages = [anchor_page, anchor_page + 1]
+			else:
+				candidate_pages = list(range(anchor_page, next_anchor_page + 1))
+
+			for page in candidate_pages:
+				for line in page_map.get(page, []):
+					line_y = min(line['boundingBox'][1::2]) if len(line['boundingBox']) >= 8 else line['boundingBox'][1]
+					include_line = False
+
+					if next_anchor_page is None:
+						if page == anchor_page and line_y >= anchor_y_start:
+							include_line = True
+						elif page == anchor_page + 1:
+							include_line = True
+					else:
+						if next_anchor_page == anchor_page:
+							if page == anchor_page and anchor_y_start <= line_y < next_anchor_y:
+								include_line = True
+						elif next_anchor_page == anchor_page + 1:
+							if page == anchor_page and line_y >= anchor_y_start:
+								include_line = True
+							elif page == next_anchor_page and line_y < next_anchor_y:
+								include_line = True
+						else:
+							if page == anchor_page and line_y >= anchor_y_start:
+								include_line = True
+							elif anchor_page < page < next_anchor_page:
+								include_line = True
+							elif page == next_anchor_page and line_y < next_anchor_y:
+								include_line = True
+
+					if include_line:
+						block_lines.append(line)
+
+			if not block_lines:
+				continue
+
+			block = Parser.extract_block_fields_fast(block_lines)
+			blocks.append(block)
+
+		print(f"Total blocks extracted: {len(blocks)}", flush=True)
+		return blocks
+
+
+	@staticmethod
+	def extract_block_fields_fast(block_lines):
+		import re
+
+		block_text = " ".join(
+			str(line.get("content", "")).strip()
+			for line in block_lines
+			if line.get("content")
+		)
+		block_text = re.sub(r'\s+', ' ', block_text).strip()
+
+		def get_value(field_name, stop_words):
+			stop_words_pattern = "|".join(map(re.escape, stop_words))
+
+			pattern_1 = re.compile(
+				rf'{re.escape(field_name)}\s*:?\s*(.+?)(?=\s+(?:{stop_words_pattern})\b|$)',
+				re.IGNORECASE
+			)
+			match = pattern_1.search(block_text)
+			if match:
+				return match.group(1).strip()
+
+			pattern_2 = re.compile(
+				rf'(.+?)\s+{re.escape(field_name)}(?=\s|$)',
+				re.IGNORECASE
+			)
+			matches = pattern_2.findall(block_text)
+			if matches:
+				return matches[-1].strip()
+
+			return None
+
+		company_type = get_value(
+			"Company Type",
+			[
+				"Account Type", "Current Balance", "Account Status", "Total Status",
+				"CAIS File Last Updated", "CAIS File", "Start Date", "Payment Frequency",
+				"Monthly Payment", "Repayment Period", "Credit Limit", "Mortgage New Flags",
+				"Current Status", "Worst Status", "Close Date", "Default Date", "Default Balance"
+			]
+		)
+
+		account_type = get_value(
+			"Account Type",
+			[
+				"Current Balance", "Account Status", "Total Status", "CAIS File Last Updated",
+				"CAIS File", "Start Date", "Payment Frequency", "Monthly Payment",
+				"Repayment Period", "Credit Limit", "Mortgage New Flags", "Current Status",
+				"Worst Status", "Close Date", "Default Date", "Default Balance"
+			]
+		)
+
+		credit_limit = get_value(
+			"Credit Limit",
+			[
+				"Mortgage New Flags", "Current Status", "Worst Status", "Payment Frequency",
+				"Monthly Payment", "Repayment Period", "Flag Setting", "No. of Credit Cards Issued",
+				"BUDGET LOGISTICS LTD", "Close Date", "Default Date", "Default Balance"
+			]
+		)
+
+		current_balance = get_value(
+			"Current Balance",
+			[
+				"Account Status", "Total Status", "CAIS File Last Updated", "CAIS File",
+				"Start Date", "Payment Frequency", "Monthly Payment", "Repayment Period",
+				"Credit Limit", "Mortgage New Flags", "Current Status", "Worst Status",
+				"Close Date", "Default Date", "Default Balance"
+			]
+		)
+
+		return {
+			"company_type": Parser.clean_field_value(company_type, "Company Type") if company_type else None,
+			"account_type": Parser.clean_field_value(account_type, "Account Type") if account_type else None,
+			"credit_limit": Parser.clean_field_value(credit_limit, "Credit Limit") if credit_limit else None,
+			"current_balance": Parser.clean_field_value(current_balance, "Current Balance") if current_balance else None
+		}
+
+	def extract_cais_blocks_old(lines):
 		"""
 		Extract ALL account blocks from CAIS document
 		Returns: List of account block dictionaries
@@ -313,68 +686,59 @@ class Parser:
 
 	@staticmethod
 	def clean_field_value(value, field_name):
-		"""
-		Clean and format the extracted field value.
-		"""
 		import re
-		
-		print(f"   → Raw value: '{value}'", flush=True)
-		
-		# Remove currency symbols
+
+		if value is None:
+			return None
+
+		value = str(value).strip()
+
+		if field_name in ('Credit Limit', 'Current Balance'):
+			value = value.replace('O', '0').replace('o', '0')
+
 		value = re.sub(r'[£$€]', '', value)
-		
-		# Remove commas from numbers
 		value = re.sub(r'(\d),(\d)', r'\1\2', value)
-		
-		# Special handling for specific fields
+		value = re.sub(r'\s+', ' ', value).strip()
+
 		if field_name == 'Credit Limit':
-			# Extract just the number, ignore everything after
 			number_match = re.search(r'(\d+)', value)
-			if number_match:
-				final_value = number_match.group(1)
-				print(f"   → Cleaned value: '{final_value}'", flush=True)
-				return final_value
-		
-		elif field_name == 'Company Type':
-			# Remove common field labels that got captured
-			stop_words = ['Account Type', 'Account Status', 'Current Balance', 'Credit Limit', 'Total Status', 'CAIS File', 'Payment Frequency', 'Start Date']
-			for stop_word in stop_words:
-				if stop_word in value:
-					parts = value.split(stop_word)
-					# If split creates empty first part, take second part
-					if parts[0].strip():
-						value = parts[0].strip()
-					elif len(parts) > 1 and parts[1].strip():
-						value = parts[1].strip()
-					break
-		
-		elif field_name == 'Account Type':
-			# Remove common field labels
-			stop_words = ['Current Balance', 'Account Status', 'Credit Limit', 'Total Status', 'CAIS File', 'Payment Frequency', 'Start Date', 'Monthly Payment']
-			for stop_word in stop_words:
-				if stop_word in value:
-					parts = value.split(stop_word)
-					# If split creates empty first part, take second part
-					if parts[0].strip():
-						value = parts[0].strip()
-					elif len(parts) > 1 and parts[1].strip():
-						value = parts[1].strip()
-					break
-		
-		elif field_name == 'Current Balance':
-			# Extract just the number
+			return number_match.group(1) if number_match else None
+
+		if field_name == 'Current Balance':
 			number_match = re.search(r'(\d+)', value)
-			if number_match:
-				final_value = number_match.group(1)
-				print(f"   → Cleaned value: '{final_value}'", flush=True)
-				return final_value
-		
-		value = value.strip()
-		print(f"   → Cleaned value: '{value}'", flush=True)
+			return number_match.group(1) if number_match else None
+
+		if field_name == 'Company Type':
+			stop_words = [
+				'Account Type', 'Account Status', 'Current Balance', 'Credit Limit',
+				'Total Status', 'CAIS File', 'CAIS File Last Updated', 'Payment Frequency',
+				'Start Date', 'Monthly Payment', 'Repayment Period', 'Mortgage New Flags',
+				'Current Status', 'Worst Status', 'Close Date', 'Default Date', 'Default Balance'
+			]
+			for stop_word in stop_words:
+				if stop_word.lower() in value.lower():
+					idx = value.lower().find(stop_word.lower())
+					value = value[:idx].strip()
+					break
+
+		if field_name == 'Account Type':
+			stop_words = [
+				'Current Balance', 'Account Status', 'Credit Limit', 'Total Status',
+				'CAIS File', 'CAIS File Last Updated', 'Payment Frequency', 'Start Date',
+				'Monthly Payment', 'Repayment Period', 'Mortgage New Flags',
+				'Current Status', 'Worst Status', 'Close Date', 'Default Date', 'Default Balance'
+			]
+			for stop_word in stop_words:
+				if stop_word.lower() in value.lower():
+					idx = value.lower().find(stop_word.lower())
+					value = value[:idx].strip()
+					break
+
+		value = re.sub(r'\s+', ' ', value).strip()
 		return value if value else None
 
 	@staticmethod
-	def filter_bank_current_accounts(blocks):
+	def filter_bank_current_accounts_old(blocks):
 		"""
 		Filter for unique Bank + Current accounts combination
 		Returns: (credit_limit_value, is_unique_flag)
@@ -416,7 +780,32 @@ class Parser:
 			# This shouldn't be reached due to early exit, but keep for safety
 			print(f"✗ Multiple matches found ({len(filtered)}). Returning None.", flush=True)
 			return (None, False)
+	def filter_bank_current_accounts(self, blocks):
+		filtered = []
 
+		for block in blocks:
+			company_type = str(block.get('company_type') or '').lower().strip()
+			account_type = str(block.get('account_type') or '').lower().strip()
+			credit_limit = block.get('credit_limit')
+
+			is_bank = 'bank' in company_type
+			is_current = 'current' in account_type and 'account' in account_type
+
+			if is_bank and is_current:
+				filtered.append(block)
+				if len(filtered) >= 2:
+					return (None, False)
+
+		if len(filtered) == 0:
+			return (None, False)
+
+		if len(filtered) == 1:
+			credit_limit = filtered[0].get('credit_limit')
+			if credit_limit is None or str(credit_limit).strip() == '':
+				return (None, True)
+			return (credit_limit, True)
+
+		return (None, False)
 	# @staticmethod
 	# def extract_information(text):
 	# 	if Parser.regex_with_tolerance_multiple(text, [(r'Electric', 1), (r'ELECTRIC', 1)]):
