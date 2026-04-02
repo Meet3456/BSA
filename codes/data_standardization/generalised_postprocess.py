@@ -1363,7 +1363,9 @@ def generalised_postprocess_main(df, bank_name, result=None):
     df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
     if "HSBC UK" not in bank_name.strip().upper():
         if "Lloyds".lower().strip() not in bank_name.lower().strip():
-            df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
+            if "Accountscore".lower().strip() not in bank_name.lower().strip():
+                if "BARCLAYS".lower().strip() not in bank_name.lower().strip():
+                    df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
     df, drop_dict = drop_footer_rows_manually(df, drop_dict)
 
     df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols

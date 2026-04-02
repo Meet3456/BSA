@@ -13,7 +13,7 @@ from helper_apis.experian_info_extraction.key import openapi_key, openapi_url
 # import config
 
 
-def process_read_layout(image_data, language='en'):
+def process_read_layout_old(image_data, language='en'):
     headers = {'Ocp-Apim-Subscription-Key': config.apim_key, 'Content-Type': 'application/octet-stream'}
     params = {'language': language}
     response = requests.post(config.post_url, headers=headers, params=params, data=image_data)
@@ -47,7 +47,32 @@ def get_layout_general(input_data, language='en'):
 
     return page_texts
 
+def process_read_layout(image_data, language='en'):
+    headers = {'Ocp-Apim-Subscription-Key': config.apim_key, 'Content-Type': 'application/octet-stream'}
+    params = {'language': language}
+    response = requests.post(config.post_url, headers=headers, params=params, data=image_data, timeout=60)
+    response.raise_for_status()
 
+    operation_url = response.headers["Operation-Location"]
+    analysis = {}
+    start_time = time.time()
+    max_wait_seconds = 90
+
+    while True:
+        response_final = requests.get(operation_url, headers=headers, timeout=60)
+        response_final.raise_for_status()
+        analysis = response_final.json()
+
+        if "analyzeResult" in analysis:
+            break
+        if analysis.get("status") == "failed":
+            break
+        if time.time() - start_time > max_wait_seconds:
+            raise TimeoutError("Azure layout analysis timed out")
+
+        time.sleep(0.5)
+
+    return analysis
 def save_first_and_last_pages(source_pdf_bytes, req_id, index):
     if isinstance(source_pdf_bytes, str):  # For running in Jupyter
         with open(source_pdf_bytes, "rb") as file:

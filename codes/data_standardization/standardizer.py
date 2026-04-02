@@ -13,7 +13,8 @@ from data_standardization import no_headers
 from data_standardization import generalised_postprocess
 from data_standardization import main_2, test_21
 from bank_parsers import starling, accountscore, lloyds, bank_of_scotland, barclays
-from bank_parsers import royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v2,metro_v2,revolut_v2
+from bank_parsers import (royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v2,metro_v2,revolut_v2,accountscore_v2,
+                          bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2)
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1313,6 +1314,77 @@ def get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict):
     drop_df = drop_df.append(initial_dropped_df)
     return drop_df
 
+def extract_empty_bank_name(azure_json):
+ 
+    KNOWN_BANKS = [
+        "teya"
+    ]
+ 
+    # Build a lowercase lookup dict  →  canonical name
+    bank_lookup = {b.lower(): b for b in KNOWN_BANKS}
+ 
+    # ------------------------------------------------------------------ #
+    # 2.  Tunable thresholds                                              #
+    # ------------------------------------------------------------------ #
+    MIN_HEIGHT_INCHES = 0.25   # words shorter than this are body text
+    TOP_FRACTION      = 0.15   # only inspect the top 15 % of the page
+    MIN_CONFIDENCE    = 0.80   # ignore low-confidence OCR words
+ 
+    # ------------------------------------------------------------------ #
+    # 3.  Navigate to page 1                                              #
+    # ------------------------------------------------------------------ #
+    pages = azure_json.get("analyzeResult", {}).get("pages", [])
+    if not pages:
+        return None
+ 
+    page1 = pages[0]                        # index 0 = page number 1
+    page_height = page1.get("height", 0)    # in inches (or whatever unit)
+    max_y = page_height * TOP_FRACTION      # absolute y cut-off
+ 
+    # ------------------------------------------------------------------ #
+    # 4.  Iterate words with all filters                                  #
+    # ------------------------------------------------------------------ #
+    for word in page1.get("words", []):
+        content    = word.get("content", "").strip()
+        confidence = word.get("confidence", 0)
+        polygon    = word.get("polygon", [])  # [x0,y0, x1,y1, x2,y2, x3,y3]
+ 
+        # --- Filter A: must be in known-bank list -----------------------
+        if content.lower() not in bank_lookup:
+            continue
+ 
+        # --- Filter B: high OCR confidence ------------------------------
+        if confidence < MIN_CONFIDENCE:
+            continue
+ 
+        if len(polygon) < 8:
+            continue
+ 
+        # Polygon corners (Azure format): top-left, top-right, bottom-right, bottom-left
+        y_coords = [polygon[1], polygon[3], polygon[5], polygon[7]]
+        x_coords = [polygon[0], polygon[2], polygon[4], polygon[6]]
+ 
+        word_top    = min(y_coords)
+        word_bottom = max(y_coords)
+        word_height = word_bottom - word_top
+ 
+        word_left   = min(x_coords)
+        word_right  = max(x_coords)
+        word_width  = word_right - word_left
+ 
+        # --- Filter C: large font (logo-sized) -------------------------
+        if word_height < MIN_HEIGHT_INCHES:
+            continue
+ 
+        # --- Filter D: near top of page (header zone) ------------------
+        if word_top > max_y:
+            continue
+ 
+        # All filters passed → return canonical bank name
+        return bank_lookup[content.lower()]
+ 
+    return ""  # no bank name found
+
 
 def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_df=False):
 
@@ -1371,6 +1443,20 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             df = revolut_v2.revolut_parser(payload)
         elif "Metro".lower().strip() in bank_name.lower().strip():
             df = metro_v2.metro_parser(payload)
+        elif "Accountscore".lower().strip() in bank_name.lower().strip():
+            df = accountscore_v2.accountscore_parser(payload)
+        elif "Payrnet".lower().strip() in bank_name.lower().strip():
+            df = anna_v2.anna_parser(payload)
+        elif "BARCLAYS".lower().strip() in bank_name.lower().strip():
+            df = barclays_v2.barclays_parser(payload)
+        elif ("Bank of Scotland".lower().strip() in bank_name.lower().strip()) and ("Royal Bank of Scotland".lower().strip() not in bank_name.lower().strip()):
+            df = bank_of_scotland_v2.bank_of_scotland_parser(payload)
+        elif "".lower().strip() in bank_name.lower().strip():
+            new_bank_name=extract_empty_bank_name(payload)
+            if "teya".lower().strip() in new_bank_name.lower().strip():
+                df=teya_v2.teya_parser(payload) 
+
+
         else:
             ar = payload.get("analyzeResult")
             tables = ar.get("tables")
@@ -1390,16 +1476,16 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
     if "Starling Bank".lower().strip() in bank_name.lower().strip():
         df = starling.postprocess_df(df)
         log.success('Starling parser executed successfully')
-    elif "BARCLAYS".lower().strip() in bank_name.lower().strip():
-        df = barclays.postprocess_df(df)
-        log.success('Barclays parser executed successfully')
+    # elif "BARCLAYS".lower().strip() in bank_name.lower().strip():
+    #     df = barclays.postprocess_df(df)
+    #     log.success('Barclays parser executed successfully')
     
 
-    if "Accountscore".lower().strip() in bank_name.lower().strip():
-        df = accountscore.postprocess_df(df)
+    # if "Accountscore".lower().strip() in bank_name.lower().strip():
+    #     df = accountscore.postprocess_df(df)
 
-    if ("Bank of Scotland".lower().strip() in bank_name.lower().strip()) and ("Royal Bank of Scotland".lower().strip() not in bank_name.lower().strip()):
-        df = bank_of_scotland.postprocess_df(df)
+    # if ("Bank of Scotland".lower().strip() in bank_name.lower().strip()) and ("Royal Bank of Scotland".lower().strip() not in bank_name.lower().strip()):
+    #     df = bank_of_scotland.postprocess_df(df)
 
     df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, bank_name, payload)
     log.success('Generalised postprocess complete, standardized df obtained')
