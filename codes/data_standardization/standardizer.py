@@ -14,7 +14,7 @@ from data_standardization import generalised_postprocess
 from data_standardization import main_2, test_21
 from bank_parsers import starling, accountscore, lloyds, bank_of_scotland, barclays
 from bank_parsers import (royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v2,metro_v2,revolut_v2,accountscore_v2,
-                          bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2)
+                          bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2,monzo_v2,money_v2)
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1421,7 +1421,10 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         op_url = test_21._post_analyze(s, post_url, apim_key, source, content_type)
         payload = test_21._poll(s, op_url, apim_key, 1.2, 240)
 
-        bank_name = bse_openai.extract_bank_name(payload)["bank_name"]
+        if "at Virgin Money".lower() in payload['analyzeResult']['content'].lower():
+            bank_name = "Money"
+        else:
+            bank_name = bse_openai.extract_bank_name(payload)["bank_name"]
         print('Extracted bank name:', bank_name)
         log.success('Bank name extracted successfully')
 
@@ -1449,6 +1452,10 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             df = anna_v2.anna_parser(payload)
         elif "BARCLAYS".lower().strip() in bank_name.lower().strip():
             df = barclays_v2.barclays_parser(payload)
+        elif "monzo".lower().strip() in bank_name.lower().strip():
+            df = monzo_v2.monzo_parser(payload)
+        elif "Money".lower().strip() in bank_name.lower().strip():
+            df = money_v2.money_parser(payload)
         elif ("Bank of Scotland".lower().strip() in bank_name.lower().strip()) and ("Royal Bank of Scotland".lower().strip() not in bank_name.lower().strip()):
             df = bank_of_scotland_v2.bank_of_scotland_parser(payload)
         elif "".lower().strip() in bank_name.lower().strip():

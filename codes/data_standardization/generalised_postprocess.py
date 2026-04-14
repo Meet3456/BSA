@@ -1202,7 +1202,7 @@ def fix_multiline_particulars(df):
 
         # Iterate through all the index(rows) of df:
         for idx in df.index:
-            print(f"Processing index: {idx}")
+            # print(f"Processing index: {idx}")
 
             # Check if the current row is a transaction (any of the one debit or credit is not NaN)
             # debit - true , credit - False = and =  False -> not(False) = True so we enter the if condition  , similarly vice versa
@@ -1211,7 +1211,7 @@ def fix_multiline_particulars(df):
 
                 # previous index:
                 prev = idx - 1
-                print(f"Checking previous rows starting from index: {prev}")
+                # print(f"Checking previous rows starting from index: {prev}")
 
                 # walk bakcwards(upward in df) and if for the given backward row if debit and credit both are Nan , then combine the particular in the current row
                 while prev in df.index:
@@ -1361,11 +1361,18 @@ def generalised_postprocess_main(df, bank_name, result=None):
     if "HSBC UK" in bank_name.strip().upper():
         df = fix_multiline_particulars(df)
     df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
-    if "HSBC UK" not in bank_name.strip().upper():
-        if "Lloyds".lower().strip() not in bank_name.lower().strip():
-            if "Accountscore".lower().strip() not in bank_name.lower().strip():
-                if "BARCLAYS".lower().strip() not in bank_name.lower().strip():
-                    df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
+    # if "HSBC UK" not in bank_name.strip().upper():
+    #     if "Lloyds".lower().strip() not in bank_name.lower().strip():
+    #         if "Accountscore".lower().strip() not in bank_name.lower().strip():
+    #             if "BARCLAYS".lower().strip() not in bank_name.lower().strip():
+    #                 if "Money".lower().strip() not in bank_name.lower().strip():
+    
+    excluded_banks = ["HSBC UK", "Lloyds", "Accountscore", "BARCLAYS", "Money"]
+    
+    if not any(bank in bank_name.strip().lower() for bank in excluded_banks):
+        df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
+    
+    
     df, drop_dict = drop_footer_rows_manually(df, drop_dict)
 
     df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols
