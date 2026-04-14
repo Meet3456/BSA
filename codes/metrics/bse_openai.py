@@ -546,7 +546,7 @@ def parse_and_validate(content: str):
 
 def extract_bank_name(result):
     text = get_personal_details_from_openai(result)
-    print("text for bank name extraction:", text)
+    # print("text for bank name extraction:", text)
 
     if "AccountScore" in text or "Account Score" in text:
         return {"bank_name": "AccountScore"}
