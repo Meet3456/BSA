@@ -154,8 +154,8 @@ def get_date_ranges(result):
         # print(text)
         extracted_period = extract_statement_period(text)
         overdraft_limit = extract_overdraft_limit(text)
-        print("Extracted Period:", extracted_period)
-        print("Overdraft Limit:", overdraft_limit)
+        # print("Extracted Period:", extracted_period)
+        # print("Overdraft Limit:", overdraft_limit)
 
         if extracted_period:
             if extracted_period not in date_ranges or overdraft_limit != 0.0:

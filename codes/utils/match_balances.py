@@ -158,9 +158,9 @@ def extract_balances(result_ocr):
 
             # 2. Strategy A: Explicit Keywords
             p_open = search_keyword_balance(opening_keywords, text)
-            print(f"opening match : {p_open}")
+            # print(f"opening match : {p_open}")
             p_close = search_keyword_balance(closing_keywords, text)
-            print(f"closing match : {p_open}")
+            # print(f"closing match : {p_open}")
 
             # 3. Strategy B: Date-Based (Fallback)
             # Matches "Balance" ... "on/at" ... [Date] ... [Amount]
