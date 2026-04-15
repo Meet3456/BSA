@@ -8,7 +8,7 @@ import os
 url = "http://127.0.0.1:9033/api/v1/experian_info_extraction"
 
 # Folder containing PDFs
-PDF_FOLDER = "/home/savio/savio/bsa_uk_imp_files/experian_with_json_april_10/"
+PDF_FOLDER = "/home/savio/savio/bsa_uk_imp_files/test_samples_experian/"
 
 # Convert file to base64
 def file_to_base64(file_path):
@@ -47,7 +47,7 @@ for pdf in pdf_files[:76]:
         print("Status Code:", response.status_code)
 
         # Prepare output file path (same name, .json extension)
-        output_file = os.path.join(PDF_FOLDER, pdf.replace(".pdf", "new.json"))
+        output_file = os.path.join(PDF_FOLDER, pdf.replace(".pdf", "org.json"))
 
         try:
             response_data = response.json()

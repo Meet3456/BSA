@@ -16,8 +16,9 @@ class Analyzer:
      
     @staticmethod
 
-    async def run(request):
 
+    async def run(request):
+        # print("Analyzer.run() called with request:", request)
         try:
 
             import asyncio
@@ -124,6 +125,7 @@ class Analyzer:
 
                         non_true_keywords = []
 
+
             if isinstance(overdraft_data, Exception):
 
                 traceback.print_exception(
@@ -137,6 +139,7 @@ class Analyzer:
                 )
 
                 overdraft_data = {"error": str(overdraft_data)}
+               
 
             result['ref_id'] = ref_id
 
@@ -147,6 +150,7 @@ class Analyzer:
             result['error_message'] = error_message
 
             result['success'] = FLAG
+            # print(f"[DEBUG] success={result['success']}, all_lines count={len(all_lines)}, blocks count={len(blocks)}", flush=True)
 
             return result
 
