@@ -226,7 +226,11 @@ def date_handler_main(df, result, bank_name):
     #Calling parse_dates() to convert dates to standard format (YYYY-MM-DD) and then converting them to type datetime in pandas
     try:
         text = extract_text_from_first_page(result)
-        start_date = bse_openai.extract_statement_period_from_first_page(text)[0] - relativedelta(days=1) #necessary for statements without year in date
+        if "Santander".lower() in bank_name.strip().lower():
+            start_date = bse_openai.extract_statement_period_from_first_page(text)[0] - relativedelta(days=2) #necessary for statements without year in date
+        else:
+            start_date = bse_openai.extract_statement_period_from_first_page(text)[0] - relativedelta(days=1)
+            
         print("Start date extracted from first page", start_date)
     except:
         print("Could not extract start date from first page")
