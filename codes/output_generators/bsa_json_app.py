@@ -748,6 +748,9 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
         # bsa_json["Basic Information"] = basic_info
     log.success('Basic Information extraction using openai complete')
 
+    match = re.match(r'^xxxx xxxx xxxx (\d+)$', basic_info['Account Number'])
+    if match :
+        basic_info['Account Number'] = match.group(1)
     # overdraft_limit = {}
     # try:
     #     overdraft_limit["Statement Start"] = bsa_json["Basic Information"]['Statement Start']
