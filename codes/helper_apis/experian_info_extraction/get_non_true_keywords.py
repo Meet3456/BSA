@@ -202,12 +202,13 @@ def get_keywords_from_openai(text: str):
         traceback.print_exc()
         return {"error": GENERIC_ERROR_MSG}
 
-def extract_keywords(pdf_bytes_list, req_id):
+def extract_keywords(pdf_bytes_list, req_id=None):
     final_directors = set()
     final_companies = set()
 
     for index, source in enumerate(pdf_bytes_list):
         first_page_bytes = save_first_and_last_pages(source, req_id, index)
+
         text_list = get_text_from_azure(first_page_bytes)
         for text in text_list:
             extracted = get_keywords_from_openai(text)
@@ -216,6 +217,7 @@ def extract_keywords(pdf_bytes_list, req_id):
                 final_companies.update(extracted["company_name"])
 
     keywords_lst = list(final_directors) + list(final_companies)
+    print(f"Extracted keywords: {keywords_lst}")
 
     # return {
     #     "director_name": sorted(final_directors),

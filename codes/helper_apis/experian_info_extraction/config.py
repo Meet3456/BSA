@@ -5,8 +5,6 @@ apim_key = "6dyEmHWhqL9mkK3tpvWVkl9egj30xVeutGADzMIV9pPGRvxx3nPWJQQJ99BFACmepeSX
 #Arguments for OpenAI API
 openapi_key = "b8a35357dd9548f1b189810f4048dd1e"
 
-
-
 SYSTEM_PROMPT = """
 
 You are an Information Extraction Assistant.

@@ -2,6 +2,7 @@ import helper_apis.experian_info_extraction.get_entities as get_entities
 import re
 import math
 import json
+from pathlib import Path
 # from resources.key import openapi_key
 # from openai import AzureOpenAI
 
@@ -294,7 +295,7 @@ class Parser:
 			lines,
 			key=lambda x: (
 				x.get('page', 0),
-				min(x.get('boundingBox', [0, 0, 0, 0])[1::2]) if x.get('boundingBox') else 0,
+				math.ceil(min(x.get('boundingBox', [0, 0, 0, 0])[1::2]) * 100) / 100 if x.get('boundingBox') else 0,
 				min(x.get('boundingBox', [0, 0, 0, 0])[0::2]) if x.get('boundingBox') else 0
 			)
 		)
@@ -420,7 +421,7 @@ class Parser:
 			if line.get("content")
 		)
 		block_text = re.sub(r'\s+', ' ', block_text).strip()
-
+		
 		def get_value(field_name, stop_words):
 			stop_words_pattern = "|".join(map(re.escape, stop_words))
 
