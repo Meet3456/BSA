@@ -14,7 +14,8 @@ from data_standardization import generalised_postprocess
 from data_standardization import main_2, test_21
 from bank_parsers import starling, accountscore, lloyds, bank_of_scotland, barclays
 from bank_parsers import (royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v2,metro_v2,revolut_v2,accountscore_v2,
-                          bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2,monzo_v2,money_v2,santander_v2)
+                          bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2,monzo_v2,money_v2,santander_v2,starling_v2,
+                          countingup_v2,TSB_v2,allica_v2,plaid_v2)
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1423,6 +1424,10 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
 
         if "at Virgin Money".lower() in payload['analyzeResult']['content'].lower():
             bank_name = "Money"
+        elif "Counting up".lower() in payload['analyzeResult']['content'][:40].lower(): 
+            bank_name = "Counting up"
+        elif "plaid".lower() in payload['analyzeResult']['content'][:40].lower(): 
+            bank_name = "plaid"    
         else:
             bank_name = bse_openai.extract_bank_name(payload)["bank_name"]
         print('Extracted bank name:', bank_name)
@@ -1458,6 +1463,16 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             df = money_v2.money_parser(payload)
         elif "Santander".lower().strip() in bank_name.lower().strip():
             df = santander_v2.santander_parser(payload)
+        elif "Counting up".lower().strip() in bank_name.lower().strip():
+            df = countingup_v2.countingup_parser(payload)
+        elif "Starling".lower().strip() in bank_name.lower().strip():
+            df = starling_v2.starling_parser(payload)   
+        elif "TSB".lower().strip() in bank_name.lower().strip():
+            df = TSB_v2.TSB_parser(payload)  
+        elif "Allica".lower().strip() in bank_name.lower().strip():
+            df = allica_v2.allica_parser(payload) 
+        elif "plaid".lower().strip() in bank_name.lower().strip():
+            df = plaid_v2.plaid_parser(payload) 
         elif ("Bank of Scotland".lower().strip() in bank_name.lower().strip()) and ("Royal Bank of Scotland".lower().strip() not in bank_name.lower().strip()):
             df = bank_of_scotland_v2.bank_of_scotland_parser(payload)
         elif "".lower().strip() in bank_name.lower().strip():
@@ -1482,9 +1497,10 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         # log.success('Dataframe created with the required cols')
 
     # calling parsers for each bank
-    if "Starling Bank".lower().strip() in bank_name.lower().strip():
-        df = starling.postprocess_df(df)
-        log.success('Starling parser executed successfully')
+    # if "Starling Bank".lower().strip() in bank_name.lower().strip():
+    #     df = starling.postprocess_df(df)
+    #     log.success('Starling parser executed successfully')
+    
     # elif "BARCLAYS".lower().strip() in bank_name.lower().strip():
     #     df = barclays.postprocess_df(df)
     #     log.success('Barclays parser executed successfully')
