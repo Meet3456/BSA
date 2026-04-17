@@ -5,7 +5,8 @@ import glob, os
 print("in")
 url = "http://0.0.0.0:9030/api/v1/bank_analyzer"
 
-for pdf_path in glob.glob("/home/savio/savio/bsa_uk_imp_files/RE_bank_wise_classification/SANTANDER/account_issue/*.pdf"):
+for pdf_path in glob.glob("/home/savio/savio/bsa_uk_imp_files/RE_bank_wise_classification/alica/*.pdf"):
+  time.sleep(5)
   # pdf_path = "/home/savio/savio/bsa_uk_imp_files/RE_bank_wise_classification/SANTANDER/account_issue/069R500000WJfjQIAT_0.pdf"
   with open(pdf_path, "rb") as pdf_file:
       pdf_bytes = pdf_file.read()
