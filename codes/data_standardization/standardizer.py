@@ -1424,7 +1424,7 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
 
         if "at Virgin Money".lower() in payload['analyzeResult']['content'].lower():
             bank_name = "Money"
-        elif "Counting up".lower() in payload['analyzeResult']['content'][:40].lower(): 
+        elif "Counting up".lower() in payload['analyzeResult']['content'][:40].lower().replace("\n", " "):
             bank_name = "Counting up"
         elif "plaid".lower() in payload['analyzeResult']['content'][:40].lower(): 
             bank_name = "plaid"    
