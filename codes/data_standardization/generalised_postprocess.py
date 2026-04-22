@@ -1369,7 +1369,7 @@ def generalised_postprocess_main(df, bank_name, result=None):
     
     excluded_banks = ["HSBC UK", "Lloyds", "Accountscore", "BARCLAYS", "Money"]
     
-    if not any(bank in bank_name.strip().lower() for bank in excluded_banks):
+    if not any(bank.strip().lower() in bank_name.strip().lower() for bank in excluded_banks):
         df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
     
     

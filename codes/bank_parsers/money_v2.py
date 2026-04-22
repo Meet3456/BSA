@@ -54,7 +54,7 @@ CONFIG_TYPE2={
     "columns": {
         "Date": [
             1,
-            1
+            1.5
         ],
         "Description": [
             0,
@@ -209,26 +209,42 @@ def merge_transactions(df, desc_col="Description", debit_col="Debits", credit_co
     return pd.DataFrame(merged_rows).reset_index(drop=True)
 
 # classification
-import json
 
 def get_statement_type(json_data: dict) -> str:
     """
-    Returns 'DIGITAL' or 'STANDARD' based on whether the word 'DIGITAL'
-    appears in the top 30% of the first page of the bank statement.
+    Returns 'DIGITAL' if the phrase 'The team at Virgin Money'
+    appears within the top 40% of the first page.
+    Otherwise returns 'STANDARD'.
     """
     try:
         pages = json_data["analyzeResult"]["pages"]
         first_page = pages[0]
+
         page_height = first_page.get("height", 0)
-        top_30_threshold = page_height * 0.30
+        top_40_threshold = page_height * 0.40
+
+        filtered_words = []
 
         for word in first_page.get("words", []):
-            if word.get("content", "").strip().upper() == "DIGITAL":
-                polygon = word.get("polygon", [])
-                if len(polygon) >= 8:
-                    word_top_y = min(polygon[i] for i in range(1, 8, 2))
-                    if word_top_y <= top_30_threshold:
-                        return "DIGITAL"
+            polygon = word.get("polygon", [])
+
+            # Ensure polygon has valid coordinates
+            if len(polygon) >= 8:
+                # Extract all Y coordinates (odd indices)
+                y_coords = [polygon[i] for i in range(1, len(polygon), 2)]
+                word_top_y = min(y_coords)
+
+                # Keep only words in top 40%
+                if word_top_y <= top_40_threshold:
+                    filtered_words.append(word.get("content", "").strip())
+
+        # Join filtered words
+        text_block = " ".join(filtered_words).lower()
+
+        target_phrase = "the team at virgin money"
+
+        if target_phrase in text_block:
+            return "DIGITAL"
 
     except (KeyError, IndexError):
         pass
@@ -246,7 +262,7 @@ def money_parser(payload):
 
         data = add_single_line_words_to_json(payload)
 
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False,y_proximity=0.12)
         
         df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.18,not_merge=True)
         
