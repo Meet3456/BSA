@@ -15,12 +15,12 @@ from data_standardization import main_2, test_21
 from bank_parsers import starling, accountscore, lloyds, bank_of_scotland, barclays
 from bank_parsers import (royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v2,metro_v2,revolut_v2,accountscore_v2,
                           bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2,monzo_v2,money_v2,santander_v2,starling_v2,
-                          countingup_v2,TSB_v2,allica_v2,plaid_v2)
+                          countingup_v2,TSB_v2,allica_v2,plaid_v2,handelsbanken_v2)
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
 import metrics.bse_openai as bse_openai
-import re
+import re, os
 
 
 import warnings
@@ -1386,6 +1386,12 @@ def extract_empty_bank_name(azure_json):
  
     return ""  # no bank name found
 
+def identify_file_type(file_path: str) -> str:
+    ext = os.path.splitext(file_path)[1].lower()
+    if ext == ".json":
+        return "JSON"
+    else:
+        return "PDF"
 
 def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_df=False):
 
@@ -1393,7 +1399,10 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
     log = logger.bind(req_id=req_id)
 
     #Trimming PDF to required pages
-    source = pdf_trimmer.trim_pdf_bytes(source, start_page, end_page)
+    pdf_flag_check = False
+    if identify_file_type(source) == "PDF":
+        pdf_flag_check = True
+        source = pdf_trimmer.trim_pdf_bytes(source, start_page, end_page)
     # with open(f'output_{req_id}.pdf', 'wb') as f:
     #     f.write(source)
     # log.success('PDF trimmed to required pages')
@@ -1413,14 +1422,18 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
 
     if is_headers:
         log.info('Headers detected in statement')
-        post_url = config.post_url
-        apim_key = config.apim_key
+        if pdf_flag_check:
+            post_url = config.post_url
+            apim_key = config.apim_key
+            content_type = 'application/pdf'
+            s = test_21._session(60)
+            op_url = test_21._post_analyze(s, post_url, apim_key, source, content_type)
+            payload = test_21._poll(s, op_url, apim_key, 1.2, 240)
 
-        content_type = 'application/pdf'
-        s = test_21._session(60)
-
-        op_url = test_21._post_analyze(s, post_url, apim_key, source, content_type)
-        payload = test_21._poll(s, op_url, apim_key, 1.2, 240)
+        else:
+            print("read json")
+            with open(source, "r") as f:
+                payload = json.load(f)
 
         if "at Virgin Money".lower() in payload['analyzeResult']['content'].lower():
             bank_name = "Money"
@@ -1442,6 +1455,8 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         elif "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper():
             df = natwest_v2.natwest_parser(payload)
         elif "Royal Bank of Scotland".lower().strip() in bank_name.lower().strip():
+            df = royal_bank_of_scotland_v2.rboc_parser(payload)
+        elif "Ulster".lower().strip() in bank_name.lower().strip():
             df = royal_bank_of_scotland_v2.rboc_parser(payload)
         elif "ClearBank".lower().strip() in bank_name.lower().strip():
             df = tide_v2.tide_parser(payload)
@@ -1471,6 +1486,8 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             df = TSB_v2.TSB_parser(payload)  
         elif "Allica".lower().strip() in bank_name.lower().strip():
             df = allica_v2.allica_parser(payload) 
+        elif "Handelsbanken".lower().strip() in bank_name.lower().strip():
+            df = handelsbanken_v2.handelsbanken_parser(payload) 
         elif "plaid".lower().strip() in bank_name.lower().strip():
             df = plaid_v2.plaid_parser(payload) 
         elif ("Bank of Scotland".lower().strip() in bank_name.lower().strip()) and ("Royal Bank of Scotland".lower().strip() not in bank_name.lower().strip()):

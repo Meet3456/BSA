@@ -8,7 +8,7 @@ import os
 url = "http://127.0.0.1:9033/api/v1/experian_info_extraction"
 
 # Folder containing PDFs
-PDF_FOLDER = "/home/savio/savio/bsa_uk_imp_files/exp/"
+PDF_FOLDER = "/home/savio/savio/bsa_uk_imp_files/experian_all_formats"
 
 # Convert file to base64
 def file_to_base64(file_path):
@@ -23,7 +23,7 @@ headers = {
 # Get all PDF files
 pdf_files = [f for f in os.listdir(PDF_FOLDER) if f.endswith(".pdf")]
 
-for pdf in pdf_files[:76]:
+for pdf in pdf_files:
     file_path = os.path.join(PDF_FOLDER, pdf)
 
     try:
