@@ -77,6 +77,15 @@ def row_has_label(rows, idx, label, min_x, max_x):
     if label_normalized in current_text:
         return True
 
+    # Suggested fallback for labels like "Company Type" that may be merged in reversed
+    # order within the same OCR row, e.g. "Type Company".
+    #
+    label_parts = label_normalized.split()
+    if len(label_parts) == 2:
+        if all(part in current_text for part in label_parts):
+            return True
+    ########################
+
     label_parts = label_normalized.split()
     if len(label_parts) < 2 or label_parts[0] not in current_text or idx + 1 >= len(rows):
         return False
@@ -138,6 +147,26 @@ def find_company_type_anchors(rows):
     anchors = []
     for idx, row in enumerate(rows):
         if not row_has_label(rows, idx, "Company Type", 0, LEFT_LABEL_MAX_X):
+            # Suggested narrow fallback anchor rule:
+            # if the explicit "Company Type" label is missed, allow a block start when
+            # a nearby row contains "Account Type", another nearby row contains
+            # "Credit Limit", and the left value column contains something like "Bank".
+            #
+            if row_has_label(rows, idx, "Account Type", 0, LEFT_LABEL_MAX_X):
+                lookahead_rows = rows[idx:idx + 6]
+                has_credit_limit = any(
+                    row_has_label(lookahead_rows, rel_idx, "Credit Limit", 0, LEFT_LABEL_MAX_X)
+                    for rel_idx in range(len(lookahead_rows))
+                )
+                has_bank_value = any(
+                    "bank" in get_row_text(candidate_row, LEFT_VALUE_MIN_X, LEFT_VALUE_MAX_X).lower()
+                    for candidate_row in lookahead_rows
+                )
+                if has_credit_limit and has_bank_value:
+                    anchors.append(idx)
+                    continue
+
+            ######################
             continue
 
         has_value_nearby = False
@@ -171,7 +200,20 @@ def extract_cais_blocks_structured(lines, clean_field_value):
     anchor_indices = find_company_type_anchors(rows)
     valid_blocks = []
 
-    print(f"[Structured CAIS] Company Type anchors found: {len(anchor_indices)}", flush=True)
+    # Suggested debug aid for missed-anchor cases:
+    if not anchor_indices:
+        # print("[Structured CAIS][debug] No company type anchors found", flush=True)
+        for idx, row in enumerate(rows):
+            if row_has_label(rows, idx, "Account Type", 0, LEFT_LABEL_MAX_X):
+                print(
+                    # f"[Structured CAIS][debug] Account Type row page={row['page']} y={row['y']:.4f} "
+                    f"left={get_row_text(row, 0, LEFT_LABEL_MAX_X)!r} "
+                    f"value={get_row_text(row, LEFT_VALUE_MIN_X, LEFT_VALUE_MAX_X)!r}",
+                    flush=True
+                )
+    ###################
+
+    # print(f"[Structured CAIS] Company Type anchors found: {len(anchor_indices)}", flush=True)
 
     for idx, anchor_idx in enumerate(anchor_indices):
         next_anchor_idx = anchor_indices[idx + 1] if idx + 1 < len(anchor_indices) else len(rows)
@@ -180,7 +222,7 @@ def extract_cais_blocks_structured(lines, clean_field_value):
             continue
         valid_blocks.append((anchor_idx, next_anchor_idx))
 
-    print(f"[Structured CAIS] Valid blocks found: {len(valid_blocks)}", flush=True)
+    # print(f"[Structured CAIS] Valid blocks found: {len(valid_blocks)}", flush=True)
 
     for block_idx, (anchor_idx, next_anchor_idx) in enumerate(valid_blocks):
         block_rows = rows[anchor_idx:next_anchor_idx]
@@ -189,7 +231,7 @@ def extract_cais_blocks_structured(lines, clean_field_value):
             continue
 
         candidate_pages = sorted({row["page"] for row in block_rows})
-        print(f"[Structured CAIS] Candidate pages for block {block_idx}: {candidate_pages}", flush=True)
+        # print(f"[Structured CAIS] Candidate pages for block {block_idx}: {candidate_pages}", flush=True)
 
         company_type = extract_column_value(
             block_rows,
@@ -239,6 +281,6 @@ def extract_cais_blocks_structured(lines, clean_field_value):
                 "current_balance": clean_field_value(current_balance, "Current Balance") if current_balance else None,
             }
         )
-
-    print(f"[Structured CAIS] Total blocks extracted: {len(blocks)}", flush=True)
+    # print(f"Valid blocks: {blocks}", flush=True)
+    # print(f"[Structured CAIS] Total blocks extracted: {len(blocks)}", flush=True)
     return blocks
