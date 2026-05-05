@@ -1464,7 +1464,7 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             df = lloyds_v2.lloyds_parser(payload)
         elif "Revolut".lower().strip() in bank_name.lower().strip():
             df = revolut_v2.revolut_parser(payload)
-        elif "Metro".lower().strip() in bank_name.lower().strip():
+        elif "Metro".lower().strip() in bank_name.lower().strip() or "ETRO BANK".lower().strip() in bank_name.lower().strip():
             df = metro_v2.metro_parser(payload)
         elif "Accountscore".lower().strip() in bank_name.lower().strip():
             df = accountscore_v2.accountscore_parser(payload)
