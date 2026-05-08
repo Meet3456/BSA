@@ -15,7 +15,7 @@ from data_standardization import main_2, test_21
 from bank_parsers import starling, accountscore, lloyds, bank_of_scotland, barclays
 from bank_parsers import (royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v2,metro_v2,revolut_v2,accountscore_v2,
                           bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2,monzo_v2,money_v2,santander_v2,starling_v2,
-                          countingup_v2,TSB_v2,allica_v2,plaid_v2,handelsbanken_v2)
+                          countingup_v2,TSB_v2,allica_v2,plaid_v2,handelsbanken_v2, hsbcuk_v2)
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1440,7 +1440,9 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         elif "Counting up".lower() in payload['analyzeResult']['content'][:40].lower().replace("\n", " "):
             bank_name = "Counting up"
         elif "plaid".lower() in payload['analyzeResult']['content'][:40].lower(): 
-            bank_name = "plaid"    
+            bank_name = "plaid" 
+        elif "hsbc".lower() in payload['analyzeResult']['content'][:40].lower(): 
+            bank_name = "HSBC UK"   
         else:
             bank_name = bse_openai.extract_bank_name(payload)["bank_name"]
         print('Extracted bank name:', bank_name)
@@ -1449,9 +1451,8 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         if bank_name.strip().lower() == "hsbc plc".lower():
             bank_name = "HSBC UK"
         # if 'National Westminster Bank'.upper() in bank_name.strip().upper() or "HSBC UK" in bank_name.strip().upper() or "Wise".upper() in bank_name.strip().upper():
-        if "HSBC UK" in bank_name.strip().upper() or "Wise".upper() in bank_name.strip().upper():
-            print('Using find_col_indices_3 for NatWest, HSBC UK, and Wise statements')
-            df, raw_df, initial_dropped_df = find_col_indices_3(payload, bank_name)
+        if "HSBC UK" in bank_name.strip().upper():
+            df=hsbcuk_v2.HSBC_UK_parser(payload)
         elif "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper():
             df = natwest_v2.natwest_parser(payload)
         elif "Royal Bank of Scotland".lower().strip() in bank_name.lower().strip():
