@@ -1,7 +1,7 @@
 import pandas as pd
 import re
 from bank_parsers.standard_tabel_extractor_with_config.line_add_azure import add_single_line_words_to_json
-from bank_parsers.standard_tabel_extractor_with_config.row_splitter import process_and_merge
+from bank_parsers.standard_tabel_extractor_with_config.row_splitter_v1 import process_and_merge
 from bank_parsers.standard_tabel_extractor_with_config.extract_by_coordinates import extract_by_coordinates
 
 
