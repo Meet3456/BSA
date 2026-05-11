@@ -27,7 +27,7 @@ def find_match(particulars, company_list):
     if not particulars:
         return None
     
-    particulars_words_extra_split = re.split(r'[.\s]+', particulars.lower())
+    particulars_words_extra_split = re.split(r'[.\s-]+', particulars.lower())
     particulars_clean = clean_text(particulars)
     particulars_words = particulars_clean.split()  # Split into individual words
     
