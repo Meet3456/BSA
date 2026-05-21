@@ -129,9 +129,9 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
             # Find matches for each credit transaction
             for idx in result_df[rows_to_process].index:
                 particulars = result_df.at[idx, "particulars"]
-                matched_word = next((word for word in default_company_keywords_substring if word in particulars), None)
+                matched_word = next((word for word in default_company_keywords_substring if word.lower() in particulars.lower()), None)
                 if matched_word:
-                    result_df.at[idx, "matched_company"] = matched_word
+                    result_df.at[idx, "matched_company"] = matched_word.strip()
                     result_df.at[idx, "similarity_score"] = 100
                     result_df.at[idx, "is_matched"] = True
                     continue
@@ -159,7 +159,7 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
                 #         break
 
                 particulars_words = particulars_clean.split()  # Split into individual words
-
+                particulars_words_speci_char = re.split(r'[.\-\s]+', particulars_clean)  # Split into individual words using special characters as delimiters
                 for default_company in default_companies:
                     default_company_clean = clean_text(default_company)
                     if not default_company_clean:
@@ -171,6 +171,10 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
                     if len(default_company_words) == 1:
                         # For single-word companies, check against individual words in particulars
                         if default_company_clean in particulars_words:
+                            default_match = default_company
+                            break
+
+                        elif default_company_clean in particulars_words_speci_char:
                             default_match = default_company
                             break
                     else:
