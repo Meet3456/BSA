@@ -68,7 +68,6 @@ non_true_exception_keywords = [
     "Bibby",
     "Ultimate",
     "Stripe",
-    "Shopify",
     "Advice",
     "Ecapital",
     "YouLend"

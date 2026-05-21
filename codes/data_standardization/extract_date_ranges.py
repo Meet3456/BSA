@@ -114,7 +114,7 @@ def extract_overdraft_limit(text):
         r"arranged\s*overdraft\s*limit",
         r"overdraft\s*limit",
         r"overdraft",
-        r"od\s*limit",
+        r"\bod\s*limit",
         r"o\/d\s*limit",
         r"o\s*\/\s*d\s*limit",
         r"arranged\s*od\s*limit"

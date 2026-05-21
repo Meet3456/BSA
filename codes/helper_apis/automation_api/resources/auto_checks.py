@@ -252,7 +252,7 @@ def get_monthly_average_daily_balance(cumulative_report_docs):
             "minimumAverageDailyBalanceCheck": None
         }
 
-def get_negative_days(cumulative_report_docs):
+def get_negative_days(cumulative_report_docs,MAX_ALLOWED_NEGATIVE_DAYS = 9,LOOKBACK_MONTHS = 6):
     """
     Calculate maximum negative balance days across all documents in the last 6 months.
     
@@ -263,8 +263,8 @@ def get_negative_days(cumulative_report_docs):
         dict: Contains 'Negative Days in Last 6 Months' and 'Negative Days Check'
     """
     try:
-        MAX_ALLOWED_NEGATIVE_DAYS = 9
-        LOOKBACK_MONTHS = 6
+        # MAX_ALLOWED_NEGATIVE_DAYS = 9
+        # LOOKBACK_MONTHS = 6
         negative_days_list = []
 
         for doc in cumulative_report_docs:
@@ -304,13 +304,13 @@ def get_negative_days(cumulative_report_docs):
             negative_days_check = True  # No data means pass by default
         
         return {
-            "negativeDaysinLast6Months": max_negative_days, 
+            f"negativeDaysinLast{LOOKBACK_MONTHS}Months": max_negative_days, 
             "negativeDaysCheck": negative_days_check
         }
     except Exception as e:
         logger.error(f"Error in get_negative_days: {e}")
         return {
-            "negativeDaysinLast6Months": None, 
+            f"negativeDaysinLast{LOOKBACK_MONTHS}Months": None, 
             "negativeDaysCheck": None
         }
 
@@ -400,7 +400,13 @@ def determine_frequency(company_df, statement_months, transaction_type):
         unique_months = company_df["date"].dt.to_period("M").nunique()
 
         # Determine frequency based on intervals and distribution
-        if avg_interval <= 10:  # Average <= 10 days
+        if avg_interval <= 3:
+            if unique_months == 1 and statement_months > 1:
+                return f"Daily (in {dates[0].strftime('%b %Y')} only)"
+            else :
+                return "Daily"
+
+        elif avg_interval <= 10:  # Average <= 10 days
             # Check if truly weekly within a month or across months
             if unique_months == 1 and statement_months > 1:
                 return f"Weekly (in {dates[0].strftime('%b %Y')} only)"
@@ -948,6 +954,10 @@ def send_auto_json(ref_id):
     # # Maximum negative days
     result_json['maximumNegativeDays'] = get_negative_days(cumulative_report_docs)
     log.success("Maximum Negative Days computed successfully")
+
+    # # Maximum negative days
+    result_json['maximumNegativeDays15Days'] = get_negative_days(cumulative_report_docs,MAX_ALLOWED_NEGATIVE_DAYS = 15,LOOKBACK_MONTHS = 3)
+    log.success("Maximum Negative Days in 3 month max 15 days computed successfully")
 
     # # Account Numbers
     result_json["accountNumbers"] = result_json.get("accountNumberConsistency", {}).get("accountNumbers", [])

@@ -5,9 +5,9 @@ import glob, os
 print("in")
 url = "http://0.0.0.0:9030/api/v1/bank_analyzer"
 
-for pdf_path in glob.glob("/home/savio/savio/bsa_uk_imp_files/RE_bank_wise_classification/HANDELSBANKEN/*.pdf"):
-  time.sleep(5)
-  # pdf_path = "/home/savio/savio/bsa_uk_imp_files/RE_bank_wise_classification/alica/BusAcctSt_38136_1776080478_1776080388_Allica_Statement_00393665_2026-02-01_2026-02-28.pdf"
+for pdf_path in glob.glob("/home/savio/savio/bsa_uk_imp_files/RE_bank_wise_classification/HANDELSBANKEN/*.pdf")[:1]:
+  # time.sleep(5)
+  pdf_path = "/home/savio/savio/bsa_uk_imp_files/fizza_issue_downloads/006R500000OhzX4IAJ/069R500000XVfCAIA1_0.pdf"
   with open(pdf_path, "rb") as pdf_file:
       pdf_bytes = pdf_file.read()
       pdf_base64 = base64.b64encode(pdf_bytes).decode("utf-8")
