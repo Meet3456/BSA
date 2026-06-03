@@ -44,7 +44,7 @@ pd.set_option('display.max_rows', None)
 MCA_LIST = ["365 Business Finance", "Liberis", "Shopify Capital", "SqCap", "Square Capital", "Stripe Capital"]
 
 
-def account_summary_json(df, df_non_true_txns):
+def account_summary_json(df, df_non_true_txns,basic_information_list):
     """
     Generate an account summary JSON object.
 
@@ -56,7 +56,7 @@ def account_summary_json(df, df_non_true_txns):
     """
     try:
         # Get the summary metrics and top debit/credit lines using the 'get_account_summary_full' function
-        summary_metrics = (metrics_account_summary.get_account_summary_full(df, for_excel=True))
+        summary_metrics = (metrics_account_summary.get_account_summary_full(df,basic_information_list, for_excel=True))
         deb_cred_amt_ratio = round(df.debit.sum() / df.credit.sum(), 2)
 
         account_summary = {}

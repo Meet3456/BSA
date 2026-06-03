@@ -198,7 +198,7 @@ def generate_cumulative_report(ref_id, input_json):
     # log.success('AI summary generation complete')
 
     # Account Summary
-    bsa_json["Account Summary"] = bsa_json_app.account_summary_json(final_df, final_df)
+    bsa_json["Account Summary"] = bsa_json_app.account_summary_json(final_df, final_df,basic_information_list)
     log.success('Account Summary generation complete')
 
     # Transactions
