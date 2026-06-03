@@ -83,7 +83,8 @@ def create_trimmed_json(request):
         "companies_list": extract_matched_mca_companies(df_mca_txns),
         "monthly_summary": monthly_mca_balances_json(df_mca_txns)
     }
-    account_summary = account_summary_json(df, df_non_true_txns)    
+    basic_information_list = request.full_response['results'][-1]['result']['data']["Basic Information Monthwise"]
+    account_summary = account_summary_json(df, df_non_true_txns,basic_information_list)    
     trimmed_json["Account Summary"] = account_summary
 
 
@@ -116,7 +117,6 @@ def create_trimmed_json(request):
     trimmed_json["Balance Trends"] = balance_trends_json(df)          
 
     #Daily Balances
-    basic_information_list = request.full_response['results'][-1]['result']['data']["Basic Information Monthwise"]
     trimmed_json["Daily balances"] = daily_balances_json(df_non_true_txns, basic_information_list) 
 
     #Monthly Top 5 Transactions

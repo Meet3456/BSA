@@ -1,5 +1,5 @@
 import numpy as np
-
+import pandas as pd
 import utils.common_functions as common_functions
 
 
@@ -10,15 +10,15 @@ def calc_summary_metrics(df):
     #Calculating opening balance
     brought_forward_row = ''.join(df.particulars.iloc[0].lower().split())
     if 'broughtforward' in brought_forward_row or 'b/f' in brought_forward_row or 'startbalance' in brought_forward_row or 'openingbalance' in brought_forward_row:
-        results['opening_balance'] = df.balance.iloc[0]
+        results['opening_balance'] = df.balance_plus_overdraft.iloc[0]
     elif np.isnan(df.debit.iloc[0]):
-        results['opening_balance'] = round(df.balance.iloc[0] - df.credit.iloc[0], 2)
+        results['opening_balance'] = round(df.balance_plus_overdraft.iloc[0] - df.credit.iloc[0], 2)
     elif np.isnan(df.credit.iloc[0]):
-        results['opening_balance'] = round(df.balance.iloc[0] + df.debit.iloc[0], 2)
+        results['opening_balance'] = round(df.balance_plus_overdraft.iloc[0] + df.debit.iloc[0], 2)
 
     #Calculating other metrics
-    results['closing_balance'] = df.balance.iloc[-1]
-    results['avg_balance'] = round(df.balance.mean(), 2)
+    results['closing_balance'] = df.balance_plus_overdraft.iloc[-1]
+    results['avg_balance'] = round(df.balance_plus_overdraft.mean(), 2)
     results['overall_debits'] = round(df.debit.sum(), 2)
     results['overall_credits'] = round(df.credit.sum(), 2)
     results['debit_count'] = df.debit.count()
@@ -26,6 +26,31 @@ def calc_summary_metrics(df):
     
     return results
 
+def calc_summary_metrics_overdraft_adjusted(final_df, basic_information_list):
+
+    # Create overdraft column with default value
+    final_df["overdraft"] = None
+
+    # Loop through each month information from basic_information_list
+    for month_info in basic_information_list:
+        for month_key, info in month_info.items():
+
+            overdraft_limit = info.get("Overdraft Limit")
+
+            statement_start = pd.to_datetime(info.get("Statement Start"), errors="coerce")
+            statement_end = pd.to_datetime(info.get("Statement End"), errors="coerce")
+
+            # Add overdraft value to transactions within this statement period
+            mask = (
+                (final_df["date"] >= statement_start) &
+                (final_df["date"] <= statement_end)
+            )
+
+            final_df.loc[mask, "overdraft"] = overdraft_limit
+    final_df["balance_plus_overdraft"] = final_df["balance"] + final_df["overdraft"]
+    final_df["balance_plus_overdraft"] = final_df["balance"] + final_df["overdraft"]
+
+    return final_df
 
 def format_summary_metrics(metrics_dict):
 
@@ -49,9 +74,10 @@ def get_top_3_trans(df, tran_type=''):
     return top_trans_lines
 
 
-def get_account_summary_full(df, for_excel=False):
+def get_account_summary_full(df,basic_information_list, for_excel=False):
     
     # ACCOUNT SUMMARY METRICS
+    df = calc_summary_metrics_overdraft_adjusted(df,basic_information_list)
     summary_metrics = calc_summary_metrics(df)
     if for_excel:
         return summary_metrics
