@@ -15,7 +15,7 @@ from data_standardization import main_2, test_21
 from bank_parsers import starling, accountscore, lloyds, bank_of_scotland, barclays
 from bank_parsers import (royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v2,metro_v2,revolut_v2,accountscore_v2,
                           bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2,monzo_v2,money_v2,santander_v2,starling_v2,
-                          countingup_v2,TSB_v2,allica_v2,plaid_v2,handelsbanken_v2, hsbcuk_v2)
+                          countingup_v2,TSB_v2,allica_v2,plaid_v2,handelsbanken_v2, hsbcuk_v2,airwallex_v2,wise_v2,SumUp_v2,Coutts_v2,zempler_v2)
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1493,6 +1493,16 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             df = plaid_v2.plaid_parser(payload) 
         elif ("Bank of Scotland".lower().strip() in bank_name.lower().strip()) and ("Royal Bank of Scotland".lower().strip() not in bank_name.lower().strip()):
             df = bank_of_scotland_v2.bank_of_scotland_parser(payload)
+        elif "ZEMPLER BANK".lower().strip() in bank_name.lower().strip():
+            df = zempler_v2.zempler_parser(payload)
+        elif "Wise".lower().strip() in bank_name.lower().strip():
+            df = wise_v2.wise_parser(payload)
+        elif ("AIRWALLEX".lower().strip() in bank_name.lower().strip()) or ("Banking Circle".lower().strip() in bank_name.lower().strip()):
+            df = airwallex_v2.airwallex_parser(payload)
+        elif "SumUp".lower().strip() in bank_name.lower().strip():
+            df = SumUp_v2.SumUp_parser(payload)
+        elif "Coutts".lower().strip() in bank_name.lower().strip():
+            df = Coutts_v2.coutts_parser(payload)
         elif "".lower().strip() in bank_name.lower().strip():
             new_bank_name=extract_empty_bank_name(payload)
             if "teya".lower().strip() in new_bank_name.lower().strip():
