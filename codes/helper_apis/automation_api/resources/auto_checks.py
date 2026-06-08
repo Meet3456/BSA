@@ -474,6 +474,30 @@ def determine_frequency(company_df, statement_months, transaction_type):
         logger.error(f"Error determining frequency: {e}")
         return "Unknown"
 
+def latest_3months_average_amount(df,transaction_type):
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+
+    # Use debit as transaction amount
+    # If your transaction amount can be in debit or credit, see note below
+    df["transaction_amount"] = df[transaction_type]
+
+    # Find latest transaction date in the data
+    latest_date = df["date"].max()
+
+    # Get start date for last 3 months
+    start_date = latest_date - pd.DateOffset(months=3)
+
+    # Filter transactions from last 3 months
+    last_3_months_df = df[
+        (df["date"] > start_date) &
+        (df["date"] <= latest_date)
+    ]
+
+    # Calculate average transaction amount
+    average_transaction_amount = last_3_months_df["transaction_amount"].mean()
+
+    return average_transaction_amount
+
 def get_company_wise_loan_analysis(df, transaction_type="credit"):
     """
     Analyze loan transactions company-wise with latest transaction and frequency.
@@ -515,6 +539,7 @@ def get_company_wise_loan_analysis(df, transaction_type="credit"):
             ].sort_values("date")
 
             # get the Latest transaction
+            average_amount_last_3_months = latest_3months_average_amount(company_df,transaction_type)
             latest_transaction = company_df.iloc[-1]
             latest_date = latest_transaction["date"]
             latest_amount = latest_transaction[transaction_type]
@@ -529,6 +554,7 @@ def get_company_wise_loan_analysis(df, transaction_type="credit"):
                 "companyName": company,
                 "latestTransactionDate": latest_date.strftime("%d %b %Y"),
                 "latestTransactionAmount": round(float(latest_amount), 2),
+                "averageAmountLast3Months": round(float(average_amount_last_3_months), 2),
                 "frequency": frequency,
             })
 
