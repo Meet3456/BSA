@@ -3,7 +3,7 @@ import numpy as np
 
 
 from bank_parsers.standard_tabel_extractor_with_config.line_add_azure import add_single_line_words_to_json
-from bank_parsers.standard_tabel_extractor_with_config.row_splitter import process_and_merge
+from bank_parsers.standard_tabel_extractor_with_config.row_splitter_v1 import process_and_merge
 from bank_parsers.standard_tabel_extractor_with_config.extract_by_coordinates import extract_by_coordinates
 
 CONFIG_TYPE1 = {   
@@ -84,7 +84,7 @@ def accountscore_parser(payload):
     extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
     extrated_rows_coordinates = [d for d in extrated_rows_coordinates if d.get("Description") != ""]
 
-    merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.23,not_merge=False)
+    merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.20,not_merge=False)
 
     merge_df = merge_incomplete_rows(merge_df)
 
