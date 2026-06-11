@@ -761,11 +761,12 @@ def bse_app_extract_all_json1(df, result):
 
 PROMPT_TEMPLATE_BASIC_INFO = """You extract structured data from bank statement text.
 
-From the text below, extract exactly these four fields:
+From the text below, extract exactly these five fields:
 1) Bank Name
 2) Account No
 3) Account Name
 4) Overdraft Limit
+5) Sort code
 
 General rules:
 - Read only the header or summary section that appears BEFORE the transaction table.
@@ -808,14 +809,22 @@ Field-specific rules:
   - Extract the numeric value only, without currency symbols and without commas.
   - If not present, return 0.
 
+- Sort code:
+  - Return the bank sort code from the header/summary area only.
+  - Prefer values near labels like "Sort code", "Sort Code", or "Sortcode".
+  - Sort code is typically a 6-digit number often formatted with dashes or spaces (e.g. "40-03-11", "08-71-99", "20 53 77", or "405162").
+  - Normalize by preserving the format as it appears in the text (do not reformat).
+  - Do not confuse with account number, IBAN, or any transaction reference numbers.
+  - Ignore any sort codes appearing in transaction rows.
+  - If you cannot find a valid sort code, return "".
+
 Output format:
 Return exactly one JSON object, strictly minified, with no extra text, no explanation, no trailing commas, and keys in this order:
 
-{"bank_name":"<string>","account_no":"<string>","account_name":"<string>","overdraft_limit":<number>}
+{"bank_name":"<string>","account_no":"<string>","account_name":"<string>","overdraft_limit":<number>,"sort_code":"<string>"}
 
 Now process this bank-statement text:
 {TEXT}"""
- 
 
 
 def build_payload_basic_info(text: str):
@@ -877,6 +886,10 @@ def bse_app_extract_all_json(df, result):
             bse_extracted_fields["Overdraft Limit"] = personal_details['overdraft_limit']
         except:
             bse_extracted_fields["Overdraft Limit"] = None
+        try:
+            bse_extracted_fields["Sort code"] = personal_details['sort_code'].replace("-", "")
+        except:
+            bse_extracted_fields["Sort code"] = None
     except:
         bse_extracted_fields["Account Holder's Name"] = None #accountholders name
         bse_extracted_fields["Account Number"] = None

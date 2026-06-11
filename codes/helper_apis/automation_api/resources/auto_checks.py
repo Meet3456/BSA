@@ -74,6 +74,39 @@ def get_overdraft_tuples(basic_information_list):
                 logger.warning(f"Skipping invalid overdraft entry {value} → {e}")
     return od_limit_list
 
+def get_account_details(non_true_transactions):
+
+    try:
+        acc_no_set = set()
+        account_details = []
+        
+        for transaction in non_true_transactions:
+            if not transaction:  # Skip empty dictionaries
+                continue
+            
+            # Get first value directly without unpacking unused key
+            value = list(transaction.values())[0]
+            acc_holder_name = value.get("basic_info", {}).get("Account Holder's Name", "UNKNOWN")
+            acc_number = value.get("basic_info", {}).get("Account Number", "UNKNOWN")
+            sort_code = value.get("basic_info", {}).get("Sort code", "UNKNOWN")
+            # Use a tuple for set membership (hashable) while preserving dict output.
+            account_key = (acc_number, acc_holder_name, sort_code)
+            if account_key not in acc_no_set:
+                acc_no_set.add(account_key)
+                account_details.append(
+                    {
+                        "accountNumber": acc_number,
+                        "accountName": acc_holder_name,
+                        "sortCode": sort_code,
+                    }
+                )
+        
+        
+        return account_details
+    except Exception as e:
+        logger.error(f"Error in get_account_details: {e}")
+        return []
+
 def get_account_number_consistency(non_true_transactions):
     """
     Check if all transactions belong to a unique account.
@@ -441,6 +474,30 @@ def determine_frequency(company_df, statement_months, transaction_type):
         logger.error(f"Error determining frequency: {e}")
         return "Unknown"
 
+def latest_3months_average_amount(df,transaction_type):
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+
+    # Use debit as transaction amount
+    # If your transaction amount can be in debit or credit, see note below
+    df["transaction_amount"] = df[transaction_type]
+
+    # Find latest transaction date in the data
+    latest_date = df["date"].max()
+
+    # Get start date for last 3 months
+    start_date = latest_date - pd.DateOffset(months=3)
+
+    # Filter transactions from last 3 months
+    last_3_months_df = df[
+        (df["date"] > start_date) &
+        (df["date"] <= latest_date)
+    ]
+
+    # Calculate average transaction amount
+    average_transaction_amount = last_3_months_df["transaction_amount"].mean()
+
+    return average_transaction_amount
+
 def get_company_wise_loan_analysis(df, transaction_type="credit"):
     """
     Analyze loan transactions company-wise with latest transaction and frequency.
@@ -482,6 +539,7 @@ def get_company_wise_loan_analysis(df, transaction_type="credit"):
             ].sort_values("date")
 
             # get the Latest transaction
+            average_amount_last_3_months = latest_3months_average_amount(company_df,transaction_type)
             latest_transaction = company_df.iloc[-1]
             latest_date = latest_transaction["date"]
             latest_amount = latest_transaction[transaction_type]
@@ -496,6 +554,7 @@ def get_company_wise_loan_analysis(df, transaction_type="credit"):
                 "companyName": company,
                 "latestTransactionDate": latest_date.strftime("%d %b %Y"),
                 "latestTransactionAmount": round(float(latest_amount), 2),
+                "averageAmountLast3Months": round(float(average_amount_last_3_months), 2),
                 "frequency": frequency,
             })
 
@@ -748,6 +807,36 @@ def get_AI_Summary(cumulative_report_docs):
 
 
 
+def passing_daily_balances(cumulative_report_docs):
+
+    all_daily_balances = []
+    try:
+
+        for doc in cumulative_report_docs:
+            if not doc:
+                continue
+            
+            # Safe navigation to data
+            results = doc.get("file_json", {}).get("results", [])
+            if not results:
+                continue
+            
+            result_ = results[0]
+            data = result_.get("result", {}).get("data", {})
+            acc_number = data.get("Basic Information", {}).get("Account Number", "UNKNOWN")
+            daily_balances = data.get("Daily balances", [])
+            all_daily_balances.append({
+                "accountNumber": acc_number,
+                "dailyBalances": daily_balances
+            })
+        return all_daily_balances
+        
+    except Exception as e:
+        logger.error(f"Error in passing_daily_balances: {e}")
+        return []
+
+
+
 def get_negative_days_info(cumulative_report_docs):
     """
     Extract monthly negative balance days organized by account number.
@@ -927,6 +1016,10 @@ def send_auto_json(ref_id):
         raise ValueError("No document with ref_id found in db")
 
     non_true_transactions = transactions_data.get("non_true_transactions", [])
+    # Account details 
+    result_json['accountDetails'] = get_account_details(non_true_transactions)
+    log.success("Account details computed successfully")
+
     # Account number consistency
     result_json['accountNumberConsistency'] = get_account_number_consistency(non_true_transactions)
     log.success("Account Number Consistency computed successfully")
@@ -990,6 +1083,10 @@ def send_auto_json(ref_id):
     # # AI Summary
     result_json["aiSummaryInfo"] = get_AI_Summary(cumulative_report_docs)
     log.success("AI Summary computed successfully")
+
+    # # daily balances
+    result_json['allDailyBalances'] = passing_daily_balances(cumulative_report_docs)
+    log.success("Daily Balances computed successfully")
 
     # # Summary Metrics
     metrics_data = get_summary_metrics(cumulative_report_docs)
