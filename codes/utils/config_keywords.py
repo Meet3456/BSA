@@ -23,7 +23,6 @@ type_keywords = {
     "Returned Transaction": [
         "bounced payment",
         "direct debit reversal",
-        "internet banking transfer from",
         "returned dd",
         "returned loan",
         "reversal",
