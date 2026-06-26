@@ -24,7 +24,7 @@ CONFIG_TYPE1={
             0.7
         ],
         "Description": [
-            0,
+            -0.4,
             2.6
         ],
         "out": [
@@ -176,6 +176,35 @@ def drop_empty_description(df, desc_col="Description"):
     mask = df[desc_col].isin(["", "nan", "None"])
 
     df = df[~mask].reset_index(drop=True)
+
+    return df
+
+def stray_in_out_rows(df):
+    """
+    Transfer a value in 'in' or 'out' down to the next row if the current row
+    has only that column filled and the next row is missing the same value.
+    """
+    df = df.copy()
+
+    def is_empty(val):
+        if pd.isna(val):
+            return True
+        s = str(val).strip()
+        return s == '' or s.lower() in ('nan', 'none')
+
+    for i in range(len(df) - 1):
+        row = df.iloc[i]
+        next_idx = i + 1
+
+        # If current row only has out filled and next row has empty out
+        if is_empty(row['Date']) and is_empty(row['Description']) and not is_empty(row['out']) and is_empty(row['in']) and is_empty(row['Balance']):
+            if is_empty(df.at[next_idx, 'out']):
+                df.at[next_idx, 'out'] = row['out']
+
+        # If current row only has in filled and next row has empty in
+        if is_empty(row['Date']) and is_empty(row['Description']) and is_empty(row['out']) and not is_empty(row['in']) and is_empty(row['Balance']):
+            if is_empty(df.at[next_idx, 'in']):
+                df.at[next_idx, 'in'] = row['in']
 
     return df
 
@@ -405,6 +434,7 @@ def barclays_parser(payload):
         
         df_filter_continue=drop_continued_rows(df_date_filter)
         
+        df_filter_continue=stray_in_out_rows(df_filter_continue)
         
         df_merge=merge_description_rows(df_filter_continue)
         

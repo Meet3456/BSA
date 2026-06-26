@@ -1442,7 +1442,9 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         elif "plaid".lower() in payload['analyzeResult']['content'][:40].lower(): 
             bank_name = "plaid" 
         elif "hsbc".lower() in payload['analyzeResult']['content'][:40].lower(): 
-            bank_name = "HSBC UK"   
+            bank_name = "HSBC UK"  
+        elif "EQUIFAX".lower() in payload['analyzeResult']['content'][:40].lower():
+            bank_name = "Accountscore"   
         else:
             bank_name = bse_openai.extract_bank_name(payload)["bank_name"]
         print('Extracted bank name:', bank_name)
