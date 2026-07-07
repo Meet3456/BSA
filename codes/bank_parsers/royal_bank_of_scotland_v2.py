@@ -6,9 +6,6 @@ from bank_parsers.standard_tabel_extractor_with_config.row_splitter import proce
 from bank_parsers.standard_tabel_extractor_with_config.line_add_azure import add_single_line_words_to_json
 
 
-
-
-
 CONFIG_TYPE1 = {   
     "row_offset": 0.2,
     "headers": [
@@ -49,7 +46,6 @@ CONFIG_TYPE1 = {
     }
 }
 
-
 CONFIG_TYPE2 = {
     "headers": [
         "Date",
@@ -83,8 +79,48 @@ CONFIG_TYPE2 = {
     }
 }
 
+CONFIG_TYPE3 = {   
+    "row_offset": 0.2,
+    "headers": [
+        "Date",
+        "Type",
+        "Transaction",
+        "Debit",
+        "Credit",
+        "Balance"
+    ],
+    "description_column": "Transaction",
+    "columns": {
+        "Date": [
+            0,
+            2.1
+        ],
+        "Type": [
+            0,
+            0
+        ],
+        "Transaction": [
+            0,
+            2.5
+        ],
+        "Debit": [
+            1.2,
+            0
+        ],
+        "Credit": [
+            1.5,
+            0
+        ],
+        "Balance":[
+            1.2,
+            0
+        ]
+    }
+}
 
-def merge_continuation_rows(df: pd.DataFrame) -> pd.DataFrame:
+
+# Handles Type 1 file of royal bank of scotland
+def merge_rows_type_1(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
 
     key_cols = ["date", "type", "credit", "debit", "balance"]
@@ -111,7 +147,9 @@ def merge_continuation_rows(df: pd.DataFrame) -> pd.DataFrame:
 
     return df.drop(index=rows_to_drop).reset_index(drop=True)
 
-def merge_split_rows(df):
+
+# Handles Type 2 file of royal bank of scotland
+def merge_rows_type_2(df):
     """
     Merge rows where 'Paid', 'Withdrawn', 'Balance' are all empty
     with the next row that has at least one of those values populated.
@@ -158,6 +196,72 @@ def merge_split_rows(df):
 
     return pd.DataFrame(merged_rows).reset_index(drop=True)
 
+
+# Handles type 3 file of royal bank of scotland
+
+def _is_empty(val) -> bool:
+    """True when val is NaN, None, or a whitespace-only string."""
+    if pd.isna(val):
+        return True
+    if isinstance(val, str) and val.strip() == "":
+        return True
+    return False
+
+def _has_value(val) -> bool:
+    return not _is_empty(val)
+
+def merge_rows_type_3(df):
+    """
+    Read, clean, and merge Royal Bank of Scotland Type 3 CSV.
+
+    Continuation rows are identified by having an empty 'Type' column
+    (and typically an empty 'Entry' column as well). Their 'Transaction'
+    text is appended to the preceding row's 'Transaction' column.
+
+    Parameters
+    ----------
+    dataframe : pd.DataFrame
+        DataFrame containing the extracted rows from the PDF.
+
+    Returns
+    -------
+    pd.DataFrame
+        Cleaned DataFrame with merged transaction rows.
+    """
+    
+    rows_to_drop = []
+    for idx in range(1, len(df)):
+        if df.loc[idx].str.contains("Closing balance")['Transaction']:
+            rows_to_drop.extend((range(idx + 1)))
+        if _is_empty(df.loc[idx, "Date"]):
+            # Find the preceding non-dropped row
+            prev = idx - 1
+            while prev in rows_to_drop and prev >= 0:
+                prev -= 1
+
+            if prev >= 0:
+                # Append Transaction text
+                if  not _has_value(df.loc[idx, "Date"]):
+                    # multi_line_cols = ["Transaction"]  # Add other columns here if needed
+                    # for col in multi_line_cols:
+                    if _has_value(df.loc[idx, 'Transaction']):
+                        df.loc[prev, 'Transaction'] = (
+                            str(df.loc[prev, 'Transaction']).strip()
+                            + " "
+                            + str(df.loc[idx, 'Transaction']).strip()
+                        )
+
+                rows_to_drop.append(idx)
+
+    if rows_to_drop:
+        df.drop(rows_to_drop, inplace=True)
+        df.reset_index(drop=True, inplace=True)
+    
+    df.drop(columns=['Type'],inplace=True)
+
+    return df
+
+
 def standardize_date(date_str):
     date_str = str(date_str).strip()
     # Try parsing common formats
@@ -168,9 +272,8 @@ def standardize_date(date_str):
             continue
     return date_str  # return as-is if no format matched
 
+# Final parser function that handles all three types of Royal Bank of Scotland statements
 def rboc_parser(payload):
-
-
 
     data = add_single_line_words_to_json(payload)
     extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
@@ -185,17 +288,15 @@ def rboc_parser(payload):
             "out": "debit",
             "Balance": "balance"
         }, inplace=True)
-        merged_rows = merge_continuation_rows(merged_rows)
-
+        merged_rows = merge_rows_type_1(merged_rows)
         merged_rows = merged_rows.drop(columns=['page_no'])
         merged_rows['date'] = merged_rows['date'].apply(standardize_date)
-
-
-    else:
+    
+    elif not len(extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True)) == 0:
         print("second method")
         extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True)
         merged_rows =  process_and_merge(extrated_rows_coordinates,not_merge=True)
-        merged_rows = merge_split_rows(merged_rows)
+        merged_rows = merge_rows_type_2(merged_rows)
         merged_rows.rename(columns={
         "Date": "date",
         "Description": "particulars",
@@ -203,5 +304,19 @@ def rboc_parser(payload):
         "Withdrawn": "debit",
         "Balance": "balance"
         }, inplace=True)
+
+    else:
+        # data = add_single_line_words_to_json(payload ,y_threshold=0.19)
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=True,header_present=False)
+        extracted_rows = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.17,not_merge=True)
+        merged_rows = merge_rows_type_3(extracted_rows)
+        merged_rows.rename(columns={
+        "Date": "date",
+        "Transaction": "particulars",
+        "Credit": "credit",
+        "Debit": "debit",
+        "Balance": "balance"
+    }, inplace=True)
+        
 
     return merged_rows
