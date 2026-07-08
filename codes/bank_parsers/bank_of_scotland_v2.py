@@ -41,9 +41,47 @@ CONFIG_TYPE1 = {
 
     }
 }
-
-
-
+CONFIG_TYPE2 = {   
+    "row_offset": 0.2,
+    "headers": [
+        "DATE",
+        "DESCRIPTION",
+        "TYPE",
+        "IN",
+        "OUT",
+        "BALANCE"
+    ],
+    "description_column": "DESCRIPTION",
+    "columns": {
+        "DATE": [
+            0.5,
+            1.5
+        ],
+        "DESCRIPTION": [
+            0.1,
+            2.0
+        ],
+        "TYPE": [
+            1,
+            1
+        ],
+        "IN": [
+            4,
+            3
+        ],
+         "OUT": [
+            3,
+            1.8
+        ],
+        "BALANCE": [
+            0.2,
+            0.5
+        ]
+ 
+    }
+}
+ 
+ 
 def filter_rows_by_date(df):
     """
     Keep rows while the Date column is:
@@ -74,28 +112,53 @@ def filter_rows_by_date(df):
 
     return df.iloc[valid_indices]
 
-
-
+def checker(data):
+        extrated_rows_coordinates_1 = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
+        
+        
+        if len(extrated_rows_coordinates_1)!=0:
+            type_of_file =1
+        else :
+            type_of_file =2
+        
+        return type_of_file
+        
+        
 def bank_of_scotland_parser(payload):
- 
-    # data = add_single_line_words_to_json(payload,y_threshold=0.05)
-    # extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
-    # merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.22,not_merge=False)
-
- 
     data = add_single_line_words_to_json(payload)
 
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
-
+    doctype = checker(data)
     
-    df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.25,not_merge=False)
-    df_filter = filter_rows_by_date(df)
-    df_filter.rename(columns={
-        "Date": "date",
-        "Description": "particulars",
-        "In": "credit",
-        "Out": "debit",
-        "Balance": "balance"
+    if doctype ==1:
+            # print("Used type 1")
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
+    
+        
+        df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.25,not_merge=False)
+        df_filter = filter_rows_by_date(df)
+        df_filter.rename(columns={
+            "Date": "date",
+            "Description": "particulars",
+            "In": "credit",
+            "Out": "debit",
+            "Balance": "balance"
+            }, inplace=True)
+        return df_filter
+ 
+    else:
+        # print("used type 2")
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True)
+ 
+        df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.2,not_merge=True)
+        
+        df.rename(columns = {"DATE": "date",
+        "DESCRIPTION": "particulars",
+        "IN": "credit",
+        "OUT": "debit",
+        "BALANCE": "balance"
         }, inplace=True)
-    
-    return df_filter
+ 
+        return df
+ 
+ 
+ 
