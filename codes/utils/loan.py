@@ -1,55 +1,113 @@
 import pandas as pd
 import re
 
+def get_particular_words(particulars, case_sensitive=False):
+    if not particulars:
+        return []
+
+    text = str(particulars).strip()
+
+    if not case_sensitive:
+        text = text.lower()
+
+    # Split on spaces, dots, and hyphens
+    return [word for word in re.split(r'[\s.,-]+', text) if word]
+
+
+def normalize_keyword_config(keyword_item):
+    if isinstance(keyword_item, dict):
+        keyword = keyword_item.get("keyword", "")
+        match_types = keyword_item.get("types") or ["word_to_word"]
+        case_sensitive = keyword_item.get("caseSensitive", False)
+    else:
+        keyword = keyword_item
+        match_types = ["word_to_word"]
+        case_sensitive = False
+
+    return keyword, match_types, case_sensitive
+
+
+def words_match_exact(keyword_words, particulars_words):
+    """
+    Match keyword words as a continuous phrase.
+
+    Example:
+    keyword_words = ["loan", "etc"]
+    particulars_words = ["abc", "loan", "etc", "payment"]
+    returns True
+    """
+    if not keyword_words:
+        return False
+
+    keyword_length = len(keyword_words)
+
+    for index in range(len(particulars_words) - keyword_length + 1):
+        if particulars_words[index:index + keyword_length] == keyword_words:
+            return True
+
+    return False
+
+
+def keyword_matches_word(keyword, word, match_type):
+    if match_type == "starts_with":
+        return word.startswith(keyword)
+
+    if match_type == "ends_with":
+        return word.endswith(keyword)
+
+    # if match_type == "anywhere":
+    #     return keyword in word
+
+    return False
+
 def clean_text(text):
     """Clean text by removing punctuation and converting to lowercase"""
     if not text:
         return ""
     return re.sub(r'[^\w\s]', '', text.lower().strip())
 
-# def find_match(particulars, company_list):
-#     """Simple substring matching - check if any company name appears in particulars"""
-#     if not particulars:
-#         return None
-    
-#     particulars_clean = clean_text(particulars)
-    
-#     for company in company_list:
-#         company_clean = clean_text(company)
-#         if company_clean and company_clean in particulars_clean:
-#             return company
-    
-    
-#     return None
 
 def find_match(particulars, company_list):
-    """Simple substring matching - check if any company name appears in particulars"""
     if not particulars:
         return None
-    
-    particulars_words_extra_split = re.split(r'[.\s-]+', particulars.lower())
-    particulars_clean = clean_text(particulars)
-    particulars_words = particulars_clean.split()  # Split into individual words
-    
-    for company in company_list:
-        company_clean = clean_text(company)
-        if not company_clean:
-            continue
-            
-        # Check if company is a single word
-        company_words = company_clean.split()
-        
-        if len(company_words) == 1:
-            # For single-word companies, check against individual words in particulars
-            if company_clean in particulars_words:
-                return company
-        else:
-            # For multi-word companies, use substring matching as before
-            if company_clean in particulars_clean:
-                return company
 
-        if company_clean in particulars_words_extra_split:
-            return company
+    for company_item in company_list:
+        keyword, match_types, case_sensitive = normalize_keyword_config(company_item)
+
+        if not keyword:
+            continue
+
+        keyword_text = str(keyword).strip()
+
+        if not case_sensitive:
+            keyword_text = keyword_text.lower()
+
+        keyword_clean = clean_text(keyword_text) if not case_sensitive else keyword_text
+        keyword_words = get_particular_words(keyword, case_sensitive=case_sensitive)
+        particulars_words = get_particular_words(particulars, case_sensitive=case_sensitive)
+
+        if not keyword_clean or not keyword_words:
+            continue
+
+        for match_type in match_types:
+            if match_type in ["word_to_word"]:
+                if words_match_exact(keyword_words, particulars_words):
+                    return keyword
+                continue
+            
+            elif match_type == "anywhere":
+                if case_sensitive:
+                    if keyword in particulars:
+                        return keyword
+                else:
+                    if keyword.lower() in particulars.lower():
+                        return keyword
+                    
+                continue
+
+            for word in particulars_words:
+                if keyword_matches_word(keyword_clean, word, match_type):
+                    return keyword
 
     return None
 

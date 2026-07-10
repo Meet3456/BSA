@@ -40,7 +40,7 @@ from helper_apis.date_trim_api import helper_functions
 import utils.cash_deposits as cash_deposits
 import utils.loan as loan
 
-from helper_apis.cumulative_report.resources.generate_cumulative_report import LOAN_LIST
+from helper_apis.cumulative_report.resources.generate_cumulative_report import refresh_loan_list
 
 
 
@@ -147,8 +147,8 @@ def create_trimmed_json(request):
     # Overdraft Limit List
     trimmed_json["Basic Information Monthwise"] = basic_information_list
 
-
-    df_loan_txns = loan.get_loan_transactions(df, LOAN_LIST)
+    # LOAN_LIST=refresh_loan_list()
+    df_loan_txns = loan.get_loan_transactions(df, refresh_loan_list())
 
     cash_deposit_perc = cash_deposits.calculate_cash_deposit_ratio(df)
     loan_uniform_debits = loan.check_uniform_debits(df_loan_txns)
