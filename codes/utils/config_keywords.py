@@ -1,5 +1,4 @@
 from pymongo import MongoClient
-from loguru import logger
 
 client = MongoClient("mongodb://localhost:27017/", serverSelectionTimeoutMS=2000)
 category_keywords = {
