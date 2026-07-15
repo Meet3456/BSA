@@ -11,7 +11,8 @@ def get_particular_words(particulars, case_sensitive=False):
         text = text.lower()
 
     # Split on spaces, dots, and hyphens
-    return [word for word in re.split(r'[\s.,-]+', text) if word]
+    # return [word for word in re.split(r'[\s.,-]+', text) if word]
+    return [word for word in re.split(r'[^\w]+', text) if word]
 
 
 def normalize_keyword_config(keyword_item):
