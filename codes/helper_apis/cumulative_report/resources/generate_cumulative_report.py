@@ -11,6 +11,7 @@ import traceback
 from kafka import KafkaProducer
 import json
 import holidays
+from pymongo import MongoClient
 
 # Local module imports
 import data_standardization.analyzer_v7 as analyzer_v7
@@ -32,25 +33,9 @@ import utils.collections as collections
 import output_generators.bsa_json_app as bsa_json_app
 from collections import defaultdict
 
+client=MongoClient("mongodb://localhost:27017/", serverSelectionTimeoutMS=2000)
+
 MCA_LIST = ["365 Business Finance", "Liberis", "Shopify Capital", "SqCap", "Square Capital", "Stripe Capital", "YouLend"]
-LOAN_LIST = [
-    "365 Business Finance", "Access Commercial Finance", "Amazon Lending", "Amigo", "Amplifi Capital", "Asto",
-    "Bizcap UK","Bizcap", "Bizlend", "Boost Capital", "Capify", "Capital on Tap", "Catalyst",
-    "Clear Funder", "Credit 4", "Credit 4 Business", "Crowd2Fund", "Cube Funder", "DSL Business Finance",
-    "Elect Capital", "Excel a Rate", "Fair Business Loans", "Fair Finance", "Federal Capital", "Ferratum",
-    "Fibr", "Fleximize", "Funding 2 Day", "Funding Circle", "Funding Knight", "Go Business Loans",
-    "Got Capital", "Grofast", "In Fund", "Iwoca", "JPM Capital", "Just Cash Flow",
-    "Kriya", "Lending Crowd", "LDF", "Liberis", "Lightspeed", "Liquid Finance",
-    "Little Business Loans", "Love Finance", "MCL Finance", "Merchant Money", "Mycashline.co.uk", "Nationwide Finance",
-    "New Wave Capital", "Newable", "Nucleus Cash Flow", "Out Fund", "Paypal Funding", "Performance Finance",
-    "Portman Commercial Finance", "Quick Capital", "Santander Working Capital", "SAPI Group", "Sellers Funding", "Shopify Capital",
-    "Sigma Lending", "Simply Business Loans", "Simply Funded", "Skyecap", "Square Capital", "Stripe Capital",
-    "Swiftfund", "Swig Capital", "Swish Fund", "Tenley Capital", "Tide Capital", "Time Finance",
-    "Ultimate Finance", "Uncapped", "Wayflyer", "Wesleyan Bank", "White Oak", "Yes Growth", "YouLend",
-    "You Lend", "FinBiz", "NCO Europe", "Growise", "Edinburgh Alternative Finance Limited", "LSPD Capital",
-    "You Lend/ Shopify Capital", "The Buy Back Service", "MyCashline", "Momenta Finance", "Merchant Finance London Limited", "Haogen Technologies",
-    "MCL", "NCF Finance", "Morley Capital", "Go Cardless TCLUK", "YL", "Haogen Finance","Creditflex","LendingCrowd","Swishfund","creditflexdisbursement","Fleximise"
-]
 COLLECTION_LIST = [
     "LCS",
     "Advantis Credit",
@@ -72,6 +57,13 @@ COLLECTION_LIST = [
     "BPO Collections"
 ]
 
+
+
+def refresh_loan_list():
+    db = client["bankStatement"]
+    collection_loan_keywords = db["loan_keywords_filters"]
+    LOAN_LIST= list(collection_loan_keywords.find({}))
+    return LOAN_LIST
 
 
 # month_map = {month: index for index, month in enumerate(calendar.month_abbr) if month}
@@ -259,7 +251,8 @@ def generate_cumulative_report(ref_id, input_json):
     log.success('MCA Transactions generation complete')
 
     # Loan Transactions
-    df_loan_txns = loan.get_loan_transactions(final_df, LOAN_LIST)
+    # LOAN_LIST=refresh_loan_list()
+    df_loan_txns = loan.get_loan_transactions(final_df, refresh_loan_list())
     bsa_json["Loan Transactions Automation"] = bsa_json_app.get_loan_automation_transactions(df_loan_txns)
 
     bsa_json["Loan Transactions"] = {

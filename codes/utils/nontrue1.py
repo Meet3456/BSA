@@ -1,9 +1,9 @@
 import pandas as pd
 import re
 from rapidfuzz import fuzz
-from utils.config_keywords import default_company_keywords, default_company_keywords_substring
+from utils.config_keywords import refresh_non_true_list
 from utils.config_keywords import non_true_exception_keywords
-
+from utils.loan import find_match
 # Company suffix words to ignore during matching
 COMPANY_STOPWORDS = {
     "LTD", "LTD.", "LIMITED", "INC", "INC.", "INCORPORATED", 
@@ -90,9 +90,12 @@ def expand_keywords_with_tokens(keywords, min_len=3):
     # print("final_expanded",expanded)                
     return expanded
 
+# default_company_keywords=refresh_non_true_list()
 def get_non_true_transactions(df, company_keywords, credit_only=True):
     try:
         """Main function: Find company matches in credit transactions"""
+        default_company_keywords=refresh_non_true_list()
+        
         if "YL" in company_keywords:
             company_keywords.remove("YL")
             company_keywords.append("YouLend")
@@ -102,11 +105,6 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
         
         # Expand keyword list
         all_keywords = expand_keywords_with_tokens(company_keywords)
-
-        # Normalize default company keywords
-        default_companies = []
-        if default_company_keywords:
-            default_companies = [comp.strip().lower() for comp in default_company_keywords if comp.strip()]
 
         if non_true_exception_keywords:
             exception_companies = [comp.strip().lower() for comp in non_true_exception_keywords if comp.strip()]
@@ -129,12 +127,6 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
             # Find matches for each credit transaction
             for idx in result_df[rows_to_process].index:
                 particulars = result_df.at[idx, "particulars"]
-                matched_word = next((word for word in default_company_keywords_substring if word.lower() in particulars.lower()), None)
-                if matched_word:
-                    result_df.at[idx, "matched_company"] = matched_word.strip()
-                    result_df.at[idx, "similarity_score"] = 100
-                    result_df.at[idx, "is_matched"] = True
-                    continue
                 particulars_clean = particulars.lower() if particulars else ""
                 exc_keyword_matched = False
 
@@ -153,38 +145,7 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
                     
                 # First, check against default companies using substring match
                 default_match = None
-                # for default_company in default_companies:
-                #     if default_company in particulars_clean:
-                #         default_match = default_company
-                #         break
-
-                particulars_words = particulars_clean.split()  # Split into individual words
-                particulars_words_speci_char = re.split(r'[.\-\s]+', particulars_clean)  # Split into individual words using special characters as delimiters
-                for default_company in default_companies:
-                    default_company_clean = clean_text(default_company)
-                    if not default_company_clean:
-                        continue
-                    
-                    # Check if default_company is a single word
-                    default_company_words = default_company_clean.split()
-                    
-                    if len(default_company_words) == 1:
-                        # For single-word companies, check against individual words in particulars
-                        if default_company_clean in particulars_words:
-                            default_match = default_company
-                            break
-
-                        elif default_company_clean in particulars_words_speci_char:
-                            default_match = default_company
-                            break
-                    else:
-                        # For multi-word companies, use substring matching as before
-                        if default_company_clean in particulars_clean:
-                            default_match = default_company
-                            break
-
-
-
+                default_match=find_match(particulars, default_company_keywords)
                 if default_match:
                     # Exact match found in default companies
                     result_df.at[idx, "matched_company"] = default_match
