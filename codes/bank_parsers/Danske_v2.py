@@ -91,4 +91,4 @@ def parse_danske(payload : json)-> pd.DataFrame:
                    'GBP': 'amt',
                    'Balance': 'balance'
                    }, inplace=True)
-    return df
+    return df_merge
