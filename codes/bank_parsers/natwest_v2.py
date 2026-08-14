@@ -215,7 +215,7 @@ def merge_payment_rows(df: pd.DataFrame) -> pd.DataFrame:
     Merge consecutive rows where out/in/Balance are empty into the next
     consecutive row where any of out/in/Balance has a value.
     """
-    amount_cols = ["out", "in", "Balance"]
+    amount_cols = ["Paid", "Withdrawn"]
     df = df.copy()
 
     def is_empty_amount_row(row) -> bool:
@@ -432,7 +432,7 @@ def natwest_parser(payload):
         "Balance": "balance"
         }, inplace=True)
 
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True,header_present=True)
     if len(extrated_rows_coordinates):
         merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.16,not_merge=True)
         final_merge = merge_payment_rows(merge_df)
@@ -449,7 +449,9 @@ def natwest_parser(payload):
     extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=True)
     if len(extrated_rows_coordinates):
         final_merge = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.2,not_merge=False)
-
+        final_merge = final_merge[final_merge["Transaction"].str.lower() != "closing balance"]
+        final_merge.loc[final_merge["Balance"].str.strip() == "-", "Balance"] = " "
+        final_merge = final_merge.iloc[::-1].reset_index(drop=True)
         final_merge.rename(columns={
         "Date": "date",
         "Transaction": "particulars",

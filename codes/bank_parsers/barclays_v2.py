@@ -80,6 +80,47 @@ CONFIG_TYPE2={
 }
 
 
+CONFIG_TYPE3={   
+    "row_offset": 0.2,
+    "headers": [
+        "Date",
+        "Details",
+        "Type",
+        "Payment",
+        "Receipt",
+        "Balance"
+        
+    ],
+    "description_column": "Details",
+    "columns": {
+        "Date": [
+            0,
+            1.5
+        ],
+        "Details": [
+            2,
+            2
+        ],
+        "Type": [
+            0,
+            2
+        ],
+         "Payment": [
+            1,
+            0
+        ],
+        "Receipt": [
+            0,
+            1.2
+        ],
+        "Balance": [
+            1,
+            0.2
+        ]
+
+    }
+}
+
 
 #TYPE 1 functions starts
 
@@ -378,6 +419,10 @@ def classify_barclays_statement(payload: dict) -> str:
     if "your business accounts" in text:
         return "Type1"
 
+    #3. search critera / search results always present on page 1
+    
+    if "search criteria" in text or "search results" in text:
+        return "Type3"
     # -------------------------
     # Transaction-only signals
     # -------------------------
@@ -391,6 +436,12 @@ def classify_barclays_statement(payload: dict) -> str:
     # -------------------------
     # Fallback scoring
     # -------------------------
+
+    Type1_keywords = [
+    "account information",
+    "business current account",
+    "agreed limits"
+    ]
     Type2_keywords = [
         "transactions",
         "available balance",
@@ -398,20 +449,24 @@ def classify_barclays_statement(payload: dict) -> str:
         "money out",
         "description",
     ]
+    Type3_keywords = [
+        "Total Receipt Amount / Receipt Count",
+        "Opening Ledger",
+        'Total Receipt Amount / Receipt Count',
+        'Transaction Count'
 
-    Type1_keywords = [
-        "account information",
-        "business current account",
-        "agreed limits"
     ]
 
     transaction_score = sum(1 for kw in Type2_keywords if kw in text)
     summary_score = sum(1 for kw in Type1_keywords if kw in text)
+    type3_score = sum(1 for kw in Type3_keywords if kw in text)
 
-    if summary_score > transaction_score:
+    if summary_score > transaction_score and summary_score > type3_score:
         return "Type1"
-    elif transaction_score > summary_score:
+    elif transaction_score > summary_score and transaction_score > type3_score:
         return "Type2"
+    elif type3_score > summary_score and type3_score > transaction_score:
+        return "Type3"
 
     return "unknown"
  
@@ -473,6 +528,20 @@ def barclays_parser(payload):
             "out": "debit",
             "Balance": "balance"
             }, inplace=True)
+
+    elif Type=="Type3":
+        data = add_single_line_words_to_json(payload)
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=False ,  y_proximity=0.13)
+        df = process_and_merge(extrated_rows_coordinates,not_merge=False)
+        df_filter_empty_date=filter_rows_by_date(df)
+        df_filter_empty_date.rename(columns={
+            "Date": "date",
+            "Details": "particulars",
+            "Payment": "debit",
+            "Receipt": "credit",
+            "Balance": "balance"
+            }, inplace=True)
+        df_filter_empty_date.drop(columns=['Type','page_no'], inplace=True)
         
         return df_filter_empty_date
  
