@@ -301,10 +301,12 @@ def get_combined_revenue_stats(combined_results_array: List[Dict[str, Any]]) -> 
     count = len(combined_results_array)
     unique_months = set()
     account_non_true_sum = 0
+    account_true_sum = 0 
     for res_arr in combined_results_array:
         revenue_stats = res_arr.get('revenueStatistics')
         for stmt in res_arr.get("statementsSummary", []):
             account_non_true_sum += stmt.get("nonTrueCredits", 0)
+            account_true_sum += stmt.get("trueCredits", 0)
             unique_months.add(stmt.get("startMonthYear", 0))
         
         if revenue_stats:
@@ -333,6 +335,10 @@ def get_combined_revenue_stats(combined_results_array: List[Dict[str, Any]]) -> 
     
     combined['combinedAverageDailyBalance'] /= count
     combined['combinedAverageDailyTrueBalance'] /= count
+
+    combined['month']["averageMonthlyTrue_Revenue"] = account_true_sum/len(unique_months)
+    combined['annual']["averageMonthlyTrue_Revenue"] = account_true_sum/len(unique_months) * 12
+
     combined['month']["averageMonthlyNon_True_Revenue"] = account_non_true_sum/len(unique_months)
     combined['annual']["averageMonthlyNon_True_Revenue"] = (account_non_true_sum/len(unique_months)) * 12
     
