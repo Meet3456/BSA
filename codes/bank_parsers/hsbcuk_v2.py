@@ -149,7 +149,7 @@ def filter_rows_by_date(df):
 
     return df.iloc[valid_indices]
 
-def merge_split_rows(df):
+def merge_split_rows_t1(df):
     """
     Merges rows that were split across multiple lines back into single rows.
     A split row is identified by having a NaN/empty Date value,
@@ -175,9 +175,9 @@ def merge_split_rows(df):
             # A continuation row has no Date value
             if pd.isna(next_row['Date']) or str(next_row['Date']).strip() == '':
                 # Append the continuation text to the current row's description
-                continuation_text = str(next_row['Transaction']).strip()
+                continuation_text = str(next_row['Description']).strip()
                 if continuation_text and continuation_text != 'nan':
-                    row['Transaction'] = str(row['Transaction']).strip() + ' ' + continuation_text
+                    row['Description'] = str(row['Description']).strip() + ' ' + continuation_text
                 j += 1
             else:
                 break
@@ -187,7 +187,40 @@ def merge_split_rows(df):
     
     return pd.DataFrame(merged_rows).reset_index(drop=True)
 
-def merge_split_rows1(df):
+
+def merge_split_rows_t2(df):
+    ndf = df.copy()
+    """
+    Merges rows that were split across multiple lines back into single rows.
+    A split row is identified by having a NaN/empty Date value,
+    meaning it's a continuation of the previous row's description.
+    
+    Args:
+        df: DataFrame with columns like Date, Description, out, in, Balance
+    
+    Returns:
+        DataFrame with split rows merged
+    """
+    rows_to_drop  = []
+    for i in range(1,len(df)):
+        prev_row = i-1
+        if not( ndf.iloc[i]['out']=='' and ndf.iloc[i]['in']=='' and ndf.iloc[i]['Balance']==''):
+            # rows_to_drop.append(prev_row)
+
+            while ndf.iloc[prev_row]['out']=='' and ndf.iloc[prev_row]['in']=='' and ndf.iloc[prev_row]['Balance']=='':
+                rows_to_drop.append(prev_row)
+                ndf.iloc[i]['type'] = str(ndf.iloc[prev_row]['type']+" " + ndf.iloc[i]['type'])
+                ndf.iloc[i]['in'] = str(ndf.iloc[prev_row]['in']+" " + ndf.iloc[i]['in'])
+                ndf.iloc[i]['out'] = str(ndf.iloc[prev_row]['out']+" " + ndf.iloc[i]['out'])
+                ndf.iloc[i]['Balance'] = str(ndf.iloc[prev_row]['Balance']+" " + ndf.iloc[i]['Balance'])
+                ndf.iloc[i]['Date'] = str(ndf.iloc[prev_row]['Date']+" " + ndf.iloc[i]['Date'])
+                prev_row -=1
+
+    ndf.drop(rows_to_drop , inplace = True)
+    
+    return ndf
+
+def merge_split_rows_t3(df):
     """
     Merges rows that were split across multiple lines back into single rows.
     A split row is identified by having a NaN/empty Date value,
@@ -290,13 +323,12 @@ def HSBC_UK_parser(payload):
     
     if doctype ==1:
         # print("Used type 1")
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
-
-        df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.2,not_merge=False)
+        extrated_rows_coordinates_1_tf = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
+        df = process_and_merge(extrated_rows_coordinates_1_tf,Y_THRESHOLD=0.2,not_merge=False)
 
         df_filter = filter_rows_by_date(df)
-    
-        df_filter.rename(columns={
+        df_merge =  merge_split_rows_t1(df_filter)
+        df_merge.rename(columns={
             "Date": "date",
             "Description": "particulars",
             "out": "credit",
@@ -304,39 +336,31 @@ def HSBC_UK_parser(payload):
             "Balance": "balance"
             }, inplace=True) 
         
-        return df_filter
+        return df_merge
 
     elif doctype == 2:
         # print("used type 2")
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True)
-
-        df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.3,not_merge=True)
-
-        df_filter = filter_rows_by_date(df)
-    
-
-
-        cleaned_data = clear_stmnt_end(df_filter)
-        cleaned_data.rename(columns={
+        extrated_rows_coordinates_2_tf = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)
+        df_tf = process_and_merge(extrated_rows_coordinates_2_tf,Y_THRESHOLD=0.3,not_merge=True)
+        df_filter_tf = filter_rows_by_date(df_tf)
+        cleaned_data_tf = clear_stmnt_end(df_filter_tf)
+        mrg_clean_df = merge_split_rows_t2(cleaned_data_tf)
+        mrg_clean_df.rename(columns={
             "Date": "date",
             "type": "particulars",
             "out": "debit",
             "in": "credit",
             "Balance": "balance"
-            }, inplace=True) 
+            }, inplace=True)
 
-        return cleaned_data
+        return mrg_clean_df
     else : 
         # print("Used type 3 ")
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=True)
+        extrated_rows_coordinates_3_tf = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=False)
 
-        df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.3,not_merge=False)
-
-        df_filter = filter_rows_by_date(df)
-        merge_df = merge_split_rows1(df_filter)
-
-    
-
+        df_t3 = process_and_merge(extrated_rows_coordinates_3_tf,Y_THRESHOLD=0.3,not_merge=False)
+        df_filter = filter_rows_by_date(df_t3)
+        merge_df = merge_split_rows_t3(df_filter)
         merge_df.rename(columns={
             "Date": "date",
             "Description": "particulars",
