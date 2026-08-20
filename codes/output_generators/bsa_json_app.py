@@ -766,7 +766,8 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
     log.success('Non True Transactions DF generation complete')
 
     # Date ranges identification
-    date_ranges = extract_date_ranges.get_date_ranges(result_ocr)
+    # date_ranges = extract_date_ranges.get_date_ranges(result_ocr)
+    date_ranges = {}
     log.success('Non True Transactions DF generation complete')
     print(f"date_ranges: {date_ranges}")
 
