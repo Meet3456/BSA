@@ -333,8 +333,8 @@ def get_combined_revenue_stats(combined_results_array: List[Dict[str, Any]]) -> 
     for key in combined['annual']:
         combined['annual'][key] /= count
     
-    combined['combinedAverageDailyBalance'] /= count
-    combined['combinedAverageDailyTrueBalance'] /= count
+    # combined['combinedAverageDailyBalance'] /= count
+    # combined['combinedAverageDailyTrueBalance'] /= count
 
     combined['month']["averageMonthlyTrue_Revenue"] = account_true_sum/len(unique_months)
     combined['annual']["averageMonthlyTrue_Revenue"] = account_true_sum/len(unique_months) * 12
