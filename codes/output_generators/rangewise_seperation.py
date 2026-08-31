@@ -108,10 +108,10 @@ def non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, 
 
         if days_diff <= 45:
             print("Calling single period function")
-            return process_single_period(df, basic_info, 0.0, start, end)
+            return process_single_period(df, basic_info, basic_info["Overdraft Limit"], start, end)
         else:
             print("Calling monthwise function")
-            return process_monthwise(df, basic_info, 0.0)
+            return process_monthwise(df, basic_info, basic_info["Overdraft Limit"])
 
     # Case 2: With date_ranges (range-wise processing)
     print("Date ranges found")
