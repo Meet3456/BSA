@@ -723,7 +723,7 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
     if isinstance(source_pdf, dict):
         df, result_ocr = json_to_df.convert_df_to_json(source_pdf)
     else:
-        df, result_ocr = analyzer_v7.analyze(
+        df, result_ocr,bank_name = analyzer_v7.analyze(
             source_pdf, start_page, end_page, start_date=start_date, end_date=end_date, req_id=req_id, for_jupyter=False
         )
     log.success('Analyzer Completed')
@@ -744,7 +744,7 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
         basic_info["Statement End"] = df.date.max().date().strftime(format="%d %b %Y")
         # bsa_json["Basic Information"] = basic_info
     else:
-        basic_info = bse_openai.bse_app_extract_all_json(df, result_ocr)
+        basic_info = bse_openai.bse_app_extract_all_json(df, result_ocr,bank_name)
         # bsa_json["Basic Information"] = basic_info
     log.success('Basic Information extraction using openai complete')
 

@@ -1561,4 +1561,4 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         # drop_df = get_dropped_rows_df(raw_df, initial_dropped_df, drop_dict)
         # return df, drop_df, result
 
-    return df, payload
+    return df, payload,bank_name

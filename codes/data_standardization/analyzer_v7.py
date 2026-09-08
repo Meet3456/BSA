@@ -37,11 +37,11 @@ def analyze(source, start_page=None, end_page=None, start_date='', end_date='', 
 
     log = logger.bind(req_id=req_id)
     log.info('Entering Standardizer')
-    df, result = standardizer.standardize(source, start_page, end_page, req_id=req_id)
+    df, result,bank_name = standardizer.standardize(source, start_page, end_page, req_id=req_id)
     log.success('Standardizer Completed')
     df = trim_df_with_dates(df, start_date=start_date, end_date=end_date)
 
     if for_jupyter: #so that recur_cat column gets modified in the df
         temp_var_1, temp_var_2 = metrics_recurring_inflow_outflow.metrics_inflow_outflow_recurring_parent_func(df)
 
-    return df, result
+    return df, result,bank_name

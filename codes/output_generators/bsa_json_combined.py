@@ -558,7 +558,7 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
 def send_bsa_json_combined(source_pdf, non_true_txn_keywords, content_type="application/pdf", req_id="", start_date="", end_date=""):
     # Main function that compiles all information from other functions into a single dictionary to convert and send as json
 
-    df, result = analyzer_v7.analyze(
+    df, result, bank_name = analyzer_v7.analyze(
         source_pdf, start_date, end_date, for_jupyter=False
     )
 

@@ -338,9 +338,13 @@ def get_year_month_days(df, result):
     return ("From " + start_date.strftime(format="%d %b %Y") + " to " + end_date.strftime(format="%d %b %Y"))
 
 
-def get_personal_details_from_openai(result):
+def get_personal_details_from_openai(result,bank_name=""):
     read_results = result['analyzeResult']['pages']
-    text = ' '.join([x['content'] for x in read_results[0]['lines']])
+    if bank_name.lower().strip() == "barclays".lower().strip():
+        selected_pages = [read_results[0], read_results[2]]
+        text = '\n'.join(' '.join(x['content'] for x in page['lines']) for page in selected_pages)
+    else:
+        text = ' '.join([x['content'] for x in read_results[0]['lines']])
     return text
 
 def extract_information1(text):
@@ -841,7 +845,7 @@ def build_payload_basic_info(text: str):
     }
  
 
-def bse_app_extract_all_json(df, result):
+def bse_app_extract_all_json(df, result,bank_name):
     """
     The extracted fields with the None type are specefically for the json format.
     """
@@ -849,7 +853,7 @@ def bse_app_extract_all_json(df, result):
     temp_date_str = temp_date_str.replace('From', '')
     start_date, end_date = [pd.to_datetime(x.strip()) for x in temp_date_str.split('to')]
     
-    text = get_personal_details_from_openai(result)
+    text = get_personal_details_from_openai(result,bank_name)
     # print("="*100)
     # print("Text for basic info extraction:", text)
     # SAVE TEXT TO FILE FOR DEBUGGING
