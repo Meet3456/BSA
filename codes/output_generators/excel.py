@@ -2674,7 +2674,7 @@ def save_excel_file(wb, req_id=""):
 def excel_main_func(
     source_pdf, non_true_txn_keywords=[], content_type="application/pdf", req_id="", start_date="", end_date=""
 ):
-    df, result = analyzer_v7.analyze(
+    df, result , bank_name = analyzer_v7.analyze(
         source_pdf, start_date, end_date, for_jupyter=False
     )
 

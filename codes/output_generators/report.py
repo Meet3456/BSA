@@ -182,7 +182,7 @@ def get_recurring_html_table(recurring_tran):
 
 def send_as_json(source_pdf, content_type='application/pdf', req_id = '', start_date='', end_date=''):
 
-    df, result = analyzer_v7.analyze(source_pdf, start_date, end_date, for_jupyter=False)
+    df, result ,bank_name = analyzer_v7.analyze(source_pdf, start_date, end_date, for_jupyter=False)
 
     bse_personal_information_html = bse_openai.bse_extract_all(df, result, source_pdf, content_type)
     summary_metrics_html, top_debits_lines_html, top_credits_lines_html = metrics_account_summary.get_account_summary_full(df)
@@ -198,7 +198,7 @@ def create_pdf_report(source_pdf, content_type='application/pdf', req_id = '', s
         with Pdf.open(BytesIO(source_pdf)) as w:
             pass
 
-    df, result = analyzer_v7.analyze(source_pdf, start_date, end_date, for_jupyter=False)
+    df, result, bank_name = analyzer_v7.analyze(source_pdf, start_date, end_date, for_jupyter=False)
     graphing.create_and_save_graphs(df, req_id)
     logger.success('Graphs created and saved')
 
