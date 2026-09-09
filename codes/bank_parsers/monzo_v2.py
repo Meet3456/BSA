@@ -10,11 +10,41 @@ import itertools
 import numpy as np
  
 from bank_parsers.standard_tabel_extractor_with_config.line_add_azure import add_single_line_words_to_json
-from bank_parsers.standard_tabel_extractor_with_config.row_splitter import process_and_merge
+from bank_parsers.standard_tabel_extractor_with_config.row_splitter_v1 import process_and_merge
 from bank_parsers.standard_tabel_extractor_with_config.extract_by_coordinates import extract_by_coordinates
  
  
 CONFIG_TYPE1 = {   
+    "row_offset": 0.2,
+    "headers": [
+        "Date",
+        "Description",
+        "(GBP)",
+        "Balance"
+    ],
+    "description_column": "Description",
+    "columns": {
+        "Date": [
+            0.5,
+            1.5
+        ],
+        "Description": [
+            0.5,
+            3
+        ],
+        "(GBP)": [
+            -1,
+            1.5
+        ],
+        "Balance": [
+            0.5,
+            0.3
+        ]
+
+    }
+}
+
+CONFIG_TYPE2 = {   
     "row_offset": 0.2,
     "headers": [
         "Date",
@@ -30,7 +60,7 @@ CONFIG_TYPE1 = {
         ],
         "Description": [
             0.5,
-            3
+            2.2
         ],
         "Amount": [
             0.7,
@@ -43,6 +73,97 @@ CONFIG_TYPE1 = {
 
     }
 }
+
+def merge_split_monzo_rows(df, date_col="Date", desc_x_col="description_coordinates.x_min"):
+    date_start_pattern = re.compile(r"^\d{1,2}/\d{1,2}/\d{2,4}$")
+
+    def clean_text(value):
+        if pd.isna(value):
+            return ""
+        return str(value).strip()
+
+    def first_notna(values):
+        for value in values:
+            if not pd.isna(value):
+                return value
+        return np.nan
+
+    def merge_date_values(values):
+        parts = [clean_text(value) for value in values if clean_text(value)]
+        if not parts:
+            return ""
+
+        date_part = next((part for part in parts if date_start_pattern.match(part)), parts[0])
+        suffix = next((part for part in parts if part != date_part and not date_start_pattern.match(part)), "")
+
+        if suffix and re.match(r"^\d{1,2}/\d{1,2}/\d{2}$", date_part):
+            return f"{date_part}{suffix}"
+        return date_part
+
+    def merge_group(group):
+        merged = {}
+        for col in df.columns:
+            values = group[col].tolist()
+
+            if col == date_col:
+                merged[col] = merge_date_values(values)
+            elif df[col].dtype == "object" or pd.api.types.is_string_dtype(df[col]):
+                text_values = [clean_text(value) for value in values if clean_text(value)]
+                merged[col] = " ".join(text_values)
+            else:
+                merged[col] = first_notna(values)
+        return merged
+
+    rows = []
+    pending = []
+
+    for _, row in df.iterrows():
+        date_text = clean_text(row.get(date_col, ""))
+        is_date_start = bool(date_start_pattern.match(date_text))
+        is_year_suffix = bool(date_text) and not is_date_start
+
+        if is_date_start:
+            if pending:
+                rows.extend(existing_row.to_dict() for existing_row in pending)
+            pending.append(row)
+            continue
+
+        if pending:
+            pending.append(row)
+            if is_year_suffix:
+                rows.append(merge_group(pd.DataFrame(pending)))
+                pending = []
+            continue
+
+        rows.append(row.to_dict())
+
+    if pending:
+        rows.extend(existing_row.to_dict() for existing_row in pending)
+
+    return pd.DataFrame(rows, columns=df.columns)
+
+
+def dataframe_to_nested_json(df):
+    rows = []
+
+    for row in df.to_dict(orient="records"):
+        nested_row = {}
+
+        for col, value in row.items():
+            if pd.isna(value):
+                continue
+
+            keys = col.split(".")
+            current = nested_row
+
+            for key in keys[:-1]:
+                current = current.setdefault(key, {})
+
+            current[keys[-1]] = value
+
+        rows.append(nested_row)
+
+    return rows
 
 def contains_monzo_pot_statement(page: dict) -> bool:
     """
@@ -99,7 +220,7 @@ def merge_cross_page_descriptions(df):
         is_only_desc = (
             is_empty(curr["Date"]) and
             not is_empty(curr["Description"]) and
-            is_empty(curr["Amount"]) and
+            is_empty(curr["(GBP)"]) and
             is_empty(curr["Balance"])
         )
 
@@ -199,6 +320,14 @@ def drop_rows_with_non_date_values(df, date_col="date", date_format="%d/%m/%Y"):
     return cleaned_df
 
 
+def merge_group(g):
+    return pd.Series({
+        'Date': g['Date'].iloc[0],  # first (non-null) date in the group
+        'Description': ' '.join(g['Description'].dropna().astype(str).str.strip()),
+        'Amount': g['Amount'].dropna().sum() if g['Amount'].notna().any() else np.nan,
+        'Balance': g['Balance'].dropna().iloc[-1] if g['Balance'].notna().any() else np.nan,
+        'page_no': g['page_no'].iloc[0]
+    })
 
 
 
@@ -208,18 +337,40 @@ def monzo_parser(payload):
     payload = filter_pages(payload)
     data = add_single_line_words_to_json(payload,y_threshold=0.03)
     extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
-    merged_rows =  process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.35,not_merge=False)
-    merged_rows_cross_page = merge_cross_page_descriptions(merged_rows)
+    if extrated_rows_coordinates:
+        merged_rows =  process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.3,not_merge=False)
+        merged_rows_cross_page = merge_cross_page_descriptions(merged_rows)
 
-    merged_rows_cross_page.rename(columns={
-        "Date": "date",
-        "Description": "particulars",
-        "Amount": "amt",
-        "Balance": "balance"
-    }, inplace=True)
+        merged_rows_cross_page.rename(columns={
+            "Date": "date",
+            "Description": "particulars",
+            "(GBP)": "amt",
+            "Balance": "balance"
+        }, inplace=True)
 
-    df_new = merged_rows_cross_page.drop(columns=['page_no'])
-    df_filter = drop_rows_with_non_date_values(df_new)
-    df_filter['date'] = pd.to_datetime(df_filter['date'], format='%d/%m/%Y').dt.strftime('%Y-%m-%d')
+        df_new = merged_rows_cross_page.drop(columns=['page_no'])
+        df_filter = drop_rows_with_non_date_values(df_new)
+        df_filter['date'] = pd.to_datetime(df_filter['date'], format='%d/%m/%Y').dt.strftime('%Y-%m-%d')
+    else:
+        
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2, data, table_filter=False, y_proximity=0.1)
+        extrated_rows_coordinates = pd.json_normalize(extrated_rows_coordinates)
+        extrated_rows_coordinates = merge_split_monzo_rows(extrated_rows_coordinates)
+        extrated_rows_coordinates = dataframe_to_nested_json(extrated_rows_coordinates)
+        merged_rows =  process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=False)
+        df = merged_rows.replace(r'^\s*$', np.nan, regex=True)
+        df = merged_rows.replace(r'^\s*$', np.nan, regex=True)
 
+        # Create a group key: increments every time a new Date appears
+        group_key = df['Date'].notna().cumsum()
+
+        # Define how to merge each column when rows are combined
+
+        df_filter = df.groupby(group_key).apply(merge_group).reset_index(drop=True)
+        df_filter.rename(columns={
+                            "Date": "date",
+                            "Description": "particulars",
+                            "Amount": "amt",
+                            "Balance": "balance"
+                            }, inplace=True)
     return df_filter
