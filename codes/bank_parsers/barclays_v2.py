@@ -528,6 +528,7 @@ def barclays_parser(payload):
             "out": "debit",
             "Balance": "balance"
             }, inplace=True)
+        return df_filter_empty_date
 
     elif Type=="Type3":
         data = add_single_line_words_to_json(payload)
