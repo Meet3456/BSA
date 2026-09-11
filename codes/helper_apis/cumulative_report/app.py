@@ -166,7 +166,7 @@ async def cumulative_report(request: RequestModel):
         return JSONResponse(
             content={
                 "ref_id": ref_id,
-                "data": {"results": results},
+                "data": {"results": results,"All_Non_True_Transactions": non_true_transactions},
                 "success": final_success,
                 "error_message": final_error_message,
             },
