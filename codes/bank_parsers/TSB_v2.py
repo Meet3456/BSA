@@ -44,8 +44,7 @@ CONFIG_TYPE = {
     }
 }
 
-import pandas as pd
-import re
+
 
 def filter_rows_by_date(df):
     """
@@ -160,9 +159,10 @@ def merge_split_rows1(df):
 def TSB_parser(payload):
     data = add_single_line_words_to_json(payload)
 
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE,data,table_filter=True)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE,data,table_filter=False)
+    
 
-    df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=False)
+    df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.2,not_merge=False)
 
     df_filter = filter_rows_by_date(df)
 
