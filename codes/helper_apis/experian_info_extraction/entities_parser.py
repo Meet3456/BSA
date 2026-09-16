@@ -1,3 +1,4 @@
+import os
 import helper_apis.experian_info_extraction.get_entities as get_entities
 import re
 import math
@@ -426,20 +427,27 @@ class Parser:
 			stop_words_pattern = "|".join(map(re.escape, stop_words))
 
 			pattern_1 = re.compile(
-				rf'{re.escape(field_name)}\s*:?\s*(.+?)(?=\s+(?:{stop_words_pattern})\b|$)',
+				rf'{re.escape(field_name)}\s*:?\s*(.*?)(?=\s*(?:{stop_words_pattern})\b|$)',
 				re.IGNORECASE
 			)
 			match = pattern_1.search(block_text)
 			if match:
-				return match.group(1).strip()
+				forward_value = match.group(1).strip() 			# added
+				if forward_value: 
+					return forward_value
 
-			pattern_2 = re.compile(
-				rf'(.+?)\s+{re.escape(field_name)}(?=\s|$)',
-				re.IGNORECASE
-			)
-			matches = pattern_2.findall(block_text)
-			if matches:
-				return matches[-1].strip()
+			# Case 2:  reversed Value -> Label order 
+			# Find FieldName's position and look backward only as far as the nearest preceeding stop word (or start of block)
+			field_match = re.search(rf'{re.escape(field_name)}(?=\s|$)', block_text, re.IGNORECASE)
+			if field_match:
+				text_before = block_text[:field_match.start()]
+				last_stop_end = 0
+				for sw in stop_words:
+					for m in re.finditer(re.escape(sw), text_before, re.IGNORECASE):
+						last_stop_end = max(last_stop_end, m.end())
+				candidate = text_before[last_stop_end:].strip()
+				if candidate:
+					return candidate
 
 			return None
 
@@ -466,7 +474,7 @@ class Parser:
 		credit_limit = get_value(
 			"Credit Limit",
 			[
-				"Mortgage New Flags", "Current Status", "Worst Status", "Payment Frequency",
+				"Mortgage New Flags", "Current Status", "Worst Status", "Payment Frequency", "Flag Setting",
 				"Monthly Payment", "Repayment Period", "Flag Setting", "No. of Credit Cards Issued",
 				"BUDGET LOGISTICS LTD", "Close Date", "Default Date", "Default Balance"
 			]
@@ -789,10 +797,13 @@ class Parser:
 			account_type = str(block.get('account_type') or '').lower().strip()
 			credit_limit = block.get('credit_limit')
 
-			is_bank = 'bank' in company_type
-			is_current = 'current' in account_type and 'account' in account_type
-
-			if is_bank and is_current:
+			combined = f"{company_type} {account_type}"
+			is_bank_current = (
+				'bank' in combined
+				and 'current' in combined
+				and 'account' in combined
+			)
+			if is_bank_current:
 				filtered.append(block)
 				if len(filtered) >= 2:
 					return (None, False)

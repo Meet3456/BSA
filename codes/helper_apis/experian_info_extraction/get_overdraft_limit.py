@@ -3,6 +3,8 @@ import helper_apis.experian_info_extraction.cais_structured_helper as cais_struc
 import requests
 import time
 import math
+import json
+import os
 
 # post_url = "https://arya-bsa-uk-1.cognitiveservices.azure.com/formrecognizer/documentModels/prebuilt-read:analyze?api-version=2023-07-31&stringIndexType=textElements"
 # apim_key = "6dyEmHWhqL9mkK3tpvWVkl9egj30xVeutGADzMIV9pPGRvxx3nPWJQQJ99BFACmepeSXJ3w3AAALACOGNoTP"
