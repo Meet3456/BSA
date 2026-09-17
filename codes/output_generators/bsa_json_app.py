@@ -749,7 +749,8 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
     log.success('Basic Information extraction using openai complete')
 
     # match = re.match(r'^xxxx xxxx xxxx (\d+)$', basic_info['Account Number'])
-    match = re.match(r'^(?:xxxx xxxx xxxx |\*{4})(\d+)$', basic_info['Account Number'])
+    print()
+    match = re.match(r'^(?:xxxx xxxx xxxx |\*{4} )(\d+)$', basic_info['Account Number']) 
     if match :
         basic_info['Account Number'] = match.group(1)
     # overdraft_limit = {}
