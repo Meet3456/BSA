@@ -279,7 +279,7 @@ def clear_stmnt_end(df):
         val = df['type'].iloc[idx]
 
         # A new statement block begins here.
-        if val == 'BALANCE BROUGHT FORWARD':
+        if val == 'BALANCE BROUGHT FORWARD' or val == 'ORWARD':
             # print(f"[Block Start] Found {val} at index {idx}")
             start = idx
 
