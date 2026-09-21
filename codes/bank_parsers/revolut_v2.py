@@ -114,21 +114,28 @@ def merge_split_rows(df):
     return pd.DataFrame(merged_rows).reset_index(drop=True)
  
  
+def convert_date_format(df, col_name):
+    df = df.copy()
+    df[col_name] = pd.to_datetime(df[col_name], errors='coerce')
+    df = df[df[col_name].notna()].reset_index(drop=True)  # drops footer rows (617-620)
+    df[col_name] = df[col_name].dt.strftime("%Y-%m-%d")
+    return df
+
 def revolut_parser(payload):
  
     data = add_single_line_words_to_json(payload)
     extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
     df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
  
-    df_filter = filter_rows_by_date(df)
-    merge_df=merge_split_rows(df_filter)
-    
-    merge_df.rename(columns={
+    #df_filter = filter_rows_by_date(df)
+    merge_df=merge_split_rows(df)
+    dated_df = convert_date_format(merge_df, 'Date')
+    dated_df.rename(columns={
     "Date": "date",
     "Description": "particulars",
     "in": "credit",
     "out": "debit",
     "Balance": "balance"
     }, inplace=True)
-    
-    return merge_df
+    reversed_df = dated_df.iloc[::-1].reset_index(drop=True)
+    return reversed_df
