@@ -15,16 +15,3 @@ services:
                   options:
                     max-size: "1g"
                     max-file: "2"
-         bsa_uk_run2:
-                image: forms_image_v23_bank:latest
-                container_name: bsa_uk_edit
-                command: ["bash", "/scripts/run_edit.sh"]
-                volumes:
-                          - /home/arya/bsa_uk:/home/ubuntu/bsa_uk
-                network_mode: host
-                restart: always
-                logging:
-                  driver: "json-file"
-                  options:
-                    max-size: "1g"
-                    max-file: "2"
