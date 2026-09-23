@@ -310,26 +310,34 @@ class RequestModelEdit(BaseModel):
 async def update_transaction_file(reference_id: RequestModelEdit):
     db = client['bankStatement']
     collection = db['transactions']
-    status = "Unsuccessful"
+    # status = "Unsuccessful"
     New_Anomaly_months = []
     # 2. Find the document by its reference Id 
     # There are usually 2 docs in db with same ref_id but different Obj Id
     try:
         transaction_files = list(collection.find({"ref_id": reference_id.ref_id ,'reqIds': 'cumulative'}))
     except Exception as e:
-        status = "Invalid reference id"
-        return status ,None
+        return {
+                    "status": False,
+                    "error_message": "Invalid reference ID"
+                }
 
-    
     # Check if there are 2 docs in list
     try:
         # Take the second one and check for transactions
         transaction_file = transaction_files[0]
         if 'combined_transactions' not in transaction_file:
             status = f"Unsuccessful , No transactions found with given ref_id"
-            return status, None
+            return {
+            "status": False,
+            "error_message": "Couldn't find transactions in ref_id "
+            }
     except Exception as e:
-        status  ="Couldn't find transactions in ref_id "
+        
+        return {
+            "status": False,
+            "error_message": "Couldn't find transactions in ref_id "
+        }
 
     
     #3. Iterate through each page of transactions and update the necessary fields
@@ -392,7 +400,7 @@ async def update_transaction_file(reference_id: RequestModelEdit):
                 #7. Update the basic_info fields for the month 
                 update_field = {
                     'Statement Start': df_month['date'].min(),
-                    'End date': df_month['date'].max(),
+                    'Statement End': df_month['date'].max(),
                     'Total Credits': float(df_month['credit'].fillna(0).sum()),
                     'Total Debits': float(df_month['debit'].fillna(0).sum()),
                     'Opening Balance': float(df_month['balance'].iloc[0]),
@@ -401,8 +409,13 @@ async def update_transaction_file(reference_id: RequestModelEdit):
 
                 #8. month_data is a dictionary; update its nested dictionary directly.
                 month_data.setdefault("basic_info", {}).update(update_field)
+
             except Exception as e:
-                status =  f"Unsuccessful, {e}"
+                # If code fails to perfrom any operation on data
+                return {
+                        "status": False,
+                        "error_message": f"Unsuccessful, Unable to process data"
+                    }
 
     #9. Save all per-month dictionary updates back to MongoDB.
     try:
@@ -410,14 +423,17 @@ async def update_transaction_file(reference_id: RequestModelEdit):
             {"_id": ObjectId(transaction_file['_id'])},
             transaction_file,
         )
+        # Database is successfully updated with latest changes
         if result.raw_result['n'] ==1:
-            status = "Successful"
+            return {
+                "status": True,
+                "error_message": ""
+            }
+        
     except Exception as e:
-        status = 'Unsuccessful, Unable to update mongo db'
-
-    #10. Return the status and whether new anomalies were found
-    if len(New_Anomaly_months) > 0:
-        return status ,True
-    else:
-        return status ,False
+        # If database is not updates for any reason
+        return {
+                        "status": False,
+                        "error_message": f"Unsuccessful, Unable to update database"
+                    }
 
