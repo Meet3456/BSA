@@ -16,16 +16,16 @@ CONFIG_TYPE = {
     "description_column": "Description",
     "columns": {
         "Date": [
-            0.2,
-            1.5
+            0.1,
+            0.6
         ],
         "Card": [
-            0.2,
-            2.5
+            0.3,
+            2.0
         ],
         "Description": [
             0.1,
-            3.4
+            3.0
         ],
         "Amount": [
             0.2,
@@ -103,12 +103,12 @@ def merge_split_rows(df):
             next_row = df.iloc[j]
             
             # A continuation row has no Date value
-            if pd.isna(next_row['Date']) or str(next_row['Date']).strip() == '':
+            if (pd.isna(next_row['Date']) or str(next_row['Date']).strip() == '') :
                 # Append the continuation text to the current row's description
                 continuation_text = str(next_row['Transaction']).strip()
                 if continuation_text and continuation_text != 'nan':
                     row['Transaction'] = str(row['Transaction']).strip() + ' ' + continuation_text
-                j += 1
+                j += 1      
             else:
                 break
         
@@ -155,34 +155,110 @@ def merge_split_rows1(df):
     
     return pd.DataFrame(merged_rows).reset_index(drop=True)
 
+def clean_money_columns(temp):
+    """
+    Extracts valid monetary values from transaction cols - 'Incoming', 'Outgoing','Balance','Amount' columns.
+    Keeps only rows where 'Amount' and at least one of 'Incoming' or 'Outgoing' 
+    contain proper decimal numbers. Non-numeric values become NaN, and invalid rows are dropped.
+    """
+    #incoming_col = 'Incoming'
+    #outgoing_col = 'Outgoing'
+    amount_col = 'Amount'
+    balance_col = 'Balance'
+    money_cols = [amount_col, balance_col]
+    for col in money_cols:
+        # Convert to numeric, NaN if no match  
+        cleaned = (
+        temp[col]
+        .astype('string')
+        .str.replace(',', '', regex=False)
+        .str.extract(r"(\d+\.\d{2})")[0] 
+        ) 
+  
+
+
+        temp[col + '_clean'] = pd.to_numeric(
+        cleaned,
+        errors='coerce'
+        )
+    
+    valid_rows = (
+    temp[f'{balance_col}_clean'].notna()
+    
+    &
+    
+    (
+        temp[f'{amount_col}_clean'].notna()
+        #temp[f'{incoming_col}_clean'].notna()
+        #|
+        #temp[f'{outgoing_col}_clean'].notna()
+    )
+    )
+
+    clean_df = temp[valid_rows].copy()
+    helper_cols = [
+        f'{col}_clean' for col in money_cols
+    ]
+
+    clean_df.drop(columns=helper_cols, inplace=True)
+    #rejected_df = temp[~valid_rows].copy()
+    
+    return clean_df
+
+def date_filler(df):
+    """
+    Fills missing dates in a DataFrame by propagating the last valid date forward.
+    If the first row has a missing date, it will remain NaN.
+
+    Args:
+        df: DataFrame with a 'date' column
+
+    Returns:
+        DataFrame with missing dates forward-filled.
+    """
+    df = df.copy()
+    df['Date'] = df['Date'].replace('', pd.NA)  # in case blanks are '' not NaN
+    df['Date'] = df['Date'].ffill()
+    return df
 
 def zempler_parser(payload):
     data = add_single_line_words_to_json(payload)
-    extrated_rows_coordinates=  extract_by_coordinates(CONFIG_TYPE,data,table_filter=True)
-    df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
-    df_filter = filter_rows_by_date(df)
-    merge_df=merge_split_rows(df_filter)
+    extracted_rows_coordinates=  extract_by_coordinates(CONFIG_TYPE,data,table_filter=False,y_proximity=0.15)
+    df = process_and_merge(extracted_rows_coordinates,Y_THRESHOLD=0.2,not_merge=True)
+
+    merge_df=merge_split_rows1(df)
+    #Some rows have missng dates to misalignment
+    filled_df = date_filler(merge_df)
+
+
+
+    #For removing footer rows 
+    cleaned_df = clean_money_columns(filled_df)
 
     sort_dates = pd.to_datetime(
-    merge_df['Date'],
+    cleaned_df['Date'],
     format='%d/%m/%Y',
     dayfirst=True   
     )
-    
-    merge_df = (
-    merge_df.assign(_date=sort_dates)
+
+
+    cleaned_df = (
+    cleaned_df.assign(_date=sort_dates)
     .groupby('_date', group_keys=False, sort=True)
     .apply(lambda x: x.iloc[::-1])
     .drop(columns='_date')
     .reset_index(drop=True)
     )
-    
-    merge_df=convert_date_format(merge_df,col_name="Date")
-    
-    merge_df.rename(columns = {"Date": "date",
+
+    cleaned_df=convert_date_format(cleaned_df,col_name="Date")
+
+    cleaned_df.rename(columns = {"Date": "date",
     "Description": "particulars",
     "Amount": "amt",
     "Balance": "balance"
     }, inplace=True)
-    
-    return merge_df
+
+
+
+
+    return cleaned_df
