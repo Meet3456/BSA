@@ -1463,7 +1463,7 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             df = royal_bank_of_scotland_v2.rboc_parser(payload)
         elif "Ulster".lower().strip() in bank_name.lower().strip():
             df = royal_bank_of_scotland_v2.rboc_parser(payload)
-        elif "ClearBank".lower().strip() in bank_name.lower().strip():
+        elif ("ClearBank".lower().strip() in bank_name.lower().strip()) or ("PrePay Technologies".lower().strip() in bank_name.lower().strip()):
             df = tide_v2.tide_parser(payload)
         elif "Lloyds".lower().strip() in bank_name.lower().strip():
             df = lloyds_v2.lloyds_parser(payload)
