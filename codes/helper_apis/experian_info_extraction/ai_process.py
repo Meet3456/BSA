@@ -2,6 +2,10 @@ import base64
 import helper_apis.experian_info_extraction.get_non_true_keywords as get_non_true_keywords
 import helper_apis.experian_info_extraction.get_overdraft_limit as get_overdraft_limit
 import ast
+from pymongo import MongoClient
+
+
+
 class Analyzer:
     def __init__(self):
         pass
@@ -151,7 +155,33 @@ class Analyzer:
 
             result['success'] = FLAG
             # print(f"[DEBUG] success={result['success']}, all_lines count={len(all_lines)}, blocks count={len(blocks)}", flush=True)
+            try:
+                client = MongoClient("mongodb://localhost:27017/")
+                db = client["bankStatement"]
+                collection = db["non_true_transactions"]
+                
+                if non_true_keywords or (
+                    isinstance(overdraft_data, dict)
+                    and overdraft_data.get("credit_limit") is not None
+                ):
 
+
+                    if non_true_keywords:
+                        collection.update_one(
+                            {"ref_id": ref_id},
+                            {"$set": {"non_true_keywords": non_true_keywords}},
+                            upsert=True,
+                        )
+
+                    if overdraft_data.get("credit_limit") is not None:
+                        collection.update_one(
+                            {"ref_id": ref_id},
+                            {"$set": {"overdraft_data": overdraft_data}},
+                            upsert=True,
+                        )
+                client.close()
+            except Exception as e:
+                print(f"Failed to store results in MongoDB: {e}")
             return result
 
         except Exception as e:
