@@ -32,7 +32,7 @@ import metrics
 import pandas as pd
 
 
-client = MongoClient('mongodb://localhost:27017/')# Change this later
+
 
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
@@ -54,7 +54,7 @@ class RequestModel(BaseModel):
 
 # DummyRequest class to mimic the expected input for Analyzer.process
 class DummyRequest:
-    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, start_time, app_id):
+    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, start_time, app_id,ref_id):
         self.req_id = req_id
         self.app_id = app_id
         self.doc_base64 = doc_base64  # Note: process() expects "doc_base64" (singular)
@@ -66,6 +66,7 @@ class DummyRequest:
         self.start_date = start_date
         self.end_date = end_date
         self.start_time = start_time
+        self.ref_id = ref_id 
 
 # CORS Configuration
 origins = ["*"]
@@ -97,7 +98,7 @@ def decode_bytes_in_obj(obj):
     else:
         return obj
 
-def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, app_id):
+def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, app_id,ref_id):
     """Process a single PDF synchronously."""
     log = logger.bind(req_id=request_id)
     log.info("Processing PDF for this request ID")
@@ -115,7 +116,8 @@ def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, 
             start_date=start_date,
             end_date=end_date,
             start_time = start_time,
-            app_id = app_id
+            app_id = app_id,
+            ref_id = ref_id
         )
         result = analyzer.process(dummy_request)  # Now gets the full report with success, error_message, etc.
         log.success("Processing completed for this request ID")
@@ -193,7 +195,8 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 request_data.end_page,
                 request_data.start_date,
                 request_data.end_date,
-                request_data.app_id
+                request_data.app_id,
+                request_data.ref_id
             ))
         
         results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -308,6 +311,7 @@ class RequestModelEdit(BaseModel):
 
 @app.post('/api/v1/edit_bank_analyzer')
 async def update_transaction_file(reference_id: RequestModelEdit):
+    client = MongoClient('mongodb://localhost:27017/')# Change this later
     db = client['bankStatement']
     collection = db['transactions']
     # status = "Unsuccessful"

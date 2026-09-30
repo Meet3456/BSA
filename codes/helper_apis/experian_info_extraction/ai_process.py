@@ -179,6 +179,60 @@ class Analyzer:
                             {"$set": {"overdraft_data": overdraft_data}},
                             upsert=True,
                         )
+
+                        # Update the overdraft limit in basic_info for every
+                        # statement month in the cumulative transactions record.
+                        overdraft_limit = overdraft_data.get("credit_limit")
+                        transactions_collection = db["transactions"]
+                        transactions_collection.update_many(
+                            {"ref_id": ref_id, "reqIds": "cumulative"},
+                            [
+                                {
+                                    "$set": {
+                                        "combined_transactions.result.data.Non True Transactions": {
+                                            "$map": {
+                                                "input": {
+                                                    "$ifNull": [
+                                                        "$combined_transactions.result.data.Non True Transactions",
+                                                        [],
+                                                    ]
+                                                },
+                                                "as": "statement_month",
+                                                "in": {
+                                                    "$arrayToObject": {
+                                                        "$map": {
+                                                            "input": {"$objectToArray": "$$statement_month"},
+                                                            "as": "month_entry",
+                                                            "in": {
+                                                                "k": "$$month_entry.k",
+                                                                "v": {
+                                                                    "$mergeObjects": [
+                                                                        "$$month_entry.v",
+                                                                        {
+                                                                            "basic_info": {
+                                                                                "$mergeObjects": [
+                                                                                    {
+                                                                                        "$ifNull": [
+                                                                                            "$$month_entry.v.basic_info",
+                                                                                            {},
+                                                                                        ]
+                                                                                    },
+                                                                                    {"Overdraft Limit": float(overdraft_limit)},
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                    ]
+                                                                },
+                                                            },
+                                                        }
+                                                    }
+                                                },
+                                            }
+                                        }
+                                    }
+                                }
+                            ],
+                        )
                 client.close()
             except Exception as e:
                 print(f"Failed to store results in MongoDB: {e}")
