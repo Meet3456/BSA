@@ -116,7 +116,8 @@ def extract_statement_period_from_first_page(text):
         check5 = re.compile(r"\d{1,2}-[A-Z]{3}-\d{2}\s*(to|and|-|:|To:)\s*\d{1,2}-[A-Z]{3}-\d{2}", re.I)
         check6 = re.compile(r"\b\d{1,2}\s+[A-Za-z]{3,9}\s+(?:to|and|-|–)\s+\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\b", re.I)
         check7 = re.compile(r"\d{1,2}\s*-\s*\d{1,2}\s+[a-zA-Z]{3,9}\s+\d{4}", re.I)
-        all_checks = [check0, check1, check2, check3, check4, check5, check6,check7]
+        check8 = re.compile(r'\b\d{1,2}(?:st|nd|rd|th)\s+[A-Za-z]{3}\s+\d{4}\s+to\s+\d{1,2}(?:st|nd|rd|th)\s+[A-Za-z]{3}\s+\d{4}\b')
+        all_checks = [check0, check1, check2, check3, check4, check5, check6,check7,check8]
 
         for check in all_checks:
             found = check.search(text)
