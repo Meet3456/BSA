@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import traceback
 from kafka import KafkaProducer
+from pymongo import MongoClient
 import json
 import holidays
 
@@ -42,6 +43,34 @@ pd.set_option('display.max_columns', None)
 pd.set_option('display.max_rows', None)
 
 MCA_LIST = ["365 Business Finance", "Liberis", "Shopify Capital", "SqCap", "Square Capital", "Stripe Capital"]
+
+
+def apply_overdraft_limit_from_non_true_transactions(basic_info, req_id):
+    """Use the CAIS credit limit saved for this request, when one is available."""
+    if not req_id:
+        return basic_info
+
+    client = None
+    try:
+        client = MongoClient("mongodb://localhost:27017/")
+        document = client["bankStatement"]["non_true_transactions"].find_one(
+            {"ref_id": req_id},
+            {"overdraft_data.credit_limit": 1},
+        )
+        credit_limit = (document or {}).get("overdraft_data", {}).get("credit_limit")
+
+        # Do not overwrite an extracted limit when CAIS did not provide one.
+        if credit_limit is not None:
+            basic_info["Overdraft Limit"] = credit_limit
+            logger.info(f"Overdraft Limit updated from non_true_transactions for req_id: {req_id}")
+    except Exception as e:
+        # The report must still be generated if the credit-limit lookup is unavailable.
+        logger.warning(f"Unable to fetch overdraft limit for req_id {req_id}: {e}")
+    finally:
+        if client is not None:
+            client.close()
+
+    return basic_info
 
 
 def account_summary_json(df, df_non_true_txns,basic_information_list):
@@ -714,7 +743,7 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
     return obj
 
 
-def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start_page=None, end_page=None, req_id="", start_date="", end_date="", app_id=""):
+def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start_page=None, end_page=None, req_id="", start_date="", end_date="", app_id="",ref_id=""):
     # Main function that compiles all information from other functions into a single dictionary to convert and send as json
 
     log = logger.bind(req_id=req_id)
@@ -747,9 +776,10 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
         basic_info = bse_openai.bse_app_extract_all_json(df, result_ocr,bank_name)
         # bsa_json["Basic Information"] = basic_info
     log.success('Basic Information extraction using openai complete')
+    print("req_id",req_id)
+    basic_info = apply_overdraft_limit_from_non_true_transactions(basic_info, ref_id)
 
     # match = re.match(r'^xxxx xxxx xxxx (\d+)$', basic_info['Account Number'])
-    print()
     match = re.match(r'^(?:xxxx xxxx xxxx |\*{4} )(\d+)$', basic_info['Account Number']) 
     if match :
         basic_info['Account Number'] = match.group(1)
@@ -780,6 +810,7 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
 
     matches_balance = match_balances.match_balance_with_df(df_non_true_txns, balances) # (True, True)
 
+    print("basic_info",basic_info)
     # Non True Transactions rangewise
     bsa_json["Non True Transactions"] = rangewise_seperation.non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, date_ranges)
     # bsa_json["Non True Transactions"] = non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, date_ranges)

@@ -1,6 +1,5 @@
 version: '3.3'
 services:
-
          bsa_uk:
                 image: forms_image_v23_bank:latest
                 container_name: bsa_uk

@@ -79,7 +79,7 @@ def teya_parser(payload):
  
     data = add_single_line_words_to_json(payload)
 
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
 
 
     df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)

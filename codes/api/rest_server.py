@@ -25,6 +25,15 @@ from output_generators.bsa_json_app import get_combined_transactions
 from utils.logs_webhook import update_logs
 import json
 
+from pymongo import MongoClient
+from bson.objectid import ObjectId
+from data_standardization import generalised_postprocess
+import metrics
+import pandas as pd
+
+
+
+
 # Initialize FastAPI app
 app = FastAPI(title='Bank-Statement-Analyser-United-Kingdom')
 
@@ -45,7 +54,7 @@ class RequestModel(BaseModel):
 
 # DummyRequest class to mimic the expected input for Analyzer.process
 class DummyRequest:
-    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, start_time, app_id):
+    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, start_time, app_id,ref_id):
         self.req_id = req_id
         self.app_id = app_id
         self.doc_base64 = doc_base64  # Note: process() expects "doc_base64" (singular)
@@ -57,6 +66,7 @@ class DummyRequest:
         self.start_date = start_date
         self.end_date = end_date
         self.start_time = start_time
+        self.ref_id = ref_id 
 
 # CORS Configuration
 origins = ["*"]
@@ -88,7 +98,7 @@ def decode_bytes_in_obj(obj):
     else:
         return obj
 
-def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, app_id):
+def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, app_id,ref_id):
     """Process a single PDF synchronously."""
     log = logger.bind(req_id=request_id)
     log.info("Processing PDF for this request ID")
@@ -106,7 +116,8 @@ def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, 
             start_date=start_date,
             end_date=end_date,
             start_time = start_time,
-            app_id = app_id
+            app_id = app_id,
+            ref_id = ref_id
         )
         result = analyzer.process(dummy_request)  # Now gets the full report with success, error_message, etc.
         log.success("Processing completed for this request ID")
@@ -184,7 +195,8 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 request_data.end_page,
                 request_data.start_date,
                 request_data.end_date,
-                request_data.app_id
+                request_data.app_id,
+                request_data.ref_id
             ))
         
         results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -290,3 +302,142 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         error_details = traceback.format_exc()
         print(f"Unexpected error: {error_details}")
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+    
+
+
+
+class RequestModelEdit(BaseModel):
+    ref_id: str
+
+@app.post('/api/v1/edit_bank_analyzer')
+async def update_transaction_file(reference_id: RequestModelEdit):
+    client = MongoClient('mongodb://localhost:27017/')# Change this later
+    db = client['bankStatement']
+    collection = db['transactions']
+    # status = "Unsuccessful"
+    New_Anomaly_months = []
+    # 2. Find the document by its reference Id 
+    # There are usually 2 docs in db with same ref_id but different Obj Id
+    try:
+        transaction_files = list(collection.find({"ref_id": reference_id.ref_id ,'reqIds': 'cumulative'}))
+    except Exception as e:
+        return {
+                    "status": False,
+                    "error_message": "Invalid reference ID"
+                }
+
+    # Check if there are 2 docs in list
+    try:
+        # Take the second one and check for transactions
+        transaction_file = transaction_files[0]
+        if 'combined_transactions' not in transaction_file:
+            status = f"Unsuccessful , No transactions found with given ref_id"
+            return {
+            "status": False,
+            "error_message": "Couldn't find transactions in ref_id "
+            }
+    except Exception as e:
+        
+        return {
+            "status": False,
+            "error_message": "Couldn't find transactions in ref_id "
+        }
+
+    
+    #3. Iterate through each page of transactions and update the necessary fields
+    
+    for page_number, page in enumerate(
+        transaction_file['combined_transactions']['result']['data']['Non True Transactions']
+    ):
+        for month, month_data in page.items():
+            try:
+                #3. Convert the list of transactions for the month into a DataFrame for easier processing
+                df_month = pd.DataFrame(month_data.get("transactions", []))
+                if df_month.empty:
+                    continue
+
+                #4. Access required columns and bank name, then perform post-processing and anomaly detection
+                transaction_columns = ['date', 'particulars', 'credit', 'debit', 'balance']
+                bank_name = transaction_file['combined_transactions']['result']['data']['Non True Transactions'][page_number][month]['basic_info']['Bank Name']
+
+                #5. Perform generalised post-processing and check for amount-balance inconsistencies
+                df, drop_dict = generalised_postprocess.generalised_postprocess_main(
+                    df_month[transaction_columns], bank_name
+                )
+                check_result = metrics.metrics_rules_v2.amount_balance_inconsistency(df)
+
+                
+                #6. If anomalies are found, update the month_data dictionary with the relevant transactions
+                fraud_analysis = month_data.setdefault("fraud_analysis", {})
+                if len(check_result[2]) != 0:
+                    
+                    anomaly_indexes = check_result[2].index
+
+                    anomaly_transactions = [
+                        month_data.get("transactions", [])[index]
+                        for index in anomaly_indexes
+                    ]
+                    
+                    if 'message' in fraud_analysis:
+                        # Remove it from the in-memory document so replace_one does not restore it.
+                        del fraud_analysis['message']
+
+                    if 'Amount Tallying Inconsistency' in fraud_analysis:
+                        fraud_analysis = month_data.setdefault("fraud_analysis", {})
+                        # Remove previous anomaly data and message.
+                        fraud_analysis.pop("Amount Tallying Inconsistency", None)
+                        # Store thse newly detected anomalies.
+                        fraud_analysis["Amount Tallying Inconsistency"] = anomaly_transactions
+                        New_Anomaly_months.append(month)
+                    elif 'Amount Tallying Inconsistency' not in fraud_analysis:
+                        New_Anomaly_months += [month]
+
+                    month_data.setdefault("fraud_analysis", {}).update({
+                        "Amount Tallying Inconsistency": anomaly_transactions,
+                    })
+                elif len(check_result[2]) == 0 and 'message' not in fraud_analysis:
+                    fraud_analysis.pop("Amount Tallying Inconsistency", None)
+                    fraud_analysis["message"] = (
+                        "This statement period does not contain any anomalies"
+                    )
+
+                #7. Update the basic_info fields for the month 
+                update_field = {
+                    'Statement Start': df_month['date'].min(),
+                    'Statement End': df_month['date'].max(),
+                    'Total Credits': float(df_month['credit'].fillna(0).sum()),
+                    'Total Debits': float(df_month['debit'].fillna(0).sum()),
+                    'Opening Balance': float(df_month['balance'].iloc[0]),
+                    'Closing Balance': float(df_month['balance'].iloc[-1]),
+                }
+
+                #8. month_data is a dictionary; update its nested dictionary directly.
+                month_data.setdefault("basic_info", {}).update(update_field)
+
+            except Exception as e:
+                # If code fails to perfrom any operation on data
+                return {
+                        "status": False,
+                        "error_message": f"Unsuccessful, Unable to process data"
+                    }
+
+    #9. Save all per-month dictionary updates back to MongoDB.
+    try:
+        result = collection.replace_one(
+            {"_id": ObjectId(transaction_file['_id'])},
+            transaction_file,
+        )
+        # Database is successfully updated with latest changes
+        if result.raw_result['n'] ==1:
+            return {
+                "status": True,
+                "error_message": ""
+            }
+        
+    except Exception as e:
+        # If database is not updates for any reason
+        return {
+                        "status": False,
+                        "error_message": f"Unsuccessful, Unable to update database"
+                    }
+
