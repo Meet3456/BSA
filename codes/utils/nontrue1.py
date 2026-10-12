@@ -147,8 +147,23 @@ def get_non_true_transactions(df, company_keywords, credit_only=True):
                 default_match = None
                 default_match=find_match(particulars, default_company_keywords)
                 if default_match:
+                    matched_obj = next(
+                        (
+                            obj for obj in default_company_keywords
+                            if obj.get("keyword") == default_match
+                        ),
+                        None
+                    )
+                    print("findmatch",matched_obj)
+                    if matched_obj:
+                        parent = matched_obj.get("parent")
+                        print("matched_parent",parent)
+                        matched_company = parent if parent else default_match
+                        print("matched_company",matched_company)
+                    else:
+                        matched_company = default_match
                     # Exact match found in default companies
-                    result_df.at[idx, "matched_company"] = default_match
+                    result_df.at[idx, "matched_company"] = matched_company
                     result_df.at[idx, "similarity_score"] = 100
                     result_df.at[idx, "is_matched"] = True
                     continue  # Skip fuzzy matching if default match found
