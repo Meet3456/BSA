@@ -247,8 +247,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 }
             
             # print("logs_output","Combined report generated successfully")
-            event_logs =  f"Combined report generated successfully"
-            update_logs(event_logs,ref_id)
+
     
 
 
@@ -262,8 +261,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 "error_message": "Error while generating combined report"
             }
             # print("logs_output","Error while generating combined report")
-            event_logs =  f"Error while generating combined report"
-            update_logs(event_logs,ref_id)
     
         final_results.append(item_cumulative)
 
@@ -275,10 +272,14 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
         if ref_id:
             if final_results[-1].get("result", {}).get("data", {}).get("Non True Transactions", {}):
                 update_db_record(ref_id, request_id, log, final_results)
+                event_logs =  f"Bank statement processed successfully. req_id: {request_id}"
+                update_logs(event_logs,ref_id)
 
                 
             else:
                 log.info("Did not update db record as Non Non True Transactions is empty")
+                event_logs =  f"Error while processing bank statement. req_id: {request_id}"
+                update_logs(event_logs,ref_id)
 
         # print(f"ref_id: {ref_id}")
         # print(f"request_id: {request_id}")
