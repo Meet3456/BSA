@@ -1,7 +1,9 @@
 from bank_parsers.standard_tabel_extractor_with_config.line_add_azure import add_single_line_words_to_json
-from bank_parsers.standard_tabel_extractor_with_config.row_splitter_v1 import process_and_merge
+from bank_parsers.standard_tabel_extractor_with_config.row_splitter import process_and_merge
 from bank_parsers.standard_tabel_extractor_with_config.extract_by_coordinates import extract_by_coordinates
+import re
 import pandas as pd
+
 
 CONFIG_TYPE1 = {   
     "row_offset": 0.2,
@@ -78,52 +80,45 @@ def clean_Coutts(df):
     
 
     rows_to_drop = []
+    # pattern = r"^(0[1-9]|[12]\d|3[01]) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})$"
+    pattern = '^\s*\d{2}\s+[A-Za-z]{3}\s+\d{4}$'
 
     for idx in range(1, len(df)):
-        if _is_empty(df.loc[idx, "Date"]):
-            # Find the preceding non-dropped row
-            nxt = idx + 1
-            while nxt in rows_to_drop and nxt < len(df):
-                nxt += 1
+        if _has_value(df.loc[idx, "Date"]) and bool(re.match(pattern, str(df.loc[idx, "Date"]).strip())):
                 
-            # prev = idx - 1
-            # while prev in rows_to_drop and prev >= 0:
-            #     prev -= 1
-
-            if nxt < len(df):
-                # Append Transaction text
-                if  not _has_value(df.loc[idx, "Date"]):
-                    multi_line_cols = ["Date","Description", "Debit" , 'Credit']  # Add other columns here if needed
-                    for col in multi_line_cols:
-                        if _has_value(df.loc[idx, col]):
-                            df.loc[nxt, col] = (
-                                str(df.loc[idx, col]).strip()
-                                + " "
-                                + str(df.loc[nxt, col]).strip()
-                                
-
-                            )
-
-
-                rows_to_drop.append(idx)
-
+            prev = idx - 1
+            while  prev >=0 and _is_empty(df.loc[prev, "Date"]):
+                rows_to_drop.append(prev)
+                multi_line_cols = ["Date","Description", "Debit" , 'Credit']  # Add other columns here if needed
+                for col in multi_line_cols:
+                    if _has_value(df.loc[idx, col]):
+                        df.loc[idx, col] = (
+                            str(df.loc[prev, col]).strip()
+                            + " "
+                            + str(df.loc[idx, col]).strip()
+                        )
+                prev -= 1
+        if _has_value(df.loc[idx, "Date"]) and not bool(re.match(pattern, str(df.loc[idx, "Date"]).strip())):
+            rows_to_drop.append(idx)
+        
     if rows_to_drop:
         df.drop(rows_to_drop, inplace=True)
         df.reset_index(drop=True, inplace=True)
-    
+
+    # filtered_df = df[df['Date'].str.contains(pattern, na=False)]
 
     return df 
 
 def coutts_parser(payload):
     data = add_single_line_words_to_json(payload ,y_threshold=0.2)
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True,header_present=False)
-    merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.17,not_merge=True)
-    clean_merge_df = clean_Coutts(merge_df)
-    clean_merge_df.rename(columns={
+    extrated_rows_coordinates_ntf = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False,header_present=False)
+    merge_df_ntf = process_and_merge(extrated_rows_coordinates_ntf,Y_THRESHOLD=0.17,not_merge=True)
+    clean_merge_df_ntf = clean_Coutts(merge_df_ntf)
+    clean_merge_df_ntf.rename(columns={
     "Date": "date",
     "Description": "particulars",
     "Debit": "debit",
     "Credit":"credit",
     "Balance": "balance"
     }, inplace=True)
-    return clean_merge_df
+    return clean_merge_df_ntf
