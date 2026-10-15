@@ -135,8 +135,24 @@ def get_loan_transactions(df, company_keywords, debit_only=False):
                 particulars = result_df.at[idx, "particulars"]
                 company = find_match(particulars, company_keywords)
                 
-                result_df.at[idx, "matched_company"] = company
-                result_df.at[idx, "is_matched"] = company is not None
+                if company is not None:
+
+                    # Find the object corresponding to the matched keyword
+                    matched_obj = next(
+                        (
+                            obj for obj in company_keywords
+                            if obj.get("keyword") == company
+                        ),
+                        None
+                    )
+                    if matched_obj:
+                        parent = matched_obj.get("parent")
+                        matched_company = parent if parent else company
+                    else:
+                        matched_company = company
+
+                    result_df.at[idx, "matched_company"] = matched_company
+                    result_df.at[idx, "is_matched"] = True
 
         result_df = result_df[result_df['is_matched'] == True]
         return result_df

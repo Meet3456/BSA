@@ -4,6 +4,7 @@ from pydantic import BaseModel
 
 # import extraction
 from helper_apis.bsa_non_true import extraction
+from utils.logs_webhook import update_logs
 
 
 
@@ -60,8 +61,12 @@ async def post(request: RequestSchema):
         error_message = 'Could not extract non-true keywords'
 
     if success:
+        event_logs = "Successfully processed non-true files for req_id: {}".format(request.req_id)
+        update_logs(event_logs,request.ref_id)
         logger.info(f"Successfully processed request {request.req_id}")
     else:
+        event_logs = "Failed to process non-true files for req_id: {}".format(request.req_id)
+        update_logs(event_logs,request.ref_id)
         logger.warning(f"Failed to process request {request.req_id}: {error_message}")
 
     response = ResponseSchema(

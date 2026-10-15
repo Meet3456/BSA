@@ -19,7 +19,7 @@ CONFIG_TYPE1 = {
     "columns": {
         "Date": [
             0.1,
-            2.1
+            1.9
         ],
         "Details": [
             0.2,
@@ -44,14 +44,12 @@ CONFIG_TYPE1 = {
     }
 }
 
-
 def countingup_parser(payload):
-
+    date_pattern = '^\s*\d{1,2}\s+[A-Za-z]{3}\s+\d{4}$\s*'
     data = add_single_line_words_to_json(payload)
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
-
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
     merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.25,not_merge=True)
-
+    merge_df = merge_df[(merge_df["Date"].str.contains(date_pattern, na=True)) | ((merge_df["Date"]=='') & (merge_df["Details"] != ''))]
     merge_df.rename(columns={
                 "Date": "date",
                 "Details": "particulars",
@@ -62,4 +60,3 @@ def countingup_parser(payload):
                 inplace=True)
 
     return merge_df
-
