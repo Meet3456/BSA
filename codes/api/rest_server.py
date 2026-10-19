@@ -406,8 +406,8 @@ async def update_transaction_file(reference_id: RequestModelEdit):
                 update_field = {
                     'Statement Start': df_month['date'].min(),
                     'Statement End': df_month['date'].max(),
-                    'Total Credits': float(df_month['credit'].fillna(0).sum()),
-                    'Total Debits': float(df_month['debit'].fillna(0).sum()),
+                    'Total Credits': round(float(df_month['credit'].fillna(0).sum()),2),
+                    'Total Debits': round(float(df_month['debit'].fillna(0).sum()),2),
                     'Opening Balance': float(df_month['balance'].iloc[0]),
                     'Closing Balance': float(df_month['balance'].iloc[-1]),
                 }

@@ -1,6 +1,5 @@
 import pandas as pd
 import re
-import pandas as pd
  
 from bank_parsers.standard_tabel_extractor_with_config.line_add_azure import add_single_line_words_to_json
 from bank_parsers.standard_tabel_extractor_with_config.row_splitter import process_and_merge
@@ -44,36 +43,29 @@ CONFIG_TYPE1 = {
 }
 
 
-
-def filter_rows_by_date(df):
-    """
-    Keep rows while the Date column is:
-    1. A valid date like '1 Dec 2025'
-    2. Empty ('', None, NaN)
-
-    Stop when the Date column contains any other text.
-    """
-
-    pattern = r'^\d{1,2}\s[A-Za-z]{4}\s\d{4}$'
-    pattern2 = r'^\d{1,2}\s[A-Za-z]{3}\s\d{4}$'
+def filter_rows_by_date_2(data):
+    df = data.reset_index(drop=True).copy()
+    date_patterns = (
+        r'^\d{1,2}\s[A-Za-z]{3}\s\d{4}$',
+        r'^\d{1,2}\s[A-Za-z]{4}\s\d{4}$',
+    )
     valid_indices = []
+    for index, row in df.iterrows():
+        date = str(row["Date"]).strip()
+        description = str(row["Description"]).strip()
+        valid_date = any(re.match(pattern, date) for pattern in date_patterns)
+        if valid_date or (date in ("", "nan", "None") and description not in ("", "nan", "None")):
+            valid_indices.append(index)
+        # if date == "Card payments":
+        #     break	
+    
+    df = df.iloc[valid_indices].reset_index(drop=True)
+    df = df[df['Balance'].astype(str).apply(lambda x: re.match(r'^-?[£€]?\d{1,3}(?:\s?\d{3})*(?:\.\d{2})?$', x) is not None or re.match(r'^\$\d{1,3}( \d{3})*\.\d{2}$', x) is not None or x == "")]
+    df = df[df['in'].astype(str).apply(lambda x: re.match(r'^-?[£€]?\d{1,3}(?:\s?\d{3})*(?:\.\d{2})?$', x) is not None or re.match(r'^\$\d{1,3}( \d{3})*\.\d{2}$', x) is not None or x == "")]
+    df[df['out'].astype(str).apply(lambda x: re.match(r'^-?[£€]?\d{1,3}(?:\s?\d{3})*(?:\.\d{2})?$', x) is not None or re.match(r'^\$\d{1,3}( \d{3})*\.\d{2}$', x) is not None or x == "")]
 
-    for i, val in enumerate(df["Date"]):
-
-        # Handle NaN
-        if pd.isna(val):
-            valid_indices.append(i)
-            continue
-
-        val = str(val).strip()
-
-        # Allow empty OR valid date
-        if val == "" or re.match(pattern, val) or re.match(pattern2, val):
-            valid_indices.append(i)
-        else:
-            break   # stop when text like "Card payments" appears
-
-    return df.iloc[valid_indices]
+    df.drop(df[df['Description']=='There were no transactions during'].index , inplace=True)
+    return df 
 
 def merge_split_rows(df):
     """
@@ -112,30 +104,36 @@ def merge_split_rows(df):
         i = j
     
     return pd.DataFrame(merged_rows).reset_index(drop=True)
- 
- 
-def convert_date_format(df, col_name):
-    df = df.copy()
-    df[col_name] = pd.to_datetime(df[col_name], errors='coerce')
-    df = df[df[col_name].notna()].reset_index(drop=True)  # drops footer rows (617-620)
-    df[col_name] = df[col_name].dt.strftime("%Y-%m-%d")
-    return df
 
-def revolut_parser(payload):
+def arrange_records(merge_df):
+    merge_df['Parsed_Date'] = pd.to_datetime(merge_df['Date'], errors='coerce')
+
+    # 3. Create a helper column capturing the original order/index
+    merge_df['original_order'] = merge_df.index
+
+    # 4. SORT: Dates go Forward (True), but same-day records go Backward (False)
+    df_sorted = merge_df.sort_values(
+        by=['Parsed_Date', 'original_order'], 
+        ascending=[True, False]
+    ).reset_index(drop=True)
+
+    # 5. Clean up the helper columns
+    df_sorted = df_sorted.drop(columns=['Parsed_Date', 'original_order'])
+    
+    return df_sorted
  
+def revolut_parser(payload)-> pd.DataFrame:
     data = add_single_line_words_to_json(payload)
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
-    df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
- 
-    #df_filter = filter_rows_by_date(df)
-    merge_df=merge_split_rows(df)
-    dated_df = convert_date_format(merge_df, 'Date')
-    dated_df.rename(columns={
-    "Date": "date",
-    "Description": "particulars",
-    "in": "credit",
-    "out": "debit",
-    "Balance": "balance"
-    }, inplace=True)
-    reversed_df = dated_df.iloc[::-1].reset_index(drop=True)
-    return reversed_df
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
+    df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.17,not_merge=True)
+    df_filter = filter_rows_by_date_2(df)
+    merge_df=merge_split_rows(df_filter)
+    merge_df = arrange_records(merge_df)# function for statements broken into multiple pdfs
+    merge_df.rename(columns={
+        "Date": "date",
+        "Description": "particulars",
+        "in": "credit",
+        "out": "debit",
+        "Balance": "balance"
+        }, inplace=True)
+    return merge_df

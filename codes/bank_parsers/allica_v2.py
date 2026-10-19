@@ -119,14 +119,16 @@ def convert_date_format(df, col_name):
 def allica_parser(payload):
 
     data = add_single_line_words_to_json(payload)
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
+    date_pattern = '^\s*\d{1,2}\s+[A-Za-z]{3}\s+\d{4}$\s*'
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
 
     merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.25,not_merge=False)
 
     merge_df = merge_split_rows(merge_df)
 
     merge_df = convert_date_format(merge_df,"Date")
-
+    index_to_drp = merge_df[(merge_df["Date"].str.contains(date_pattern, na=True)) | ((merge_df["Date"].isna()) & (merge_df["Details"] != ''))].index
+    merge_df = merge_df.drop(index_to_drp)
     merge_df.rename(columns={
                             "Date": "date",
                             "Details": "particulars",
