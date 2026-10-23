@@ -224,6 +224,33 @@ def fetch_revenue_stats_and_txn_summary(
         summary['endingBalance'] = month_data.get('Closing Balance', summary['endingBalance'])
         summary['overdraftLimit'] = float(month_data.get('Overdraft Limit', 0))
         
+        # Keep monthly headroom alongside the transaction summary. The transaction
+        # balances are the same source used by get_monthly_headrooms, while the
+        # statement's overdraft limit comes from Basic Information Monthwise.
+        negative_balances = []
+        for txn in txns:
+            try:
+                balance = float(txn.get('balance'))
+            except (TypeError, ValueError):
+                continue
+            if balance < 0:
+                negative_balances.append(abs(balance))
+
+        average_overdraft_used = (
+            sum(negative_balances) / len(negative_balances)
+            if negative_balances else 0.0
+        )
+        overdraft_limit = summary['overdraftLimit']
+        # summary['averageOverdraftUsed'] = round(average_overdraft_used, 2)
+        summary['overdraftUtilisation'] = round(
+            (average_overdraft_used / overdraft_limit) * 100
+            if overdraft_limit > 0 else 0.0,
+            2
+        )
+        if overdraft_limit != 0:
+            summary['trueBalance'] = round(overdraft_limit - average_overdraft_used, 2)
+        else:
+            summary['trueBalance'] = 0.0
         # Filter daily balances for this month
         month_balances = [
             b for b in (daily_balances or [])
