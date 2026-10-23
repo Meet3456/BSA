@@ -112,6 +112,45 @@ CONFIG_TYPE3 = {
 
     }
 }
+CONFIG_TYPE4 = {   
+    "row_offset": 0.2,
+    "headers": [
+        "Date",
+        "Narrative",
+        "Transaction",
+        "Debit",
+        "Credit",
+        "Balance"
+    ],
+    "description_column": "Narrative",
+    "columns": {
+        "Date": [
+            0.1,
+            1.5
+        ],
+         "Narrative": [
+            0.1,
+            3.6
+        ],
+        "Transaction": [
+            .1,
+            0.8
+        ],
+        "Debit": [
+            1.5,
+            0.3
+        ],
+        "Credit": [
+            1.5,
+            0.1
+        ],
+        "Balance": [
+            1,
+            0.1
+        ]
+
+    }
+}
 
 def filter_rows_by_date(df):
     """
@@ -269,53 +308,142 @@ def convert_date_format(df, col_name):
     
     return df
  
-def santander_parser(payload):
+def clean_money_columns(temp):
+    """
+    Extracts valid monetary values from transaction cols - 'Incoming', 'Outgoing','Balance','Amount' columns.
+    Keeps only rows where 'Amount' and at least one of 'Incoming' or 'Outgoing' 
+    contain proper decimal numbers. Non-numeric values become NaN, and invalid rows are dropped.
+    """
+    #incoming_col = 'Incoming'
+    #outgoing_col = 'Outgoing'
+    #amount_col = 'Amount'
+    balance_col = 'Balance'
+    money_cols = [balance_col]
+    for col in money_cols:
+        # Convert to numeric, NaN if no match  
+        cleaned = (
+        temp[col]
+        .astype('string')
+        .str.replace(',', '', regex=False)
+        .str.extract(r"(\d+\.\d{2})")[0] 
+        ) 
+  
 
+
+        temp[col + '_clean'] = pd.to_numeric(
+        cleaned,
+        errors='coerce'
+        )
+    
+    valid_rows = (
+    temp[f'{balance_col}_clean'].notna()
+    )
+
+    clean_df = temp[valid_rows].copy()
+    helper_cols = [
+        f'{col}_clean' for col in money_cols
+    ]
+
+    clean_df.drop(columns=helper_cols, inplace=True)
+    #rejected_df = temp[~valid_rows].copy()
+    
+    return clean_df
+
+
+def remove_footer_rows(df):
+    description = (
+        df['Description']
+        .astype('string')
+        .str.strip()
+    )
+
+    balance = (
+        df['Balance']
+        .astype('string')
+        .str.strip()
+    )
+
+    footer_mask = (
+        description.isna() | description.eq('')
+    ) & balance.notna() & balance.ne('')
+    
+
+    return df.loc[~footer_mask].reset_index(drop=True)
+
+def santander_parser(payload):
     data = add_single_line_words_to_json(payload)
 
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False,header_present=True)
-    
-    if len(extrated_rows_coordinates):
-        df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
-        if not df["Credits"].replace("", pd.NA).isna().all():
-            
-            df_filter = filter_rows_by_date(df)
-            merge_df=merge_split_rows(df_filter)
-            merge_df=drop_brought_forward_balance(merge_df)
-            merge_df.rename(columns={
-                "Date": "date",
-                "Description": "particulars",
-                "Credits": "credit",
-                "Debits": "debit",
-                "Balance": "balance"
-                }, inplace=True)
-        else:
-            extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True,header_present=True)
-            df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
-            df_filter = filter_rows_by_date(df)
-            merge_df=merge_split_rows(df_filter)
-            merge_df.rename(columns={
-                "Date": "date",
-                "Description": "particulars",
-                "Credits": "credit",
-                "Debits": "debit",
-                "Balance": "balance"
-                }, inplace=True)   
-            
-    else:
-        
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=True,header_present=True)
+    extracted_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False,header_present=True)
 
-        df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
-        merge_df1=merge_split_rows2(df)
-        merge_df=convert_date_format(merge_df1,col_name="Date") 
-        
-        merge_df.rename(columns={
-            "Date": "date",
-            "Description": "particulars",
-            "In": "credit",
-            "Out": "debit",
-            "Balance": "balance"
+    if len(extracted_rows_coordinates):
+        df = process_and_merge(extracted_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
+
+        if not df["Credits"].replace("", pd.NA).isna().all():
+            df_filter = filter_rows_by_date(df)
+            merge_df = merge_split_rows(df_filter)
+            merge_df1 = drop_brought_forward_balance(merge_df)
+            #merge_df = convert_date_format(merge_df1,col_name="Date")
+            merge_df.rename(columns={
+                "Date": "date",
+                "Description": "particulars",
+                "Credits": "credit",
+                "Debits": "debit",
+                "Balance": "balance"
             }, inplace=True)
-    
+            #display("Used CONFIG_TYPE1")
+
+        else:
+            extracted_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False,header_present=True)
+
+            
+            df = process_and_merge(extracted_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
+            df_filter = filter_rows_by_date(df)
+            merge_df = merge_split_rows(df_filter)
+            #merge_df = convert_date_format(merge_df1,col_name="Date")
+            merge_df.rename(columns={
+                "Date": "date",
+                "Description": "particulars",
+                "Credits": "credit",
+                "Debits": "debit",
+                "Balance": "balance"
+            }, inplace=True)
+            #display("Used CONFIG_TYPE2")
+
+    else:
+        extracted_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=False,header_present=True)
+
+        if len(extracted_rows_coordinates):
+            df = process_and_merge(extracted_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
+
+            merge_df1 = merge_split_rows2(df)
+            merge_df = convert_date_format(merge_df1,col_name="Date")
+
+            merge_df.rename(columns={
+                "Date": "date",
+                "Description": "particulars",
+                "In": "credit",
+                "Out": "debit",
+                "Balance": "balance"
+            }, inplace=True)
+            #display("Used CONFIG_TYPE3")
+
+        else:
+            extracted_rows_coordinates = extract_by_coordinates(CONFIG_TYPE4,data,table_filter=False,header_present=True)
+
+            df = process_and_merge(
+                extracted_rows_coordinates,Y_THRESHOLD=0.2,not_merge=False)
+
+            merge_df1 = clean_money_columns(df)
+            merge_df = convert_date_format(merge_df1,col_name="Date")
+
+            merge_df.rename(columns={
+                "Date": "date",
+                "Narrative": "particulars",
+                "Transaction": "transaction",
+                "Debit": "debit",
+                "Credit": "credit",
+                "Balance": "balance"
+            }, inplace=True)
+            #display("Used CONFIG_TYPE4")
+
     return merge_df
