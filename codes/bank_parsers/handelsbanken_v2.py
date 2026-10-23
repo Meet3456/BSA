@@ -214,7 +214,7 @@ def handelsbanken_parser(payload):
     
     bank_name = 'Handelsbanken'
     data = add_single_line_words_to_json(payload)
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE,data,table_filter=True)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE,data,table_filter=False)
     if extrated_rows_coordinates:
         df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
         df_filter = filter_rows_by_date(df)
@@ -230,7 +230,7 @@ def handelsbanken_parser(payload):
         "Balance": "balance"
         }, inplace=True)
     else:
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True)
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)
         df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
         df_filter = filter_rows_by_date2(df)
         merge_df=merge_split_rows2(df_filter)
