@@ -81,7 +81,7 @@ def merge_incomplete_rows(df: pd.DataFrame) -> pd.DataFrame:
 def accountscore_parser(payload):
 
     data = add_single_line_words_to_json(payload,y_threshold=0.05)
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
     extrated_rows_coordinates = [d for d in extrated_rows_coordinates if d.get("Description") != ""]
 
     merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.20,not_merge=False)
