@@ -75,13 +75,55 @@ def filter_rows_by_date(df):
 
     return df.iloc[valid_indices]
 
+def clean_money_columns(temp):
+    """
+    Extracts valid monetary values from transaction cols - 'Incoming', 'Outgoing','Balance','Amount' columns.
+    Keeps only rows where 'Amount' and at least one of 'Incoming' or 'Outgoing' 
+    contain proper decimal numbers. Non-numeric values become NaN, and invalid rows are dropped.
+    """
+    #incoming_col = 'Incoming'
+    #outgoing_col = 'Outgoing'
+    #amount_col = 'Amount'
+    balance_col = 'Balance'
+    money_cols = [balance_col]
+    for col in money_cols:
+        # Convert to numeric, NaN if no match  
+        cleaned = (
+        temp[col]
+        .astype('string')
+        .str.replace(',', '', regex=False)
+        .str.extract(r"(\d+\.\d{2})")[0] 
+        ) 
+  
+
+
+        temp[col + '_clean'] = pd.to_numeric(
+        cleaned,
+        errors='coerce'
+        )
+    
+    valid_rows = (
+    temp[f'{balance_col}_clean'].notna()
+    )
+
+    clean_df = temp[valid_rows].copy()
+    helper_cols = [
+        f'{col}_clean' for col in money_cols
+    ]
+
+    clean_df.drop(columns=helper_cols, inplace=True)
+    #rejected_df = temp[~valid_rows].copy()
+    
+    return clean_df
+
 
 def anna_parser(payload):
  
     data = add_single_line_words_to_json(payload)
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
     df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.3,not_merge=False) 
-    df_filter = filter_rows_by_date(df)
+    clean_df = clean_money_columns(df)
+    df_filter = filter_rows_by_date(clean_df)
     
     df_filter.rename(columns={
         "Processed": "date",

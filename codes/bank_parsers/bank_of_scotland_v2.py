@@ -113,7 +113,7 @@ def filter_rows_by_date(df):
     return df.iloc[valid_indices]
 
 def checker(data):
-        extrated_rows_coordinates_1 = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
+        extrated_rows_coordinates_1 = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
         
         
         if len(extrated_rows_coordinates_1)!=0:
@@ -131,7 +131,7 @@ def bank_of_scotland_parser(payload):
     
     if doctype ==1:
             # print("Used type 1")
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
     
         
         df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.25,not_merge=False)
@@ -147,7 +147,7 @@ def bank_of_scotland_parser(payload):
  
     else:
         # print("used type 2")
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True)
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)
  
         df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.2,not_merge=True)
         
