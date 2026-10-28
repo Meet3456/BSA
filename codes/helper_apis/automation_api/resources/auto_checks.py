@@ -198,7 +198,7 @@ def get_monthly_average_turnover(cumulative_report_docs):
         
         # Calculate overall average
         if average_monthly_credits:
-            overall_average_credits = round(sum(average_monthly_credits) / len(average_monthly_credits), 2)
+            overall_average_credits = round(sum(average_monthly_credits), 2)
             overall_average_credits_check = overall_average_credits >= MINIMUM_TURNOVER_THRESHOLD
         else:
             overall_average_credits = 0
