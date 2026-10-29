@@ -1,7 +1,18 @@
 from datetime import datetime
 from typing import List, Dict, Optional, Any
 import calendar
+from utils.loan import find_match
+from pymongo import MongoClient
 
+client=MongoClient("mongodb://localhost:27017/", serverSelectionTimeoutMS=2000)
+
+def refresh_operation_list():
+    db = client["bankStatement"]
+    collection_operational_keywords = db["operational_costs_keywords_filters"]
+    OPERATIONAL_LIST= list(collection_operational_keywords.find({}))
+    return OPERATIONAL_LIST
+
+operational_keywords=refresh_operation_list()
 
 # Month mappings
 MONTH_TO_NUM = {
@@ -256,6 +267,71 @@ def fetch_revenue_stats_and_txn_summary(
             b for b in (daily_balances or [])
             if is_within_range(b['date'], summary['startDate'], summary['endDate'])
         ]
+        
+        Operational_costs=[]
+        for txn in txns:
+            raw_debit = txn.get('debit')
+            if raw_debit is None or raw_debit == '':
+                continue
+            try:
+                particulars = txn.get('particulars')
+                debit = float(raw_debit)
+            except (TypeError, ValueError):
+                continue
+            company= find_match(particulars,operational_keywords)
+            
+            if company:
+                Operational_costs.append(debit)
+                
+        summary['operationalCost'] = sum(Operational_costs)    
+            
+        # Collect daily EOD values once for all monthly balance metrics.
+        overdraft_days = 0
+        dated_closes = []
+        for daily_balance in month_balances:
+            balance_date = parse_date(daily_balance.get('date'))
+            try:
+                closing_balance = float(daily_balance.get('close'))
+                if closing_balance < 0:
+                    overdraft_days += 1
+            except (TypeError, ValueError):
+                continue
+            if balance_date is not None:
+                dated_closes.append((balance_date, closing_balance))
+            
+        summary['overdraftDays'] = overdraft_days
+
+        statement_start = parse_date(summary['startDate'])
+        days_in_month = (
+            calendar.monthrange(statement_start.year, statement_start.month)[1]
+            if statement_start else 0
+        )
+
+        # Monthly balance range and timing metrics, based on daily EOD closes.
+        if dated_closes:
+            lowest_date, lowest_balance = min(dated_closes, key=lambda item: item[1])
+            highest_date, highest_balance = max(dated_closes, key=lambda item: item[1])
+            days_between_extremes = abs((highest_date - lowest_date).days)
+            summary['lowestBalance'] = round(lowest_balance, 2)
+            summary['highestBalance'] = round(highest_balance, 2)
+            
+            averageBalance = round(
+                sum(balance for _, balance in dated_closes) / len(dated_closes), 2
+            )
+            summary['daysBetweenLowestAndHighestBalance'] = days_between_extremes
+            days_below_average = sum(
+                1 for _, balance in dated_closes
+                if balance < averageBalance
+            )
+            summary['timeTowardsLowestBalance'] = round(
+                (days_below_average / days_in_month) * 100,
+                2
+            )
+        else:
+            summary['lowestBalance'] = None
+            summary['highestBalance'] = None
+            summary['daysBetweenLowestAndHighestBalance'] = None
+            summary['timeTowardsLowestBalance'] = None
         
         if month_balances:
             total_balance = sum(
