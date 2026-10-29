@@ -12,7 +12,6 @@ def refresh_operation_list():
     OPERATIONAL_LIST= list(collection_operational_keywords.find({}))
     return OPERATIONAL_LIST
 
-operational_keywords=refresh_operation_list()
 
 # Month mappings
 MONTH_TO_NUM = {
@@ -184,7 +183,7 @@ def fetch_revenue_stats_and_txn_summary(
     
     # Group transactions by monthwise statement ranges
     monthly_group_transactions = []
-    
+    operational_keywords=refresh_operation_list()
     if monthwise_info:
         for info in monthwise_info:
             month_key = list(info.keys())[0]
