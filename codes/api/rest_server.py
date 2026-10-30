@@ -131,6 +131,8 @@ def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, 
 async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     """Handles the bank statement analysis request."""
 
+    timecal = time.time()
+
     config_logger.reset_test_timer()
     request_id = request_data.req_id
     log = logger.bind(req_id=request_id)
@@ -298,6 +300,7 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 return obj
 
         final_results = clean_for_json(final_results)
+        print(f"statement processing time {request_id} || {ref_id} = ", time.time() - timecal)
         return JSONResponse(content={"ref_id": ref_id, "req_id": request_id, "results": final_results, "success": final_success_flag, "error_message": final_error_message})
     except Exception as e:
         error_details = traceback.format_exc()
