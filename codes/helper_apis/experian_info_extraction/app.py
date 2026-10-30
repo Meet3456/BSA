@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from helper_apis.experian_info_extraction.ai_process import Analyzer
 from typing import List, Optional, Union
 from utils.logs_webhook import update_logs
-
+import time
 
 app = FastAPI()
 
@@ -19,6 +19,7 @@ class RequestSchema(BaseModel):
 @app.post("/api/v1/experian_info_extraction")
 async def post(request: RequestSchema):
     try:
+        timecal= time.time()
         ref_id = request.ref_id
         req_id =  request.req_id
         docs_base64 = request.docs_base64
@@ -26,6 +27,7 @@ async def post(request: RequestSchema):
         request_dict = {"ref_id": ref_id, "req_id": req_id, "docs_base64": docs_base64}
         print("Request dictionary created successfully")
         response = await Analyzer.run(request_dict)
+        print(f"statement processing time ref_id {ref_id} req_id {req_id}= ", time.time() - timecal)
         if response["error_message"] is None:
             event_logs = "Successfully processed non-true files for req_id: {}".format(req_id)
             update_logs(event_logs,ref_id)

@@ -18,7 +18,7 @@ import utils.config_logger as config_logger
 
 import requests
 from utils.logs_webhook import update_logs
-import json
+import json,time
 
 app = FastAPI()
 
@@ -51,6 +51,7 @@ def process_account_sync(ref_id, acc_number, acc_data):
 @app.post("/api/v1/generate_cumulative_report") 
 async def cumulative_report(request: RequestModel):
     try:
+        timecal = time.time()
         config_logger.reset_test_timer()
         ref_id = request.ref_id
         log = logger.bind(req_id=ref_id)
@@ -162,6 +163,7 @@ async def cumulative_report(request: RequestModel):
 
         event_logs =  "Completed report generation sucessfully"
         update_logs(event_logs,ref_id)
+        print(f"statement processing time {ref_id} = ", time.time() - timecal)
 
         return JSONResponse(
             content={
