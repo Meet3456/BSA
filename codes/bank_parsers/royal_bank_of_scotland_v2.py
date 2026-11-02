@@ -1,6 +1,6 @@
 import json
 import pandas as pd
-
+import re
 from bank_parsers.standard_tabel_extractor_with_config.extract_by_coordinates import extract_by_coordinates
 from bank_parsers.standard_tabel_extractor_with_config.row_splitter import process_and_merge
 from bank_parsers.standard_tabel_extractor_with_config.line_add_azure import add_single_line_words_to_json
@@ -276,10 +276,14 @@ def standardize_date(date_str):
 def rboc_parser(payload):
 
     data = add_single_line_words_to_json(payload)
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
     if len(extrated_rows_coordinates):
-        Y_THRESHOLD = 0.19
-        merged_rows =  process_and_merge(extrated_rows_coordinates,Y_THRESHOLD)
+        print('First method')
+        # extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
+        merged_rows =  process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.19 ,not_merge=False )
+        date_pattern  = r'^(0[1-9]|[12][0-9]|3[01])\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s\d{4}$'
+        mask_valid_date = merged_rows["Date"].astype(str).str.contains(date_pattern, regex=True, na=False)
+        merged_rows= merged_rows[mask_valid_date]
         merged_rows.rename(columns={
             "Date": "date",
             "Type": "type",
@@ -292,10 +296,25 @@ def rboc_parser(payload):
         merged_rows = merged_rows.drop(columns=['page_no'])
         merged_rows['date'] = merged_rows['date'].apply(standardize_date)
     
-    elif not len(extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True)) == 0:
+    elif not len(extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)) == 0:
         print("second method")
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True)
-        merged_rows =  process_and_merge(extrated_rows_coordinates,not_merge=True)
+        data = add_single_line_words_to_json(payload)
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)
+        merged_rows =  process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.14,not_merge=False)
+        merged_rows = merged_rows.fillna("")
+        date_pattern = r'^\s*\d{1,2}\s+[A-Za-z]{3}\s*$'
+        mask_valid_date = merged_rows["Date"].astype(str).str.contains(date_pattern, regex=True, na=False)
+        mask_empty_date = merged_rows["Date"].isna() | merged_rows["Date"].astype(str).str.strip().eq('')
+        merged_rows = merged_rows[mask_valid_date | mask_empty_date]
+
+        # Mask used to remove unwanted values ## newly added code
+        # Keep rows which are empty or contains values which match money pattern
+        merged_rows = merged_rows[merged_rows['Paid'].astype(str).apply(lambda x: re.match( r'^-?\d{1,3}(?:\,\d{3})*(?:\.\d{2})?$', x) is not None or x == "")]
+        # Keep rows which are empty or contains values which match money pattern
+        merged_rows  = merged_rows[merged_rows['Withdrawn'].astype(str).apply(lambda x: re.match( r'^-?\d{1,3}(?:\,\d{3})*(?:\.\d{2})?$', x) is not None or x == "")]
+        # Keep rows which are empty or contains values which match money pattern
+        merged_rows  = merged_rows[merged_rows['Balance'].astype(str).apply(lambda x: re.match( r'^-?\d{1,3}(?:\,\d{3})*(?:\.\d{2})?(?:\s?OD)?$', x) is not None or x == "")]
+
         merged_rows = merge_rows_type_2(merged_rows)
         merged_rows.rename(columns={
         "Date": "date",
@@ -305,18 +324,23 @@ def rboc_parser(payload):
         "Balance": "balance"
         }, inplace=True)
 
-    else:
-        # data = add_single_line_words_to_json(payload ,y_threshold=0.19)
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=True,header_present=False)
+    elif not len(extract_by_coordinates(CONFIG_TYPE3,data,table_filter=False)) == 0:
+        print('Third method')
+        data = add_single_line_words_to_json(payload ,y_threshold=0.19)
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=False,header_present=False)
         extracted_rows = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.17,not_merge=True)
         merged_rows = merge_rows_type_3(extracted_rows)
+        date_pattern  = r'^(0[1-9]|[12][0-9]|3[01])-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{4}$'
+        mask_valid_date = merged_rows["Date"].astype(str).str.contains(date_pattern, regex=True, na=False)
+        merged_rows= merged_rows[mask_valid_date]
+
         merged_rows.rename(columns={
         "Date": "date",
         "Transaction": "particulars",
         "Credit": "credit",
         "Debit": "debit",
         "Balance": "balance"
-    }, inplace=True)
+        }, inplace=True)
         
 
     return merged_rows
