@@ -45,6 +45,7 @@ CONFIG_TYPE1 = {
 
 def filter_rows_by_date_2(data):
     df = data.reset_index(drop=True).copy()
+
     date_patterns = (
         r'^\d{1,2}\s[A-Za-z]{3}\s\d{4}$',
         r'^\d{1,2}\s[A-Za-z]{4}\s\d{4}$',
@@ -53,16 +54,17 @@ def filter_rows_by_date_2(data):
     for index, row in df.iterrows():
         date = str(row["Date"]).strip()
         description = str(row["Description"]).strip()
+
         valid_date = any(re.match(pattern, date) for pattern in date_patterns)
+
         if valid_date or (date in ("", "nan", "None") and description not in ("", "nan", "None")):
             valid_indices.append(index)
         # if date == "Card payments":
         #     break	
-    
     df = df.iloc[valid_indices].reset_index(drop=True)
-    df = df[df['Balance'].astype(str).apply(lambda x: re.match(r'^-?[£€]?\d{1,3}(?:\s?\d{3})*(?:\.\d{2})?$', x) is not None or re.match(r'^\$\d{1,3}( \d{3})*\.\d{2}$', x) is not None or x == "")]
-    df = df[df['in'].astype(str).apply(lambda x: re.match(r'^-?[£€]?\d{1,3}(?:\s?\d{3})*(?:\.\d{2})?$', x) is not None or re.match(r'^\$\d{1,3}( \d{3})*\.\d{2}$', x) is not None or x == "")]
-    df[df['out'].astype(str).apply(lambda x: re.match(r'^-?[£€]?\d{1,3}(?:\s?\d{3})*(?:\.\d{2})?$', x) is not None or re.match(r'^\$\d{1,3}( \d{3})*\.\d{2}$', x) is not None or x == "")]
+    df = df[df['in'].astype(str).apply(lambda x: re.match(r'^-?[$£€]?\d{1,3}(?:[\s,]?\d{3})*(?:\.\d{2})?$', x) is not None or re.match(r'^\$\d{1,3}( \d{3})*\.\d{2}$', x) is not None or x == "")]
+    df = df[df['out'].astype(str).apply(lambda x: re.match(r'^-?[$£€]?\d{1,3}(?:[\s,]?\d{3})*(?:\.\d{2})?$', x) is not None or re.match(r'^\$\d{1,3}( \d{3})*\.\d{2}$', x) is not None or x == "")]
+    df = df[df['Balance'].astype(str).apply(lambda x: re.match(r'^-?[$£€]?\d{1,3}(?:[\s,]?\d{3})*(?:\.\d{2})?$', x) is not None or re.match(r'^-?[£€]?\d{1,3}(?:[\s,]?\d{3})*(?:\.\d{2})?$', x) is not None or x == "")]
 
     df.drop(df[df['Description']=='There were no transactions during'].index , inplace=True)
     return df 
@@ -106,6 +108,7 @@ def merge_split_rows(df):
     return pd.DataFrame(merged_rows).reset_index(drop=True)
 
 def arrange_records(merge_df):
+    is_ascending = pd.Series(pd.to_datetime(merge_df['Date']).unique()[:3]).is_monotonic_increasing
     merge_df['Parsed_Date'] = pd.to_datetime(merge_df['Date'], errors='coerce')
 
     # 3. Create a helper column capturing the original order/index
@@ -114,26 +117,29 @@ def arrange_records(merge_df):
     # 4. SORT: Dates go Forward (True), but same-day records go Backward (False)
     df_sorted = merge_df.sort_values(
         by=['Parsed_Date', 'original_order'], 
-        ascending=[True, False]
+        ascending=[True, is_ascending]
     ).reset_index(drop=True)
 
     # 5. Clean up the helper columns
     df_sorted = df_sorted.drop(columns=['Parsed_Date', 'original_order'])
-    
     return df_sorted
- 
+
 def revolut_parser(payload)-> pd.DataFrame:
     data = add_single_line_words_to_json(payload)
     extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
     df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.17,not_merge=True)
     df_filter = filter_rows_by_date_2(df)
     merge_df=merge_split_rows(df_filter)
-    merge_df = arrange_records(merge_df)# function for statements broken into multiple pdfs
+    # Arranging Dates for Splitted statements
+    merge_df  = arrange_records(merge_df)
+    # Removing rows without balance for removing Reverted Transactions
+    merge_df = merge_df[merge_df['Balance']!='']
     merge_df.rename(columns={
-        "Date": "date",
-        "Description": "particulars",
-        "in": "credit",
-        "out": "debit",
-        "Balance": "balance"
-        }, inplace=True)
+    "Date": "date",
+    "Description": "particulars",
+    "in": "credit",
+    "out": "debit",
+    "Balance": "balance"
+    }, inplace=True)
+    
     return merge_df
