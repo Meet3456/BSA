@@ -3,6 +3,7 @@ import pandas as pd
 from collections import defaultdict
 import traceback
 from requests import get, post
+from codes.bank_parsers import Ehoare_v2, Habib_v2, Weatherbys_v2, cardOneMoney_v2, omega_v2
 import utils.config_logger as config_logger
 from loguru import logger
 import utils.config as config
@@ -17,7 +18,7 @@ from bank_parsers import (royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v
                           bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2,monzo_v2,money_v2,santander_v2,starling_v2,
                           countingup_v2,TSB_v2,allica_v2,plaid_v2,handelsbanken_v2, hsbcuk_v2,airwallex_v2,wise_v2,SumUp_v2,
                           Coutts_v2,zempler_v2,crown_agents_v2,SBI_UK_v2,Clancy_group_v2,cooperative_v2,Danske_v2,bank_of_ireland_v2,
-                          cynergy_v2,cardOneMoney,Ehoare,Weatherbys,omega,Habib)
+                          cynergy_v2,atlas_v2)
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1459,6 +1460,8 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             bank_name = 'omega'
         elif "HBL BANK UK".lower() in payload['analyzeResult']['content'][:40].lower():
             bank_name = 'HBL BANK'
+        elif "ATLAS BANKING".lower() in payload['analyzeResult']['content'][:40].lower():
+            bank_name = 'ATLAS BANKING'
 
         else:
             bank_name = bse_openai.extract_bank_name(payload)["bank_name"]
@@ -1471,9 +1474,11 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         if "HSBC UK" in bank_name.strip().upper():
             df=hsbcuk_v2.HSBC_UK_parser(payload)
         elif 'card one'.lower().strip() in bank_name.lower().strip():
-            df = cardOneMoney.CardOne_parser(payload)
+            df = cardOneMoney_v2.CardOne_parser(payload)
         elif "NATWEST" in bank_name.strip().upper() or 'National Westminster Bank'.upper() in bank_name.strip().upper():
             df = natwest_v2.natwest_parser(payload)
+        elif "ATLAS BANKING".lower().strip() in bank_name.lower().strip():
+            df = atlas_v2.atlas_parser(payload)
         elif "Royal Bank of Scotland".lower().strip() in bank_name.lower().strip():
             df = royal_bank_of_scotland_v2.rboc_parser(payload)
         elif "Ulster".lower().strip() in bank_name.lower().strip():
@@ -1537,13 +1542,13 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
         elif "Cynergy Bank".lower().strip() in bank_name.lower().strip():
             df = cynergy_v2.cynergy_parser(payload)
         elif 'hoare'.lower().strip() in bank_name.lower().strip():
-            df = Ehoare.EHoare_parser(payload)
+            df = Ehoare_v2.EHoare_parser(payload)
         elif "Weatherbys".lower().strip() in bank_name.lower().strip():
-            df = Weatherbys.weatherbys_parser(payload)
+            df = Weatherbys_v2.weatherbys_parser(payload)
         elif "Omega".lower().strip() in bank_name.lower().strip():
-            df = omega.omega_parser(payload)
+            df = omega_v2.omega_parser(payload)
         elif "HBL BANK".lower().strip() in bank_name.lower().strip():
-            df = Habib.habib_parser(payload)
+            df = Habib_v2.habib_parser(payload)
         elif "".lower().strip() in bank_name.lower().strip():
             new_bank_name=extract_empty_bank_name(payload)
             if "teya".lower().strip() in new_bank_name.lower().strip():
