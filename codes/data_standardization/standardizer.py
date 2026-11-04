@@ -17,7 +17,7 @@ from bank_parsers import (royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v
                           bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2,monzo_v2,money_v2,santander_v2,starling_v2,
                           countingup_v2,TSB_v2,allica_v2,plaid_v2,handelsbanken_v2, hsbcuk_v2,airwallex_v2,wise_v2,SumUp_v2,
                           Coutts_v2,zempler_v2,crown_agents_v2,SBI_UK_v2,Clancy_group_v2,cooperative_v2,Danske_v2,bank_of_ireland_v2,
-                          cynergy_v2,cardOneMoney,Ehoare,Weatherbys)
+                          cynergy_v2,cardOneMoney,Ehoare,Weatherbys,omega,Habib)
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1455,6 +1455,11 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             bank_name = 'Revolut'
         elif "WEATHERBYS".lower() in payload['analyzeResult']['content'][:40].lower():
             bank_name = 'WEATHERBYS'
+        elif "omega".lower() in payload['analyzeResult']['content'][:40].lower():
+            bank_name = 'omega'
+        elif "HBL BANK UK".lower() in payload['analyzeResult']['content'][:40].lower():
+            bank_name = 'HBL BANK'
+
         else:
             bank_name = bse_openai.extract_bank_name(payload)["bank_name"]
         print('Extracted bank name:', bank_name)
@@ -1535,7 +1540,10 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             df = Ehoare.EHoare_parser(payload)
         elif "Weatherbys".lower().strip() in bank_name.lower().strip():
             df = Weatherbys.weatherbys_parser(payload)
-
+        elif "Omega".lower().strip() in bank_name.lower().strip():
+            df = omega.omega_parser(payload)
+        elif "HBL BANK".lower().strip() in bank_name.lower().strip():
+            df = Habib.habib_parser(payload)
         elif "".lower().strip() in bank_name.lower().strip():
             new_bank_name=extract_empty_bank_name(payload)
             if "teya".lower().strip() in new_bank_name.lower().strip():

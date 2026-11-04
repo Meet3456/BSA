@@ -306,8 +306,8 @@ def clear_stmnt_end(df):
 def HSBC_UK_parser(payload):
     data = add_single_line_words_to_json(payload)
     def checker(data):
-        extrated_rows_coordinates_1 = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
-        extrated_rows_coordinates_2 = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True)
+        extrated_rows_coordinates_1 = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
+        extrated_rows_coordinates_2 = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)
         
         if len(extrated_rows_coordinates_1):
             type_of_file =1
