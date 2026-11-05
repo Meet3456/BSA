@@ -3,7 +3,7 @@ import pandas as pd
 from collections import defaultdict
 import traceback
 from requests import get, post
-from codes.bank_parsers import Ehoare_v2, Habib_v2, Weatherbys_v2, cardOneMoney_v2, omega_v2
+#from codes.bank_parsers import Ehoare_v2, Habib_v2, Weatherbys_v2, cardOneMoney_v2, omega_v2
 import utils.config_logger as config_logger
 from loguru import logger
 import utils.config as config
@@ -18,7 +18,7 @@ from bank_parsers import (royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v
                           bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2,monzo_v2,money_v2,santander_v2,starling_v2,
                           countingup_v2,TSB_v2,allica_v2,plaid_v2,handelsbanken_v2, hsbcuk_v2,airwallex_v2,wise_v2,SumUp_v2,
                           Coutts_v2,zempler_v2,crown_agents_v2,SBI_UK_v2,Clancy_group_v2,cooperative_v2,Danske_v2,bank_of_ireland_v2,
-                          cynergy_v2,atlas_v2)
+                          cynergy_v2,atlas_v2,Ehoare_v2, Habib_v2, Weatherbys_v2, cardOneMoney_v2, omega_v2)
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
