@@ -56,18 +56,18 @@ CONFIG_TYPE2 = {
     "columns": {
         "Date": [
             0.2,
-            1.5                   
-            ],
+            1.5
+        ],
         "Description": [
-            0.1,
-            3.8
+            0.2,
+            3.5
         ],
         "Paid": [
             0,
-            1.4
+            1
         ],
         "Withdrawn": [
-            0.05,
+            0,
             0.3
         ],
         "Balance": [
@@ -215,7 +215,7 @@ def merge_payment_rows(df: pd.DataFrame) -> pd.DataFrame:
     Merge consecutive rows where out/in/Balance are empty into the next
     consecutive row where any of out/in/Balance has a value.
     """
-    amount_cols = ["Paid", "Withdrawn", "Balance"]
+    amount_cols = ["Paid", "Withdrawn"]
     df = df.copy()
 
     def is_empty_amount_row(row) -> bool:
@@ -345,54 +345,6 @@ def merge_empty_date_rows(df: pd.DataFrame, date_col: str = "Date", sep: str = "
 
     return pd.DataFrame(result_rows, columns=df.columns).reset_index(drop=True)
 
-def clean_money_columns(temp: pd.DataFrame) -> pd.DataFrame:
-    """
-    Cleans string financial columns, converts them to float64, and filters
-    out rows where ALL successfully generated '_clean' helper columns are NaN.
-    """
-  
-    df_working = temp.copy() 
-
-    balance_cols_to_check = ['Balance', 'BALANCE']
-    money_cols = ['in', 'out', 'Paid', "Withdrawn", "Debit", "Credit", "IN", "OUT", 'Balance', 'BALANCE']
-    
-    created_clean_cols = []
-    
-    for col in money_cols:
-        if col not in df_working.columns:
-            continue  
-            
-        # Extract numerical decimals
-        cleaned = (
-            df_working[col]
-            .astype('string')
-            .str.replace(',', '', regex=False)
-            .str.extract(r"(\d+\.\d{2})")[0] 
-        )
-        
-        clean_col_name = f"{col}_clean"
-        df_working[clean_col_name] = pd.to_numeric(cleaned, errors='coerce')
-        created_clean_cols.append(clean_col_name)
-
-    # Have to check balance col exists or not if erro occurs maybe a new string name should be added in money_cols  and balance_cols
-    balance_candidates = [c for c in balance_cols_to_check if c in df_working.columns]
-    if not balance_candidates:
-        raise ValueError("No balance column found in input DataFrame")
-    
-    balance_col = balance_candidates
-    print(f"Using balance column: {balance_col}")
-
-    # Find rows where ALL successfully generated '_clean' columns are NaN
-    all_nan_mask = df_working[created_clean_cols].isnull().all(axis=1)
-    valid_rows_mask = ~all_nan_mask
-
-    # Slice and clean up helper columns
-    clean_df = df_working[valid_rows_mask].copy()
-    clean_df.drop(columns=created_clean_cols, inplace=True, errors='ignore')
-    
-    return clean_df
-
-
 
 def fill_missing_balances(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -462,39 +414,13 @@ def fill_missing_balances(df: pd.DataFrame) -> pd.DataFrame:
 
     return df
 
-def date_completer(df)-> pd.DataFrame:
-    def date_matcher(date_str: str) -> bool:
-        if not isinstance(date_str, str):
-            return False
-        date_str = date_str.strip()
-        # Regular expression for dd mm yyyy format (eg: 01 Jan 2020, 1 Jan 20, 12 Dec 2023)
-        pattern = r'^\d{1,2}\s[A-Za-z]{3,4}\s\d{4}$'
-        return bool(re.match(pattern, date_str))
-    
-    #flag = None
-    current_year = None
-    for i in range(len(df)):
-        if pd.isna(df.at[i, 'Date']):
-            continue  # Skip NaN values
-        if date_matcher(df.at[i, 'Date']) is True:
-            current_year = df.at[i, 'Date'].strip().split()[-1]  # Extract the year
-            #flag = True
-        else:
-            if current_year is not None:
-                # Append the current year to the date string
-                df.at[i, 'Date'] = f"{df.at[i, 'Date'].strip()} {current_year}"
 
-    return df
 
 
 def natwest_parser(payload):
     data = add_single_line_words_to_json(payload,y_threshold=0.05)
-    if data is not False:
-         print('data generation completed')
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=True)
     if len(extrated_rows_coordinates):
-        TYPE = "TYPE 1"
-        print(TYPE)
 
         merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.19,not_merge=False)
         final_merge = merge_continuation_rows(merge_df)
@@ -506,30 +432,22 @@ def natwest_parser(payload):
         "Balance": "balance"
         }, inplace=True)
 
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False,header_present=True)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=True,header_present=True)
     if len(extrated_rows_coordinates):
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)
-        TYPE = "TYPE 2"
-        print(TYPE)
-        merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.15,not_merge=False)
+        merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.16,not_merge=True)
+        final_merge = merge_payment_rows(merge_df)
 
-        cleaned_df = clean_money_columns(merge_df)
-
-        final_merge = merge_payment_rows(cleaned_df)
         final_merge.rename(columns={
-                "Date": "date",
+        "Date": "date",
         "Description": "particulars",
         "Paid": "credit",
         "Withdrawn": "debit",
         "Balance": "balance"
         }, inplace=True)
-        #reversed_df = final_merge.iloc[::-1].reset_index(drop=True)
 
 
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=False)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=True)
     if len(extrated_rows_coordinates):
-        TYPE = "TYPE 3"
-        print(TYPE)
         final_merge = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.2,not_merge=False)
         final_merge = final_merge[final_merge["Transaction"].str.lower() != "closing balance"]
         final_merge.loc[final_merge["Balance"].str.strip() == "-", "Balance"] = " "
@@ -544,10 +462,8 @@ def natwest_parser(payload):
 
 
 
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE4,data,table_filter=False)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE4,data,table_filter=True)
     if len(extrated_rows_coordinates):
-        TYPE = "TYPE 4"
-        print(TYPE)
         merge_df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.2,not_merge=True)
         merge_df = remove_balance_rows(merge_df)
         final_merge = merge_empty_date_rows(merge_df)
@@ -561,12 +477,9 @@ def natwest_parser(payload):
 
         final_merge = fill_missing_balances(final_merge)
     
-    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE5,data,table_filter=False)
+    extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE5,data,table_filter=True)
     if len(extrated_rows_coordinates):
-        TYPE = "TYPE 5"
-        print(TYPE)
         final_merge = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.2,not_merge=False)
-        final_merge= clean_money_columns(final_merge)
         final_merge.rename(columns={
         "DATE": "date",
         "DESCRIPTION": "particulars",
