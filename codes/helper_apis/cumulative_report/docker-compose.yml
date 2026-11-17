@@ -6,8 +6,8 @@ services:
                 container_name: cumulative_report_generation
                 command: ["bash", "/scripts/run.sh"]
                 volumes:
-                         - ../../..:/home/ubuntu/bsa_uk
-                         - ./run.sh:/scripts/run.sh
+                         - /home/arya/bsa_uk:/home/ubuntu/bsa_uk
+                         - /home/arya/bsa_uk/codes/helper_apis/cumulative_report/run.sh:/scripts/run.sh
                          #- logs/bank_analyzer:/home/logs
                 network_mode: host
                 restart: always

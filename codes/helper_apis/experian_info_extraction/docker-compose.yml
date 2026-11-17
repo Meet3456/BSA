@@ -5,8 +5,8 @@ services:
     container_name: bsa_experian
     command: ["bash", "/scripts/run.sh"]
     volumes:
-      - ../../..:/home/ubuntu/bsa_uk
-      - ./run.sh:/scripts/run.sh
+      - /home/arya/bsa_uk:/home/ubuntu/bsa_uk
+      - /home/arya/bsa_uk/codes/helper_apis/experian_info_extraction/run.sh:/scripts/run.sh
       # - logs/bank_analyzer:/home/logs
     network_mode: host
     restart: always
