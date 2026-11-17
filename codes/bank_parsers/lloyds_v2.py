@@ -170,7 +170,7 @@ def drop_bad_rows_t1(df):
 
     no_description = df[df['particulars'] ==''].index
 
-    date_pattern = '^\s*\d{2}\s+[A-Za-z]{3}\s+\d{2}$'
+    date_pattern = '^\s*\d{2}\s+[A-Za-z]{3}\s+\d{2}'
     wrong_dates =df[ df['date'] != '']
     dates_row = wrong_dates[wrong_dates['date'].str.contains(date_pattern, na=False) == False].index
 
@@ -218,6 +218,19 @@ def drop_bad_rows_t3(df : pd.DataFrame)-> pd.DataFrame:
     df.drop(result, inplace=True)
     return df
 
+def clean_extra_dates(df):
+    # Pattern splits valid date (group 1) from any trailing text (group 2)
+    pattern = r'(?s)^\s*(\d{1,2}[\s/-]+[A-Za-z]{3,9}\.?[\s,/-]+(?:\d{4}|\d{2}))(?!\d)(.*)$'
+    extracted = df['date'].astype(str).str.extract(pattern)
+    
+    # Flag is True when a valid date exists AND there is non-whitespace trailing text
+    has_extra = extracted[0].notna() & extracted[1].fillna('').str.strip().ne('')
+    
+    # Update df['date'] with only the clean date where extra text was found
+    df.loc[has_extra, 'date'] = extracted.loc[has_extra, 0]
+    
+    return df
+
 
 def lloyds_parser(payload):
 
@@ -236,6 +249,8 @@ def lloyds_parser(payload):
         }, inplace=True)
         cleaned_df = drop_bad_rows_t1(process_and_merge_1)
         final_merge_df= merge_rows_without_date(cleaned_df)
+        final_merge_df = clean_extra_dates(final_merge_df)
+
 
     elif len(extracted_rows_coordinates_2):
         extracted_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)
@@ -247,6 +262,7 @@ def lloyds_parser(payload):
         "Out": "debit",
         "Balance": "balance"
         }, inplace=True)
+        final_merge_df_2 = final_merge_df_2[~final_merge_df_2['particulars'].fillna('').str.contains(r'STATEMENT\s+(?:OPENING|CLOSING)\s+BALANCE', case=False, regex=True)]
         non_dropped_rows = drop_bad_rows_t2(final_merge_df_2)
         final_merge_df = merge_rows_without_date(non_dropped_rows)
 
