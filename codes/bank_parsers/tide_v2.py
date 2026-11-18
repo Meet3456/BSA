@@ -44,7 +44,7 @@ CONFIG_TYPE1 = {
 
 
 def tide_parser(payload : json):
-    date_pattern = r'^\s*\d{1,2}\s+[A-Za-z]{3}\s+\d{4}\b'
+    date_pattern = r'^\s*\d{1,2}\s*[A-Za-z]{3}\s+\d{4}\b'
 
     data = add_single_line_words_to_json(payload,y_threshold=0.05)
     extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE1,data,table_filter=False)
@@ -52,7 +52,7 @@ def tide_parser(payload : json):
     # Code to filter rows added due to no tabe filter
     new_merge_df = merge_df[(merge_df["Date"].str.contains(date_pattern, na=True))]
     # Code for splitting Date getting mixed with unwanted text
-    ex = new_merge_df['Date'].astype(str).str.extract(r'^\s*(\d{1,2}\s+[A-Za-z]{3}\s+\d{4})\b\s*(.*)$', expand=True)
+    ex = new_merge_df['Date'].astype(str).str.extract(r'^\s*(\d{1,2}\s*[A-Za-z]{3}\s+\d{4})\b\s*(.*)$', expand=True)
     new_merge_df.loc[ex[0].notna(), 'Date'] = ex[0]
     new_merge_df.rename(columns={
         "Date": "date",
