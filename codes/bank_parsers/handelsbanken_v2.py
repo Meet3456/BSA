@@ -73,6 +73,42 @@ CONFIG_TYPE2 = {
 
     }
 }
+
+CONFIG_TYPE3 = {   
+    "row_offset": 0.2,
+    "headers": [
+        "DATE",
+        "DETAILS",
+        "DEBITS",
+        "CREDIT",
+        "BALANCE"
+    ],
+    "description_column": "Description",
+    "columns": {
+        "DATE": [
+            1.5,
+            0
+        ],
+        "DETAILS": [
+            0.1,
+            2.4
+        ],
+        "DEBITS": [
+            0.3,
+            0.3
+        ],
+        "CREDIT": [
+            0.3,
+            0.3
+        ],
+        "BALANCE": [
+            1,
+            0.2
+        ]
+
+    }
+}
+
 def filter_rows_by_date2(df):
     """
     Keep rows while the Date column is:
@@ -133,46 +169,7 @@ def filter_rows_by_date(df):
 
     return df.iloc[valid_indices]
 
-def merge_split_rows(df):
-    """
-    Merges rows that were split across multiple lines back into single rows.
-    A split row is identified by having a NaN/empty Date value,
-    meaning it's a continuation of the previous row's description.
-    
-    Args:
-        df: DataFrame with columns like Date, Description, out, in, Balance
-    
-    Returns:
-        DataFrame with split rows merged
-    """
-    merged_rows = []
-    i = 0
-    
-    while i < len(df):
-        row = df.iloc[i].copy()
-        
-        # Check if next row(s) have no date (continuation rows)
-        j = i + 1
-        while j < len(df):
-            next_row = df.iloc[j]
-            
-            # A continuation row has no Date value
-            if pd.isna(next_row['Date']) or str(next_row['Date']).strip() == '':
-                continuation_text = str(next_row['Transaction']).strip()
-                # Append the continuation text to the current row's description
-                if continuation_text and continuation_text != 'nan':
-                    row['Transaction'] = str(row['Transaction']).strip() + ' ' + continuation_text
-                j += 1
-            else:
-                break
-        
-        merged_rows.append(row)
-        i = j
-    
-    return pd.DataFrame(merged_rows).reset_index(drop=True)
-
-
-def merge_split_rows2(df):
+def merge_split_rows(df,df_type):
     """
     Merges rows that were split across multiple lines back into single rows.
     A split row is identified by having a NaN/empty Date value,
@@ -197,11 +194,16 @@ def merge_split_rows2(df):
             
             # A continuation row has no Date value
             if pd.isna(next_row['date']) or str(next_row['date']).strip() == '':
-                continuation_text = str(next_row['Particulars']).strip()
+                continuation_text = str(next_row['particulars']).strip()
+                continuation_balance = str(next_row['balance']).strip()
                 # Append the continuation text to the current row's description
                 if continuation_text and continuation_text != 'nan':
-                    row['Particulars'] = str(row['Particulars']).strip() + ' ' + continuation_text
+                    row['particulars'] = str(row['particulars']).strip() + ' ' + continuation_text
+                if continuation_balance and continuation_balance != 'nan' and df_type == 'type3':
+                    row['balance'] = str(row['balance']).strip() + ' ' + continuation_balance
+
                 j += 1
+
             else:
                 break
         
@@ -210,41 +212,59 @@ def merge_split_rows2(df):
     
     return pd.DataFrame(merged_rows).reset_index(drop=True)
 
+
 def handelsbanken_parser(payload):
     
-    bank_name = 'Handelsbanken'
     data = add_single_line_words_to_json(payload)
     extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE,data,table_filter=False)
-    if extrated_rows_coordinates:
+    extrated_rows_coordinates_2 = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)
+
+    if len(extrated_rows_coordinates)>0:
+        print("Type 1")
         df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
         df_filter = filter_rows_by_date(df)
-        merge_df=merge_split_rows(df_filter)
-        if not pd.to_datetime(merge_df['Date'], format='%d %b %Y').is_monotonic_increasing:
-            merge_df=merge_df.iloc[::-1].reset_index(drop=True)
-            
-        merge_df.rename(columns={
+        df_filter.rename(columns={
         "Date": "date",
         "Transaction": "particulars",
         "out": "debit",
         "in": "credit",
         "Balance": "balance"
         }, inplace=True)
-    else:
-        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)
-        df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
-        df_filter = filter_rows_by_date2(df)
-        merge_df=merge_split_rows2(df_filter)
+        merge_df=merge_split_rows(df_filter,'type_1')
         if not pd.to_datetime(merge_df['date'], format='%d %b %Y').is_monotonic_increasing:
             merge_df=merge_df.iloc[::-1].reset_index(drop=True)
             
-        merge_df.rename(columns={
+
+    elif len(extrated_rows_coordinates_2)>0:
+        print("Type 2")
+        df = process_and_merge(extrated_rows_coordinates_2,Y_THRESHOLD=0.4,not_merge=True)
+        df_filter = filter_rows_by_date2(df)
+        df_filter.rename(columns={
             "date": "date",
             "Particulars": "particulars",
             "Debit": "debit",
             "Credit": "credit",
             "Balance": "balance"
             }, inplace=True)
-    
+        merge_df=merge_split_rows(df_filter,'type_2')
+        if not pd.to_datetime(merge_df['date'], format='%d %b %Y').is_monotonic_increasing:
+            merge_df=merge_df.iloc[::-1].reset_index(drop=True)
+            
+
+    else:
+        extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=False)
+        df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
+        df=df[df['DATE'].astype(str).apply(lambda x: bool(re.match(r'^\d{1,2}[A-Za-z]{3,4}\d{2}$', str(x).strip())) or str(x).strip() == '')]
+        df=df[df['DEBITS'].astype(str).apply(lambda x: bool(re.match(r'^-?\d{1,3}(,\d{3})*\.\d{2}$', str(x).strip())) or str(x).strip() == '')]
+        df_filter=df[df['BALANCE'].astype(str).apply(lambda x: bool(re.match(r'^-?\d{1,3}(,\d{3})*\.\d{2}DR?$', str(x).strip())) or str(x).strip() == '')]
+        df_filter.rename(columns={
+            "DATE": "date",
+            "DETAILS": "particulars",
+            "DEBITS": "debit",
+            "CREDIT": "credit",
+            "BALANCE": "balance"
+            }, inplace=True)
+        merge_df=merge_split_rows(df_filter,'type_3')  
     return merge_df
 
     
