@@ -16,7 +16,8 @@ CONFIG_TYPE = {
     "columns": {
         "Description": [
             0.1,
-            7.2
+            6.5
+            
         ],
         "Incoming": [
             0.1,
@@ -69,50 +70,46 @@ def date_from_description1(df)-> pd.DataFrame:
     return df
 
 
-def clean_money_columns(temp):
-    """
-    Extracts valid monetary values from 'Incoming', 'Outgoing', and 'Amount' columns.
-    Keeps only rows where 'Amount' and at least one of 'Incoming' or 'Outgoing' 
-    contain proper decimal numbers. Non-numeric values become NaN, and invalid rows are dropped.
-    """
+
+
+def clean_money_columns_new(temp):
+    """Clean monetary columns while retaining valid leading OCR-spilled amounts."""
+    temp = temp.copy()
     incoming_col = 'Incoming'
     outgoing_col = 'Outgoing'
     balance_col = 'Amount'
     money_cols = [incoming_col, outgoing_col, balance_col]
+
     for col in money_cols:
-        # Convert to numeric, NaN if no match  
-        cleaned = (
-        temp[col]
-        .astype('string')
-        .str.replace(',', '', regex=False)
-        .str.extract(r"(\d+\.\d{2})")[0] 
-        ) 
-  
-
-
-        temp[col + '_clean'] = pd.to_numeric(
-        cleaned,
-        errors='coerce'
+        raw_str = (
+            temp[col]
+            .astype('string')
+            .str.strip()
+            .str.replace(',', '', regex=False)
         )
-    
+
+        # An amount must begin the cell, so "Ref 12.34" remains invalid.
+        # Trailing OCR/table-spillover text is allowed, e.g. "522.84 NAME".
+        extracted = raw_str.str.extract(
+            r'^[£$€]?\s*(-?\d+\.\d{2})(?=\s|$)'
+        )[0]
+        temp[f'{col}_clean'] = pd.to_numeric(extracted, errors='coerce')
+    #Keeps only rows where 'Amount' and at least one of 'Incoming' or 'Outgoing' contain proper decimal numbers. 
+    # Non-numeric values become NaN, and invalid rows are dropped.
     valid_rows = (
-    temp[f'{balance_col}_clean'].notna()
-    &
-    (
-        temp[f'{incoming_col}_clean'].notna()
-        |
-        temp[f'{outgoing_col}_clean'].notna()
-    )
+        temp[f'{balance_col}_clean'].notna()
+        & (
+            temp[f'{incoming_col}_clean'].notna()
+            | temp[f'{outgoing_col}_clean'].notna()
+        )
     )
 
-    clean_df = temp[valid_rows].copy()
-    helper_cols = [
-        f'{col}_clean' for col in money_cols
-    ]
+    clean_df = temp.loc[valid_rows].copy()
+    for col in money_cols:
+        clean_df[col] = clean_df[f'{col}_clean']
 
+    helper_cols = [f'{col}_clean' for col in money_cols]
     clean_df.drop(columns=helper_cols, inplace=True)
-    #rejected_df = temp[~valid_rows].copy()
-    
     return clean_df
 
 
@@ -127,11 +124,11 @@ def wise_parser(payload):
 
     extrated_rows_coordinates=  extract_by_coordinates(CONFIG_TYPE,data,table_filter=False)
 
-    df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.25,not_merge=False)
+    df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.20,not_merge=False)
 
     df_with_date = date_from_description1(df)
 
-    cleaned_with_date_df = clean_money_columns(df_with_date)
+    cleaned_with_date_df = clean_money_columns_new(df_with_date)
 
 
     cleaned_with_date_df.rename(columns={
