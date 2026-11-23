@@ -77,6 +77,37 @@ CONFIG_TYPE2 = {
     }
 }
 
+CONFIG_TYPE3 = {   
+    "row_offset": 0.2,
+    "headers": [
+        "DATE",
+        "TRANSACTION",
+        "VALUE",
+        "BALANCE"
+    ],
+    "description_column": "Transaction",
+    "columns": {
+        "DATE": [
+            0.2,
+            1.2
+        ],
+
+        "TRANSACTION": [
+            0.1,
+            0.8
+        ],
+
+        "VALUE": [
+            0.9,
+            0.1
+        ],
+        "BALANCE": [
+            0.3,
+            0.1
+        ]
+
+    }
+}
 
 
 
@@ -148,6 +179,45 @@ def merge_split_rows(df):
     
     return pd.DataFrame(merged_rows).reset_index(drop=True)
 
+def merge_split_rows2(df):
+    """
+    Merges rows that were split across multiple lines back into single rows.
+    A split row is identified by having a NaN/empty Date value,
+    meaning it's a continuation of the previous row's description.
+    
+    Args:
+        df: DataFrame with columns like Date, Description, out, in, Balance
+    
+    Returns:
+        DataFrame with split rows merged
+    """
+    merged_rows = []
+    i = 0
+    
+    while i < len(df):
+        row = df.iloc[i].copy()
+        
+        # Check if next row(s) have no date (continuation rows)
+        j = i + 1
+        while j < len(df):
+            next_row = df.iloc[j]
+            
+            # A continuation row has no Date value
+            if pd.isna(next_row['DATE']) or str(next_row['DATE']).strip() == '':
+                # Append the continuation text to the current row's description
+                continuation_text = str(next_row['TRANSACTION']).strip()
+                if continuation_text and continuation_text != 'nan':
+                    row['TRANSACTION'] = str(row['TRANSACTION']).strip() + ' ' + continuation_text
+                j += 1
+            else:
+                break
+        
+        merged_rows.append(row)
+        i = j
+    
+    return pd.DataFrame(merged_rows).reset_index(drop=True)
+
+
 def filter_transactions(df):
     return df[
         ~(
@@ -192,7 +262,19 @@ def starling_parser(payload):
             "OUT": "debit",
             "ACCOUNT": "balance"
             }, inplace=True)
-        
+
+    elif   len(extract_by_coordinates(CONFIG_TYPE3,data,table_filter=False))>0:
+        extracted_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=False,header_present=True)
+        df = process_and_merge(extracted_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
+        merge_df = merge_split_rows2(df)
+        merge_df = merge_df[merge_df['DATE'].astype(str).apply(lambda x: re.match( r'^(0[1-9]|[12][0-9]|3[01])[- /.](0[1-9]|1[012])[- /.]\d{4}$', x) is not None)]
+        merge_df.rename(columns={
+                        "DATE": "date",
+                        "TRANSACTION": "particulars",
+                        "VALUE": "amt",
+                        "BALANCE": "balance"
+                    }, inplace=True)
+        # merge_df = generalised_postprocess.amt_col_postprocess(merge_df)   
         
     else:
         extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)

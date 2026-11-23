@@ -109,6 +109,7 @@ CONFIG_TYPE3 = {
     }
 }
 
+
 def filter_rows_by_date2(df):
     """
     Keep rows while the Date column is:
@@ -197,11 +198,10 @@ def merge_split_rows(df,df_type):
                 continuation_text = str(next_row['particulars']).strip()
                 continuation_balance = str(next_row['balance']).strip()
                 # Append the continuation text to the current row's description
-                if continuation_text and continuation_text != 'nan':
+                if continuation_text and continuation_text != 'nan' and (df_type == 'type_1' or df_type == 'type_2'): 
                     row['particulars'] = str(row['particulars']).strip() + ' ' + continuation_text
-                if continuation_balance and continuation_balance != 'nan' and df_type == 'type3':
+                if continuation_balance and continuation_balance != 'nan' and df_type == 'type_3':
                     row['balance'] = str(row['balance']).strip() + ' ' + continuation_balance
-
                 j += 1
 
             else:
@@ -220,7 +220,7 @@ def handelsbanken_parser(payload):
     extrated_rows_coordinates_2 = extract_by_coordinates(CONFIG_TYPE2,data,table_filter=False)
 
     if len(extrated_rows_coordinates)>0:
-        print("Type 1")
+        
         df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
         df_filter = filter_rows_by_date(df)
         df_filter.rename(columns={
@@ -236,7 +236,7 @@ def handelsbanken_parser(payload):
             
 
     elif len(extrated_rows_coordinates_2)>0:
-        print("Type 2")
+        
         df = process_and_merge(extrated_rows_coordinates_2,Y_THRESHOLD=0.4,not_merge=True)
         df_filter = filter_rows_by_date2(df)
         df_filter.rename(columns={
@@ -252,11 +252,13 @@ def handelsbanken_parser(payload):
             
 
     else:
+        
         extrated_rows_coordinates = extract_by_coordinates(CONFIG_TYPE3,data,table_filter=False)
         df = process_and_merge(extrated_rows_coordinates,Y_THRESHOLD=0.4,not_merge=True)
-        df=df[df['DATE'].astype(str).apply(lambda x: bool(re.match(r'^\d{1,2}[A-Za-z]{3,4}\d{2}$', str(x).strip())) or str(x).strip() == '')]
+        df=df[df['DATE'].astype(str).apply(lambda x: bool(re.match(r'^\d\s?\d\s?[A-Za-z]{3,4}\d{2}$', str(x).strip())) or str(x).strip() == '')]
         df=df[df['DEBITS'].astype(str).apply(lambda x: bool(re.match(r'^-?\d{1,3}(,\d{3})*\.\d{2}$', str(x).strip())) or str(x).strip() == '')]
-        df_filter=df[df['BALANCE'].astype(str).apply(lambda x: bool(re.match(r'^-?\d{1,3}(,\d{3})*\.\d{2}DR?$', str(x).strip())) or str(x).strip() == '')]
+        df=df[df['BALANCE'].astype(str).apply(lambda x: bool(re.match(r"-?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}(?:\s*DR)?", str(x).strip())) or str(x).strip() == '')]
+        df_filter = df[df['DETAILS']!= 'BALANCE BROUGHT FORWARD']
         df_filter.rename(columns={
             "DATE": "date",
             "DETAILS": "particulars",
@@ -264,8 +266,7 @@ def handelsbanken_parser(payload):
             "CREDIT": "credit",
             "BALANCE": "balance"
             }, inplace=True)
-        merge_df=merge_split_rows(df_filter,'type_3')  
+        merge_df=merge_split_rows(df_filter,'type_3') 
     return merge_df
-
-    
+ 
    

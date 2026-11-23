@@ -7,7 +7,7 @@ import re
 # DD: 1-2 digits
 # MMM: 3 letter month abbreviation (Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec)
 # YYYY: 4 digits
-DATE_PATTERN = r'^\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}$'
+DATE_PATTERN = r'^\d{1,2}\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}$'
 
 def is_valid_date(val):
     """
