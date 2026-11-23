@@ -1356,10 +1356,10 @@ def generalised_postprocess_main(df, bank_name, result=None):
         df['credit'] = extract_no_from_str(df['credit'])
         df.debit = abs(df.debit)
         df.credit = abs(df.credit)
-    # display(df)
 
     if "HSBC UK" in bank_name.strip().upper():
         df = fix_multiline_particulars(df)
+    
     df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
     # if "HSBC UK" not in bank_name.strip().upper():
     #     if "Lloyds".lower().strip() not in bank_name.lower().strip():
@@ -1367,14 +1367,13 @@ def generalised_postprocess_main(df, bank_name, result=None):
     #             if "BARCLAYS".lower().strip() not in bank_name.lower().strip():
     #                 if "Money".lower().strip() not in bank_name.lower().strip():
     
-    excluded_banks = ["HSBC UK", "Lloyds", "Accountscore", "BARCLAYS", "Money"]
+    excluded_banks = ["HSBC UK", "Lloyds", "Accountscore", "BARCLAYS", "Money",'Wise']
     
     if not any(bank.strip().lower() in bank_name.strip().lower() for bank in excluded_banks):
         df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
     
     
     df, drop_dict = drop_footer_rows_manually(df, drop_dict)
-
     df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols
     df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
     df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
