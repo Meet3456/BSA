@@ -743,13 +743,16 @@ def sanitize_for_json(obj: Any) -> Union[None, int, float, str, bool, List[Any],
     return obj
 
 
-def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start_page=None, end_page=None, req_id="", start_date="", end_date="", app_id="",ref_id=""):
+def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start_page=None, end_page=None, req_id="", start_date="", end_date="", app_id="",ref_id="",customer_name="",doc_type=""):
     # Main function that compiles all information from other functions into a single dictionary to convert and send as json
-
+    print("customer_name,doc_type ",customer_name,doc_type)
     log = logger.bind(req_id=req_id)
     log.info('Entering Analyzer')
 
-    if isinstance(source_pdf, dict):
+    if doc_type == "json":
+        df, result_ocr = json_to_df.convert_json_to_df(source_pdf)
+        print("rows",len(df))
+    elif isinstance(source_pdf, dict):
         df, result_ocr = json_to_df.convert_df_to_json(source_pdf)
     else:
         df, result_ocr,bank_name = analyzer_v7.analyze(
@@ -764,7 +767,18 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
     bsa_json = {}
 
     # Basic Information
-    if isinstance(source_pdf, dict):
+    if doc_type == "json":
+        basic_info = {}
+        basic_info["Account Holder's Name"] = customer_name
+        basic_info["Account Number"] = source_pdf['data']['customerAccounts'][0]['accountNumber']
+        basic_info["Bank Name"] = source_pdf['data']['customerAccounts'][0]['bankName']
+        basic_info["Statement Start"] = df.date.min().date().strftime(format="%d %b %Y")
+        basic_info["Statement End"] = df.date.max().date().strftime(format="%d %b %Y")
+        print("==============================================")
+        print("basic_info",basic_info)
+        print("==============================================")
+
+    elif isinstance(source_pdf, dict):
         basic_info = {}
         basic_info["Account Holder's Name"] = source_pdf['report']['items'][0]['accounts'][0]['name']
         basic_info["Account Number"] = source_pdf['report']['items'][0]['accounts'][0]['mask']

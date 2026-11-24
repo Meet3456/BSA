@@ -85,6 +85,8 @@ class Analyzer:
             start_time = request_data.start_time
             app_id = request_data.app_id
             ref_id = request_data.ref_id
+            customer_name = request_data.customer_name
+            doc_type = request_data.doc_type
 
             if input_data:
                 #print(input_data)
@@ -135,7 +137,7 @@ class Analyzer:
                         elif return_type == 'json_app':
                             # Adding dataframe, pdf bytes, ocr response to the result for generating cumulative report
                             log.info("'json_app' return type detected. Entering send_bsa_json_app( )")
-                            result_app = send_bsa_json_app(doc_bytes, start_time, non_true_txn_keywords, start_page, end_page, req_id, start_date, end_date, app_id,ref_id)
+                            result_app = send_bsa_json_app(doc_bytes, start_time, non_true_txn_keywords, start_page, end_page, req_id, start_date, end_date, app_id,ref_id,customer_name,doc_type)
                             result['data'] = result_app['sanitized_bsa_json']
                             # result['df'] = result_app['df']
                             # result['result_ocr'] = result_app['result_ocr']
