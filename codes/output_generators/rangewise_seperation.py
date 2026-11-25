@@ -105,6 +105,7 @@ def non_true_transactions_json_analysis_rangewise(df_non_true_txns, basic_info, 
         end = pd.to_datetime(df.date.max())
         days_diff = (end - start).days
         print(f"Calculated statement period: {days_diff} days")
+        print("overdraft limit ",basic_info["Overdraft Limit"])
 
         if days_diff <= 45:
             print("Calling single period function")

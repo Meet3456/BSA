@@ -774,6 +774,7 @@ def send_bsa_json_app(source_pdf, start_time="", non_true_txn_keywords=[], start
         basic_info["Bank Name"] = source_pdf['data']['customerAccounts'][0]['bankName']
         basic_info["Statement Start"] = df.date.min().date().strftime(format="%d %b %Y")
         basic_info["Statement End"] = df.date.max().date().strftime(format="%d %b %Y")
+        basic_info["Overdraft Limit"] = 0
         print("==============================================")
         print("basic_info",basic_info)
         print("==============================================")

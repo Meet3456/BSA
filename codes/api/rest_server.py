@@ -213,7 +213,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
 
         
         processed_pdf_count = 0
-        print("results",results)
         for res in results:
             if res.get("result", {}).get("success", False):
                 processed_pdf_count += 1
