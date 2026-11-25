@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-import json
+import json,time
 import data_standardization.generalised_postprocess as generalised_postprocess
 from data_standardization import standardizer_cols
 
@@ -109,6 +109,7 @@ def convert_df_to_json(json_bs):
 
 
 def convert_json_to_df(data):
+    ss1 = time.time()
     result = reorder(data['data']['categorisedTransactions']['transactions'])
     df = pd.DataFrame(result)
     df = df[
@@ -144,8 +145,11 @@ def convert_json_to_df(data):
     df.drop(columns=['amt', 'direction'], inplace=True)
     opening_balance_amt = data['data']['balances'][0]['data']['balances'][-1]['available']
     df = recompute_balance(df,opening_balance_amt)
-
-    df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, "Accountscore", None)
+    print("first time post prosess ",time.time()-ss1)
+    s2=time.time()
+    # df, drop_dict = generalised_postprocess.generalised_postprocess_main(df, "Accountscore", None)
+    df, drop_dict = generalised_postprocess.generalised_postprocess_main_optimize(df, "Accountscore", None)
+    print("time post prosess",time.time()-s2)
     return df,data
 
 
