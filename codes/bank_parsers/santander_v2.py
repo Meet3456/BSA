@@ -178,8 +178,10 @@ def filter_rows_by_date(df):
             valid_indices.append(i)
         else:
             break   # stop when text like "Card payments" appears
+    df = df.iloc[valid_indices]
+    df = df[df['Description'].str.strip() != 'Brought forward balance']
+    return df
 
-    return df.iloc[valid_indices]
 
 
 def merge_split_rows(df):
