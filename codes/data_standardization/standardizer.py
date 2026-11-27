@@ -1499,7 +1499,7 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             df = anna_v2.anna_parser(payload)
         elif "BARCLAYS".lower().strip() in bank_name.lower().strip():
             df = barclays_v2.barclays_parser(payload)
-        elif "monzo".lower().strip() in bank_name.lower().strip():
+        elif "monzo".lower() in payload['analyzeResult']['content'][:40].lower():
             df = monzo_v2.monzo_parser(payload)
         elif "Money".lower().strip() in bank_name.lower().strip():
             df = money_v2.money_parser(payload)
