@@ -11,6 +11,8 @@ import openai
 import traceback
 from helper_apis.experian_info_extraction.key import openapi_key, openapi_url
 # import config
+from datetime import datetime
+
 
 
 def process_read_layout_old(image_data, language='en'):
@@ -94,6 +96,9 @@ def save_first_and_last_pages(source_pdf_bytes, req_id, index):
     for i in range(start_last_pages, total_pages):
         writer.add_page(reader.pages[i])
 
+    final_page_count = len(writer.pages)
+    print("clock time",datetime.now().strftime("%A, %Y-%m-%d %H:%M:%S"))
+    print("final_page_count_extract_keywords = ",final_page_count)
     # Write to output stream
     output_stream = io.BytesIO()
     writer.write(output_stream)
