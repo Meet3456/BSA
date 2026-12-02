@@ -44,19 +44,17 @@ class RequestModel(BaseModel):
     doc_type: Optional[str] = ""
     report_type: str
     non_true_txn_keywords: Optional[List[str]] = []
-    customer_name: Optional[str] = ""
     start_page: Optional[int] = None
     end_page: Optional[int] = None
     start_date: Optional[str] = ""
     end_date: Optional[str] = ""
     app_id : Optional[str] = ""
     ref_id: Optional[str] = ""
-    doc_json: Optional[dict] = None  
 
 
 # DummyRequest class to mimic the expected input for Analyzer.process
 class DummyRequest:
-    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, start_time, app_id,ref_id,customer_name):
+    def __init__(self, req_id, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, start_time, app_id,ref_id):
         self.req_id = req_id
         self.app_id = app_id
         self.doc_base64 = doc_base64  # Note: process() expects "doc_base64" (singular)
@@ -69,7 +67,6 @@ class DummyRequest:
         self.end_date = end_date
         self.start_time = start_time
         self.ref_id = ref_id 
-        self.customer_name = customer_name
 
 # CORS Configuration
 origins = ["*"]
@@ -101,7 +98,7 @@ def decode_bytes_in_obj(obj):
     else:
         return obj
 
-def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, app_id,ref_id,customer_name):
+def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, non_true_txn_keywords, start_page, end_page, start_date, end_date, app_id,ref_id):
     """Process a single PDF synchronously."""
     log = logger.bind(req_id=request_id)
     log.info("Processing PDF for this request ID")
@@ -120,8 +117,7 @@ def process_pdf_sync(request_id, start_time, doc_base64, doc_type, report_type, 
             end_date=end_date,
             start_time = start_time,
             app_id = app_id,
-            ref_id = ref_id,
-            customer_name = customer_name
+            ref_id = ref_id
         )
         result = analyzer.process(dummy_request)  # Now gets the full report with success, error_message, etc.
         log.success("Processing completed for this request ID")
@@ -136,9 +132,6 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
     """Handles the bank statement analysis request."""
 
     timecal = time.time()
-
-    if request_data.doc_type == "json" and request_data.report_type == "json_app":
-        request_data.docs_base64 = [request_data.doc_json]  # Wrap the JSON in a list for uniform processing
 
     config_logger.reset_test_timer()
     request_id = request_data.req_id
@@ -205,14 +198,14 @@ async def api(request_data: RequestModel, background_tasks: BackgroundTasks):
                 request_data.start_date,
                 request_data.end_date,
                 request_data.app_id,
-                request_data.ref_id,
-                request_data.customer_name
+                request_data.ref_id
             ))
         
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
         
         processed_pdf_count = 0
+
         for res in results:
             if res.get("result", {}).get("success", False):
                 processed_pdf_count += 1

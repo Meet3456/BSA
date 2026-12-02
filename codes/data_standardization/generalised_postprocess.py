@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-import re,time
+import re
 
 from utils import config
 from data_standardization import date_handler
@@ -1367,7 +1367,7 @@ def generalised_postprocess_main(df, bank_name, result=None):
     #             if "BARCLAYS".lower().strip() not in bank_name.lower().strip():
     #                 if "Money".lower().strip() not in bank_name.lower().strip():
     
-    excluded_banks = ["HSBC UK", "Lloyds", "Accountscore", "BARCLAYS", "Money", 'Wise','National Westminster Bank',"NATWEST"]
+    excluded_banks = ["HSBC UK", "Lloyds", "Accountscore", "BARCLAYS", "Money",'Wise']
     
     if not any(bank.strip().lower() in bank_name.strip().lower() for bank in excluded_banks):
         df, drop_dict = drop_footer_rows(df, drop_dict) #drops footer rows with keywords like 'Generated on' etc.
@@ -1484,106 +1484,6 @@ def generalised_postprocess_main(df, bank_name, result=None):
     except Exception as e:
         print(f"Error inserting HSBC inconsistency row: {e}")
         pass
-
-    #Adding columns to dataframe that helps in computing metrics and creating graphs
-    df = standardizer_cols.standardizer_cols_main(df)
-
-    return df, drop_dict
-
-
-def generalised_postprocess_main_optimize(df, bank_name, result=None):
-    #Takes as input the outputs from find_col_indices()
-    #Runs several processes on the dataframe and makes it into a standardized form.
-    # if "BANK OF SCOTLAND".upper() in bank_name.strip().upper():
-    #     df = split_last_row_if_merged(df)
-    df['og_indices'] = df.index #column to keep track of indices from original (raw) dataframe
-    drop_dict = {} #to keep track of dropped rows, along with reason for dropping
-    
-
-    df["date"] = pd.to_datetime(df["date"].str[:10], format="%Y-%m-%d")
-    # df = date_handler.date_handler_main(df, result, bank_name) #parses dates of various types with complex logic
-    # display(df)
-    # df, drop_dict = remove_extreme_date_values(df, drop_dict) #removes extreme dates, usually ocr misreads
-    # df, drop_dict = remove_edge_nat_dates(df, drop_dict) #removes NaT dates from start and end of statement
-    # df, drop_dict = remove_rows_with_all_nans(df, drop_dict) #removes all rows that have NaN or '' values in all columns
-    # df, drop_dict = drop_total_credit_debit_rows(df, drop_dict) #drops rows that have total in particulars and amounts in both debit and credit columns
-    # display(df)
-
-    #Creates 'debit' and 'credit' columns using 'amt' and 'indicator' colums
-    if 'indicator' in df.columns:
-        df = indicator_col_postprocess(df)
-    #Creates 'debit' and 'credit' columns using 'amt' column 
-    if 'amt' in df.columns:
-        df = amt_col_postprocess(df)
-    # display(df)
-
-    
-    #Dropping all those rows where debit, credit, and balance are all NaNs
-    # df, drop_dict = drop_three_col_nans(df, drop_dict)
-
-    #Reverses dataframe if start date > end date
-
-    last_valid_idx = df.date.last_valid_index()
-    if last_valid_idx is not None and df.date.iloc[0] > df.date.loc[last_valid_idx]:
-        df = df.iloc[::-1].copy()
-
-    #Adds 'Dr' marker where it is missing in Balance column
-
-    try:
-        df = mark_debit_in_bal(df)
-    except Exception as e:
-        print(e)
-        pass
-
-    if 'debit' in df.columns:
-        df['debit'] = df['debit'].apply(keep_first_amount)
-    if 'credit' in df.columns:
-        df['credit'] = df['credit'].apply(keep_first_amount)
-    # display(df)
-    
-    #Extracts values from and standardizes balance, debit and credit cols
-    if 'balance' in df.columns:
-        df['balance'] = extract_no_from_str(df['balance'])
-    if ('debit' in df.columns) and ('credit' in df.columns):
-        df['debit'] = extract_no_from_str(df['debit'])
-        df['credit'] = extract_no_from_str(df['credit'])
-        df.debit = abs(df.debit)
-        df.credit = abs(df.credit)
-    # display(df)
-
-
-    # df, drop_dict = drop_four_col_nans(df, drop_dict) #calling function for second time, drops dr, cr and bal when all are nans
-    
-    # df, drop_dict = drop_footer_rows_manually(df, drop_dict)
-
-    # df = drop_extreme_numeric_values(df) #drops extreme values from debit, credit and balance cols
-    df = create_balance_column(df, result=result) #uses debit and credit columns to create balance column
-    df = create_debit_credit_cols(df) #uses balance column to create debit and credit column
-    # display(df)
-
-    # if abs(df['date'].nunique() - df['balance'].nunique()) < 9:     # removed after generalizing compute_balance function
-
-    df = compute_balance(df)
-    # display(df)
-
-
-    # df = swap_debit_credit(df, bank_name) #in case of amt-bal inconsistency, tries swapping dr and cr
-    # # display(df)
-    
-    # df, drop_dict = drop_two_col_nans(df, drop_dict) #drops rows with both dr and cr as nans
-    
-    # df, drop_dict = drop_total_rows(df, drop_dict) #drops rows that show totals
-    
-    df = convert_zero_amt_to_nan(df) #converts zero amounts in dr or cr cols to nan
-
-    # df = same_values_debit_credit(df) #fixes same value in both dr and cr cols because of ocr misread
-    # df, drop_dict = drop_deb_cred_rows(df, drop_dict) #drop rows with amt in both dr and cr columns
-    # df, drop_dict = drop_date_particulars_bal_nan(df, drop_dict) #drops rows with nans in date, particulars or balance
-    
-    
-    #Re-ordering dataframe
-    df = df[['date', 'particulars', 'debit', 'credit', 'balance', 'og_indices']]
-    # display(df)
 
     #Adding columns to dataframe that helps in computing metrics and creating graphs
     df = standardizer_cols.standardizer_cols_main(df)

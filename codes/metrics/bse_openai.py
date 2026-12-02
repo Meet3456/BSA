@@ -833,7 +833,7 @@ Now process this bank-statement text:
 
 
 def build_payload_basic_info(text: str):
-    # print(f"text {text}")
+    print(f"text {text}")
     prompt = PROMPT_TEMPLATE_BASIC_INFO.replace("{TEXT}", text)
     return {
         "messages": [

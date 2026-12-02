@@ -5,7 +5,6 @@ import time
 import math
 import json
 import os
-from datetime import datetime
 
 # post_url = "https://arya-bsa-uk-1.cognitiveservices.azure.com/formrecognizer/documentModels/prebuilt-read:analyze?api-version=2023-07-31&stringIndexType=textElements"
 # apim_key = "6dyEmHWhqL9mkK3tpvWVkl9egj30xVeutGADzMIV9pPGRvxx3nPWJQQJ99BFACmepeSXJ3w3AAALACOGNoTP"
@@ -136,8 +135,6 @@ def extract_overdraft_limits(pdf_bytes_list):
     for source in pdf_bytes_list:
         azure_json = process_read_layout(source, language='en')
         # print(f"azure_json, {azure_json}", flush=True)
-        print("clock time",datetime.now().strftime("%A, %Y-%m-%d %H:%M:%S"))
-        print("final_page_count_overdraft = ",len(azure_json['analyzeResult']['pages']))
         overdraft_data = cais(azure_json)
         if overdraft_data['is_unique']:
             return overdraft_data

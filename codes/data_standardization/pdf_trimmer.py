@@ -1,6 +1,5 @@
 #Importing necessary libraries
 import io
-from datetime import datetime
 from pypdf import PdfReader, PdfWriter
 
 def trim_pdf_bytes(data_bytes, start_page, end_page):
@@ -43,8 +42,6 @@ def trim_pdf_bytes(data_bytes, start_page, end_page):
     output_pdf = io.BytesIO()
     writer.write(output_pdf)
     output_pdf.seek(0)
-    print("clock time",datetime.now().strftime("%A, %Y-%m-%d %H:%M:%S"))
-    print(f"final_page_count_bank_statments = {len(writer.pages)}")
 
     trimmed_pdf_bytes = output_pdf.getvalue()
     return trimmed_pdf_bytes
