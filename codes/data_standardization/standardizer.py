@@ -18,7 +18,7 @@ from bank_parsers import (royal_bank_of_scotland_v2, tide_v2,natwest_v2,lloyds_v
                           bank_of_scotland_v2,anna_v2,teya_v2,barclays_v2,monzo_v2,money_v2,santander_v2,starling_v2,
                           countingup_v2,TSB_v2,allica_v2,plaid_v2,handelsbanken_v2, hsbcuk_v2,airwallex_v2,wise_v2,SumUp_v2,
                           Coutts_v2,zempler_v2,crown_agents_v2,SBI_UK_v2,Clancy_group_v2,cooperative_v2,Danske_v2,bank_of_ireland_v2,
-                          cynergy_v2,atlas_v2,Ehoare_v2, Habib_v2, Weatherbys_v2, cardOneMoney_v2, omega_v2,arbuthnot)
+                          cynergy_v2,atlas_v2,Ehoare_v2, Habib_v2, Weatherbys_v2, cardOneMoney_v2, omega_v2,arbuthnot,IsBank_v2)
 import io
 from pdf2image import convert_from_bytes
 from PIL import Image
@@ -1464,6 +1464,10 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             bank_name = 'ATLAS BANKING'
         elif "ARBUTHNOT".lower() in payload['analyzeResult']['content'][:40].lower():
             bank_name = 'ARBUTHNOT'
+        elif "ARBUTHNOT".lower() in payload['analyzeResult']['content'][:40].lower():
+                    bank_name = 'ARBUTHNOT'
+        elif 'i̇şbank' in payload['analyzeResult']['content'][:40].lower():
+                bank_name = 'Turkiye Is Bankasi A.S.'
 
         else:
             bank_name = bse_openai.extract_bank_name(payload)["bank_name"]
@@ -1553,6 +1557,9 @@ def standardize(source, start_page=None, end_page=None, req_id="", get_dropped_d
             df = Habib_v2.habib_parser(payload)
         elif "ARBUTHNOT".lower().strip() in bank_name.lower().strip():
             df = arbuthnot.arbuthnot_parser(payload)
+        elif 'Turkiye Is Bankasi A.S.'.lower().strip() in bank_name.lower().strip():
+            
+            df = IsBank_v2.isbank_parser(payload)
         elif "".lower().strip() in bank_name.lower().strip():
             new_bank_name=extract_empty_bank_name(payload)
             if "teya".lower().strip() in new_bank_name.lower().strip():
