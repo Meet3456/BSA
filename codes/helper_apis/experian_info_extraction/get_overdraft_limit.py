@@ -1,17 +1,13 @@
-import helper_apis.experian_info_extraction.entities_parser as entities_parser
-import helper_apis.experian_info_extraction.cais_structured_helper as cais_structured_helper
-import requests
-import time
-import math
 import json
+import math
 import os
+import time
 from datetime import datetime
 
-# post_url = "https://arya-bsa-uk-1.cognitiveservices.azure.com/formrecognizer/documentModels/prebuilt-read:analyze?api-version=2023-07-31&stringIndexType=textElements"
-# apim_key = "6dyEmHWhqL9mkK3tpvWVkl9egj30xVeutGADzMIV9pPGRvxx3nPWJQQJ99BFACmepeSXJ3w3AAALACOGNoTP"
+import helper_apis.experian_info_extraction.cais_structured_helper as cais_structured_helper
+import helper_apis.experian_info_extraction.entities_parser as entities_parser
+import requests
 
-post_url = 'https://bsa-uk-layout.cognitiveservices.azure.com/documentintelligence/documentModels/prebuilt-read:analyze?api-version=2024-11-30&features=ocr.highResolution'
-apim_key = "1WUDLQJ1cp0PuJFhz9fCtpKMDPpoMC7YGP7OoPEGOUyBxvQDiHn1JQQJ99BJACmepeSXJ3w3AAALACOG33rg"
 
 def cais(azure_json):
     lines = []
